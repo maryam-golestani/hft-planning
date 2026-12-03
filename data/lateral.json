@@ -1,0 +1,1825 @@
+{
+ "W2": {
+  "key": "W2",
+  "site": "Winnipeg",
+  "layout": "diag_ten",
+  "system": "wind bracing (tension-only)",
+  "hazard": {
+   "q50": 0.45,
+   "Sa": {
+    "0.2": 0.08,
+    "0.5": 0.044,
+    "1.0": 0.02,
+    "2.0": 0.008,
+    "5.0": 0.0016,
+    "10.0": 0.0005
+   },
+   "PGA": 0.036,
+   "src": "Adams et al. (2019) 12CCEE Table 2, site class C; q50 NBC 2020 Table C-2"
+  },
+  "T": {
+   "y": 1.765,
+   "x": 1.635
+  },
+  "wind": {
+   "x": {
+    "proc": "dynamic",
+    "fn": 0.612,
+    "Cg": 2.074,
+    "V": 1603.4,
+    "width": 24.0,
+    "B": 0.9496,
+    "s": 0.0577,
+    "F": 0.1236,
+    "gp": 3.9336,
+    "v": 0.3532,
+    "CeH": 1.5305
+   },
+   "y": {
+    "proc": "dynamic",
+    "fn": 0.567,
+    "Cg": 2.104,
+    "V": 1626.5,
+    "width": 24.0,
+    "B": 0.9496,
+    "s": 0.0647,
+    "F": 0.13,
+    "gp": 3.9278,
+    "v": 0.3453,
+    "CeH": 1.5305
+   }
+  },
+  "U2_wind": {
+   "x": 1.035,
+   "y": 1.06
+  },
+  "wind_drift": {
+   "max": 0.001289,
+   "ratio": 776,
+   "limit": "h/500",
+   "ok": true
+  },
+  "braces": {
+   "c0": {
+    "sec": "HSS89x89x6.4",
+    "C": 0,
+    "T": 260,
+    "L": 7107,
+    "ten": true,
+    "caseC": "",
+    "caseT": "wind A",
+    "Cr": 77,
+    "Tr": 633,
+    "KLr": 210,
+    "u": 0.411
+   },
+   "c1": {
+    "sec": "HSS89x89x6.4",
+    "C": 0,
+    "T": 274,
+    "L": 7107,
+    "ten": true,
+    "caseC": "",
+    "caseT": "wind A",
+    "Cr": 77,
+    "Tr": 633,
+    "KLr": 210,
+    "u": 0.433
+   },
+   "c2": {
+    "sec": "HSS89x89x6.4",
+    "C": 0,
+    "T": 206,
+    "L": 7107,
+    "ten": true,
+    "caseC": "",
+    "caseT": "wind A",
+    "Cr": 77,
+    "Tr": 633,
+    "KLr": 210,
+    "u": 0.325
+   },
+   "px0": {
+    "sec": "HSS152x152x6.4",
+    "C": 485,
+    "T": 392,
+    "L": 4849,
+    "ten": false,
+    "caseC": "wind A",
+    "caseT": "wind A",
+    "Cr": 610,
+    "Tr": 1115,
+    "KLr": 81,
+    "u": 0.795
+   },
+   "px1": {
+    "sec": "HSS127x127x6.4",
+    "C": 332,
+    "T": 246,
+    "L": 4849,
+    "ten": false,
+    "caseC": "wind A",
+    "caseT": "wind A",
+    "Cr": 400,
+    "Tr": 932,
+    "KLr": 99,
+    "u": 0.83
+   },
+   "px2": {
+    "sec": "HSS102x102x6.4",
+    "C": 154,
+    "T": 83,
+    "L": 4849,
+    "ten": false,
+    "caseC": "wind A",
+    "caseT": "wind A",
+    "Cr": 226,
+    "Tr": 732,
+    "KLr": 124,
+    "u": 0.681
+   },
+   "py0": {
+    "sec": "HSS178x178x9.5",
+    "C": 675,
+    "T": 406,
+    "L": 7107,
+    "ten": false,
+    "caseC": "wind A",
+    "caseT": "wind A",
+    "Cr": 779,
+    "Tr": 1916,
+    "KLr": 103,
+    "u": 0.866
+   },
+   "py1": {
+    "sec": "HSS152x152x8.0",
+    "C": 399,
+    "T": 245,
+    "L": 7107,
+    "ten": false,
+    "caseC": "wind A",
+    "caseT": "wind A",
+    "Cr": 434,
+    "Tr": 1358,
+    "KLr": 121,
+    "u": 0.919
+   },
+   "py2": {
+    "sec": "HSS127x127x6.4",
+    "C": 177,
+    "T": 103,
+    "L": 7107,
+    "ten": false,
+    "caseC": "wind A",
+    "caseT": "wind A",
+    "Cr": 221,
+    "Tr": 932,
+    "KLr": 145,
+    "u": 0.801
+   }
+  },
+  "c3_envelope": 1.024,
+  "col_max": 1.014,
+  "col_upsized": {},
+  "iterations": 3
+ },
+ "S01": {
+  "key": "S01",
+  "site": "Winnipeg",
+  "layout": null,
+  "system": "braces (tension and compression), wind design",
+  "hazard": {
+   "q50": 0.45,
+   "Sa": {
+    "0.2": 0.08,
+    "0.5": 0.044,
+    "1.0": 0.02,
+    "2.0": 0.008,
+    "5.0": 0.0016,
+    "10.0": 0.0005
+   },
+   "PGA": 0.036,
+   "src": "Adams et al. (2019) 12CCEE Table 2, site class C; q50 NBC 2020 Table C-2"
+  },
+  "T": {
+   "y": 1.71,
+   "x": 1.581
+  },
+  "wind": {
+   "x": {
+    "proc": "dynamic",
+    "fn": 0.633,
+    "Cg": 2.061,
+    "V": 1593.9,
+    "width": 24.0,
+    "B": 0.9496,
+    "s": 0.0548,
+    "F": 0.1208,
+    "gp": 3.9359,
+    "v": 0.3564,
+    "CeH": 1.5305
+   },
+   "y": {
+    "proc": "dynamic",
+    "fn": 0.585,
+    "Cg": 2.091,
+    "V": 1616.6,
+    "width": 24.0,
+    "B": 0.9496,
+    "s": 0.0617,
+    "F": 0.1273,
+    "gp": 3.9304,
+    "v": 0.3487,
+    "CeH": 1.5305
+   }
+  },
+  "U2_wind": {
+   "x": 1.045,
+   "y": 1.06
+  },
+  "wind_drift": {
+   "max": 0.001182,
+   "ratio": 846,
+   "limit": "h/500",
+   "ok": true
+  },
+  "braces": {},
+  "brace_check": {
+   "px0": {
+    "sec": "HSS203x203x9.5",
+    "u": 0.357,
+    "N": -556,
+    "case": "wind A"
+   },
+   "px1": {
+    "sec": "HSS178x178x8.0",
+    "u": 0.276,
+    "N": -285,
+    "case": "wind A"
+   },
+   "px2": {
+    "sec": "HSS178x178x8.0",
+    "u": 0.19,
+    "N": -196,
+    "case": "wind A"
+   },
+   "py0": {
+    "sec": "HSS203x203x9.5",
+    "u": 0.67,
+    "N": -716,
+    "case": "wind A"
+   },
+   "py1": {
+    "sec": "HSS178x178x8.0",
+    "u": 0.455,
+    "N": -301,
+    "case": "wind A"
+   },
+   "py2": {
+    "sec": "HSS178x178x8.0",
+    "u": 0.324,
+    "N": -214,
+    "case": "wind A"
+   }
+  },
+  "c3_envelope": 1.023,
+  "col_max": 1.015,
+  "col_upsized": {},
+  "iterations": 1
+ },
+ "S1W": {
+  "key": "S1W",
+  "site": "Winnipeg",
+  "layout": "chevron",
+  "system": "braces (tension and compression), wind design",
+  "hazard": {
+   "q50": 0.45,
+   "Sa": {
+    "0.2": 0.08,
+    "0.5": 0.044,
+    "1.0": 0.02,
+    "2.0": 0.008,
+    "5.0": 0.0016,
+    "10.0": 0.0005
+   },
+   "PGA": 0.036,
+   "src": "Adams et al. (2019) 12CCEE Table 2, site class C; q50 NBC 2020 Table C-2"
+  },
+  "T": {
+   "y": 1.765,
+   "x": 1.488
+  },
+  "wind": {
+   "x": {
+    "proc": "dynamic",
+    "fn": 0.672,
+    "Cg": 2.041,
+    "V": 1578.2,
+    "width": 24.0,
+    "B": 0.9496,
+    "s": 0.05,
+    "F": 0.1161,
+    "gp": 3.9395,
+    "v": 0.3615,
+    "CeH": 1.5305
+   },
+   "y": {
+    "proc": "dynamic",
+    "fn": 0.567,
+    "Cg": 2.104,
+    "V": 1626.5,
+    "width": 24.0,
+    "B": 0.9496,
+    "s": 0.0647,
+    "F": 0.13,
+    "gp": 3.9278,
+    "v": 0.3453,
+    "CeH": 1.5305
+   }
+  },
+  "U2_wind": {
+   "x": 1.03,
+   "y": 1.06
+  },
+  "wind_drift": {
+   "max": 0.001289,
+   "ratio": 776,
+   "limit": "h/500",
+   "ok": true
+  },
+  "braces": {
+   "c0": {
+    "sec": "HSS152x152x6.4",
+    "C": 498,
+    "T": 291,
+    "L": 4849,
+    "ten": false,
+    "caseC": "wind A",
+    "caseT": "wind A",
+    "Cr": 610,
+    "Tr": 1115,
+    "KLr": 81,
+    "u": 0.816
+   },
+   "c1": {
+    "sec": "HSS127x127x6.4",
+    "C": 380,
+    "T": 183,
+    "L": 4849,
+    "ten": false,
+    "caseC": "wind A",
+    "caseT": "wind A",
+    "Cr": 400,
+    "Tr": 932,
+    "KLr": 99,
+    "u": 0.95
+   },
+   "c2": {
+    "sec": "HSS102x102x6.4",
+    "C": 204,
+    "T": 55,
+    "L": 4849,
+    "ten": false,
+    "caseC": "wind A",
+    "caseT": "wind A",
+    "Cr": 226,
+    "Tr": 732,
+    "KLr": 124,
+    "u": 0.903
+   },
+   "px0": {
+    "sec": "HSS127x127x6.4",
+    "C": 349,
+    "T": 258,
+    "L": 4849,
+    "ten": false,
+    "caseC": "wind A",
+    "caseT": "wind A",
+    "Cr": 400,
+    "Tr": 932,
+    "KLr": 99,
+    "u": 0.873
+   },
+   "px1": {
+    "sec": "HSS102x102x8.0",
+    "C": 266,
+    "T": 180,
+    "L": 4849,
+    "ten": false,
+    "caseC": "wind A",
+    "caseT": "wind A",
+    "Cr": 271,
+    "Tr": 900,
+    "KLr": 126,
+    "u": 0.982
+   },
+   "px2": {
+    "sec": "HSS89x89x6.4",
+    "C": 135,
+    "T": 65,
+    "L": 4849,
+    "ten": false,
+    "caseC": "wind A",
+    "caseT": "wind A",
+    "Cr": 154,
+    "Tr": 633,
+    "KLr": 143,
+    "u": 0.877
+   },
+   "py0": {
+    "sec": "HSS178x178x9.5",
+    "C": 675,
+    "T": 406,
+    "L": 7107,
+    "ten": false,
+    "caseC": "wind A",
+    "caseT": "wind A",
+    "Cr": 779,
+    "Tr": 1916,
+    "KLr": 103,
+    "u": 0.866
+   },
+   "py1": {
+    "sec": "HSS152x152x8.0",
+    "C": 399,
+    "T": 246,
+    "L": 7107,
+    "ten": false,
+    "caseC": "wind A",
+    "caseT": "wind A",
+    "Cr": 434,
+    "Tr": 1358,
+    "KLr": 121,
+    "u": 0.919
+   },
+   "py2": {
+    "sec": "HSS127x127x6.4",
+    "C": 176,
+    "T": 104,
+    "L": 7107,
+    "ten": false,
+    "caseC": "wind A",
+    "caseT": "wind A",
+    "Cr": 221,
+    "Tr": 932,
+    "KLr": 145,
+    "u": 0.796
+   }
+  },
+  "c3_envelope": 0.848,
+  "col_max": 1.011,
+  "col_upsized": {
+   "1,2,0": "W310x143",
+   "3,2,0": "W310x143"
+  },
+  "iterations": 3
+ },
+ "S1E": {
+  "key": "S1E",
+  "site": "Vancouver",
+  "layout": "chevron",
+  "system": "Type LD CBF (chevron)",
+  "hazard": {
+   "q50": 0.45,
+   "Sa": {
+    "0.2": 1.1,
+    "0.5": 0.82,
+    "1.0": 0.47,
+    "2.0": 0.28,
+    "5.0": 0.075,
+    "10.0": 0.032
+   },
+   "PGA": 0.49,
+   "src": "Adams et al. (2019) 12CCEE Table 2, site class C (6th-generation values prepared for NBC 2020); confirm with the NRCan NBC 2020 hazard tool for the site (XC)"
+  },
+  "T": {
+   "y": 1.285,
+   "x": 1.187
+  },
+  "wind": {
+   "x": {
+    "proc": "dynamic",
+    "fn": 0.843,
+    "Cg": 1.981,
+    "V": 1532.0,
+    "width": 24.0,
+    "B": 0.9496,
+    "s": 0.0349,
+    "F": 0.0999,
+    "gp": 3.9479,
+    "v": 0.3737,
+    "CeH": 1.5305
+   },
+   "y": {
+    "proc": "dynamic",
+    "fn": 0.778,
+    "Cg": 2.0,
+    "V": 1546.3,
+    "width": 24.0,
+    "B": 0.9496,
+    "s": 0.0397,
+    "F": 0.1053,
+    "gp": 3.9458,
+    "v": 0.3706,
+    "CeH": 1.5305
+   }
+  },
+  "U2_wind": {
+   "x": 1.022,
+   "y": 1.034
+  },
+  "wind_drift": {
+   "max": 0.000679,
+   "ratio": 1472,
+   "limit": "h/500",
+   "ok": true
+  },
+  "seismic": {
+   "Ta": 1.143,
+   "W": 31409,
+   "x": {
+    "T_model": 1.187,
+    "T": 1.187,
+    "S": 0.4346,
+    "Mv": 1.0,
+    "RdRo": 2.6,
+    "V": 5250,
+    "Vmin": 3383,
+    "Vmax": 9906,
+    "Ft": 436,
+    "V_W": 0.1671
+   },
+   "y": {
+    "T_model": 1.285,
+    "T": 1.285,
+    "S": 0.4158,
+    "Mv": 1.0,
+    "RdRo": 2.6,
+    "V": 5023,
+    "Vmin": 3383,
+    "Vmax": 9906,
+    "Ft": 452,
+    "V_W": 0.1599
+   }
+  },
+  "U2_seismic": {
+   "x": 1.032,
+   "y": 1.04
+  },
+  "seismic_drift": {
+   "x": {
+    "ratio": 0.01077,
+    "limit": 0.025,
+    "ok": true
+   },
+   "y": {
+    "ratio": 0.01314,
+    "limit": 0.025,
+    "ok": true
+   }
+  },
+  "torsion_B": {
+   "x": 1.151,
+   "y": 1.124
+  },
+  "braces": {
+   "c0": {
+    "sec": "HSS178x178x9.5",
+    "C": 1105,
+    "T": 647,
+    "L": 4849,
+    "ten": false,
+    "caseC": "seismic",
+    "caseT": "seismic",
+    "Cr": 1215,
+    "Tr": 1916,
+    "KLr": 70,
+    "u": 0.909
+   },
+   "c1": {
+    "sec": "HSS178x178x8.0",
+    "C": 962,
+    "T": 415,
+    "L": 4849,
+    "ten": false,
+    "caseC": "seismic",
+    "caseT": "seismic",
+    "Cr": 1032,
+    "Tr": 1625,
+    "KLr": 70,
+    "u": 0.932
+   },
+   "c2": {
+    "sec": "HSS152x152x6.4",
+    "C": 579,
+    "T": 284,
+    "L": 4849,
+    "ten": false,
+    "caseC": "seismic",
+    "caseT": "seismic",
+    "Cr": 610,
+    "Tr": 1115,
+    "KLr": 81,
+    "u": 0.949
+   },
+   "px0": {
+    "sec": "HSS152x152x9.5",
+    "C": 831,
+    "T": 713,
+    "L": 4849,
+    "ten": false,
+    "caseC": "seismic",
+    "caseT": "seismic",
+    "Cr": 866,
+    "Tr": 1620,
+    "KLr": 83,
+    "u": 0.96
+   },
+   "px1": {
+    "sec": "HSS152x152x9.5",
+    "C": 837,
+    "T": 694,
+    "L": 4849,
+    "ten": false,
+    "caseC": "seismic",
+    "caseT": "seismic",
+    "Cr": 866,
+    "Tr": 1620,
+    "KLr": 83,
+    "u": 0.967
+   },
+   "px2": {
+    "sec": "HSS152x152x6.4",
+    "C": 471,
+    "T": 381,
+    "L": 4849,
+    "ten": false,
+    "caseC": "seismic",
+    "caseT": "seismic",
+    "Cr": 610,
+    "Tr": 1115,
+    "KLr": 81,
+    "u": 0.772
+   },
+   "py0": {
+    "sec": "HSS203x203x12.7",
+    "C": 1215,
+    "T": 968,
+    "L": 7107,
+    "ten": false,
+    "caseC": "seismic",
+    "caseT": "seismic",
+    "Cr": 1384,
+    "Tr": 2893,
+    "KLr": 91,
+    "u": 0.878
+   },
+   "py1": {
+    "sec": "HSS203x203x12.7",
+    "C": 1164,
+    "T": 836,
+    "L": 7107,
+    "ten": false,
+    "caseC": "seismic",
+    "caseT": "seismic",
+    "Cr": 1384,
+    "Tr": 2893,
+    "KLr": 91,
+    "u": 0.841
+   },
+   "py2": {
+    "sec": "HSS178x178x8.0",
+    "C": 643,
+    "T": 492,
+    "L": 7107,
+    "ten": false,
+    "caseC": "seismic",
+    "caseT": "seismic",
+    "Cr": 662,
+    "Tr": 1625,
+    "KLr": 103,
+    "u": 0.971
+   }
+  },
+  "c3_envelope": 0.605,
+  "col_max": 1.006,
+  "col_upsized": {
+   "0,1,0": "W310x283",
+   "0,3,0": "W310x283",
+   "1,0,0": "W310x226",
+   "1,2,0": "W310x226",
+   "1,4,0": "W310x226",
+   "3,0,0": "W310x226",
+   "3,2,0": "W310x226",
+   "3,4,0": "W310x226",
+   "4,1,0": "W310x283",
+   "4,3,0": "W310x283",
+   "0,1,1": "W310x143",
+   "0,3,1": "W310x143",
+   "4,1,1": "W310x143",
+   "4,3,1": "W310x143",
+   "1,2,1": "W310x118",
+   "3,2,1": "W310x118"
+  },
+  "capacity": {
+   "c3_RdRo13": {
+    "P": 1317,
+    "M": 98.9,
+    "u": 0.588
+   },
+   "c3_brace_capacity": {
+    "P": 1317,
+    "u": 0.42
+   },
+   "c3_design": {
+    "P": 1317,
+    "u": 0.588,
+    "basis": "lesser of brace probable resistances and Rd Ro = 1.3 analysis"
+   }
+  },
+  "iterations": 4
+ },
+ "S1V": {
+  "key": "S1V",
+  "site": "Winnipeg",
+  "layout": "V",
+  "system": "braces (tension and compression), wind design",
+  "hazard": {
+   "q50": 0.45,
+   "Sa": {
+    "0.2": 0.08,
+    "0.5": 0.044,
+    "1.0": 0.02,
+    "2.0": 0.008,
+    "5.0": 0.0016,
+    "10.0": 0.0005
+   },
+   "PGA": 0.036,
+   "src": "Adams et al. (2019) 12CCEE Table 2, site class C; q50 NBC 2020 Table C-2"
+  },
+  "T": {
+   "y": 1.765,
+   "x": 1.524
+  },
+  "wind": {
+   "x": {
+    "proc": "dynamic",
+    "fn": 0.656,
+    "Cg": 2.049,
+    "V": 1584.3,
+    "width": 24.0,
+    "B": 0.9496,
+    "s": 0.0519,
+    "F": 0.118,
+    "gp": 3.9381,
+    "v": 0.3595,
+    "CeH": 1.5305
+   },
+   "y": {
+    "proc": "dynamic",
+    "fn": 0.567,
+    "Cg": 2.104,
+    "V": 1626.5,
+    "width": 24.0,
+    "B": 0.9496,
+    "s": 0.0647,
+    "F": 0.13,
+    "gp": 3.9278,
+    "v": 0.3453,
+    "CeH": 1.5305
+   }
+  },
+  "U2_wind": {
+   "x": 1.032,
+   "y": 1.06
+  },
+  "wind_drift": {
+   "max": 0.001289,
+   "ratio": 776,
+   "limit": "h/500",
+   "ok": true
+  },
+  "braces": {
+   "c0": {
+    "sec": "HSS178x178x8.0",
+    "C": 961,
+    "T": 411,
+    "L": 4849,
+    "ten": false,
+    "caseC": "wind A",
+    "caseT": "wind A",
+    "Cr": 1032,
+    "Tr": 1625,
+    "KLr": 70,
+    "u": 0.931
+   },
+   "c1": {
+    "sec": "HSS89x89x6.4",
+    "C": 150,
+    "T": 184,
+    "L": 4849,
+    "ten": false,
+    "caseC": "wind A",
+    "caseT": "wind A",
+    "Cr": 154,
+    "Tr": 633,
+    "KLr": 143,
+    "u": 0.974
+   },
+   "c2": {
+    "sec": "HSS89x89x6.4",
+    "C": 79,
+    "T": 134,
+    "L": 4849,
+    "ten": false,
+    "caseC": "wind A",
+    "caseT": "wind A",
+    "Cr": 154,
+    "Tr": 633,
+    "KLr": 143,
+    "u": 0.513
+   },
+   "px0": {
+    "sec": "HSS127x127x6.4",
+    "C": 339,
+    "T": 248,
+    "L": 4849,
+    "ten": false,
+    "caseC": "wind A",
+    "caseT": "wind A",
+    "Cr": 400,
+    "Tr": 932,
+    "KLr": 99,
+    "u": 0.848
+   },
+   "px1": {
+    "sec": "HSS127x127x6.4",
+    "C": 301,
+    "T": 215,
+    "L": 4849,
+    "ten": false,
+    "caseC": "wind A",
+    "caseT": "wind A",
+    "Cr": 400,
+    "Tr": 932,
+    "KLr": 99,
+    "u": 0.752
+   },
+   "px2": {
+    "sec": "HSS89x89x6.4",
+    "C": 141,
+    "T": 71,
+    "L": 4849,
+    "ten": false,
+    "caseC": "wind A",
+    "caseT": "wind A",
+    "Cr": 154,
+    "Tr": 633,
+    "KLr": 143,
+    "u": 0.916
+   },
+   "py0": {
+    "sec": "HSS178x178x9.5",
+    "C": 675,
+    "T": 406,
+    "L": 7107,
+    "ten": false,
+    "caseC": "wind A",
+    "caseT": "wind A",
+    "Cr": 779,
+    "Tr": 1916,
+    "KLr": 103,
+    "u": 0.866
+   },
+   "py1": {
+    "sec": "HSS152x152x8.0",
+    "C": 399,
+    "T": 246,
+    "L": 7107,
+    "ten": false,
+    "caseC": "wind A",
+    "caseT": "wind A",
+    "Cr": 434,
+    "Tr": 1358,
+    "KLr": 121,
+    "u": 0.919
+   },
+   "py2": {
+    "sec": "HSS127x127x6.4",
+    "C": 176,
+    "T": 103,
+    "L": 7107,
+    "ten": false,
+    "caseC": "wind A",
+    "caseT": "wind A",
+    "Cr": 221,
+    "Tr": 932,
+    "KLr": 145,
+    "u": 0.796
+   }
+  },
+  "c3_envelope": 0.66,
+  "col_max": 1.011,
+  "col_upsized": {
+   "1,2,0": "W310x143",
+   "3,2,0": "W310x143"
+  },
+  "iterations": 4
+ },
+ "W1": {
+  "key": "W1",
+  "site": "Winnipeg",
+  "layout": "X_end",
+  "system": "wind bracing (tension-only)",
+  "hazard": {
+   "q50": 0.45,
+   "Sa": {
+    "0.2": 0.08,
+    "0.5": 0.044,
+    "1.0": 0.02,
+    "2.0": 0.008,
+    "5.0": 0.0016,
+    "10.0": 0.0005
+   },
+   "PGA": 0.036,
+   "src": "Adams et al. (2019) 12CCEE Table 2, site class C; q50 NBC 2020 Table C-2"
+  },
+  "T": {
+   "y": 1.765,
+   "x": 1.616
+  },
+  "wind": {
+   "x": {
+    "proc": "dynamic",
+    "fn": 0.619,
+    "Cg": 2.069,
+    "V": 1600.0,
+    "width": 24.0,
+    "B": 0.9496,
+    "s": 0.0567,
+    "F": 0.1226,
+    "gp": 3.9345,
+    "v": 0.3544,
+    "CeH": 1.5305
+   },
+   "y": {
+    "proc": "dynamic",
+    "fn": 0.567,
+    "Cg": 2.104,
+    "V": 1626.5,
+    "width": 24.0,
+    "B": 0.9496,
+    "s": 0.0647,
+    "F": 0.13,
+    "gp": 3.9278,
+    "v": 0.3453,
+    "CeH": 1.5305
+   }
+  },
+  "U2_wind": {
+   "x": 1.035,
+   "y": 1.06
+  },
+  "wind_drift": {
+   "max": 0.001289,
+   "ratio": 776,
+   "limit": "h/500",
+   "ok": true
+  },
+  "braces": {
+   "c0": {
+    "sec": "HSS89x89x6.4",
+    "C": 0,
+    "T": 210,
+    "L": 7107,
+    "ten": true,
+    "caseC": "",
+    "caseT": "wind A",
+    "Cr": 77,
+    "Tr": 633,
+    "KLr": 210,
+    "u": 0.332
+   },
+   "c1": {
+    "sec": "HSS89x89x6.4",
+    "C": 0,
+    "T": 189,
+    "L": 7107,
+    "ten": true,
+    "caseC": "",
+    "caseT": "wind A",
+    "Cr": 77,
+    "Tr": 633,
+    "KLr": 210,
+    "u": 0.299
+   },
+   "c2": {
+    "sec": "HSS89x89x6.4",
+    "C": 0,
+    "T": 120,
+    "L": 7107,
+    "ten": true,
+    "caseC": "",
+    "caseT": "wind A",
+    "Cr": 77,
+    "Tr": 633,
+    "KLr": 210,
+    "u": 0.19
+   },
+   "px0": {
+    "sec": "HSS152x152x6.4",
+    "C": 460,
+    "T": 367,
+    "L": 4849,
+    "ten": false,
+    "caseC": "wind A",
+    "caseT": "wind A",
+    "Cr": 610,
+    "Tr": 1115,
+    "KLr": 81,
+    "u": 0.754
+   },
+   "px1": {
+    "sec": "HSS127x127x6.4",
+    "C": 317,
+    "T": 231,
+    "L": 4849,
+    "ten": false,
+    "caseC": "wind A",
+    "caseT": "wind A",
+    "Cr": 400,
+    "Tr": 932,
+    "KLr": 99,
+    "u": 0.792
+   },
+   "px2": {
+    "sec": "HSS89x89x6.4",
+    "C": 148,
+    "T": 78,
+    "L": 4849,
+    "ten": false,
+    "caseC": "wind A",
+    "caseT": "wind A",
+    "Cr": 154,
+    "Tr": 633,
+    "KLr": 143,
+    "u": 0.961
+   },
+   "py0": {
+    "sec": "HSS178x178x9.5",
+    "C": 675,
+    "T": 406,
+    "L": 7107,
+    "ten": false,
+    "caseC": "wind A",
+    "caseT": "wind A",
+    "Cr": 779,
+    "Tr": 1916,
+    "KLr": 103,
+    "u": 0.866
+   },
+   "py1": {
+    "sec": "HSS152x152x8.0",
+    "C": 399,
+    "T": 245,
+    "L": 7107,
+    "ten": false,
+    "caseC": "wind A",
+    "caseT": "wind A",
+    "Cr": 434,
+    "Tr": 1358,
+    "KLr": 121,
+    "u": 0.919
+   },
+   "py2": {
+    "sec": "HSS127x127x6.4",
+    "C": 177,
+    "T": 103,
+    "L": 7107,
+    "ten": false,
+    "caseC": "wind A",
+    "caseT": "wind A",
+    "Cr": 221,
+    "Tr": 932,
+    "KLr": 145,
+    "u": 0.801
+   }
+  },
+  "c3_envelope": 1.015,
+  "col_max": 1.015,
+  "col_upsized": {},
+  "iterations": 3
+ },
+ "E1": {
+  "key": "E1",
+  "site": "Vancouver",
+  "layout": "diag",
+  "system": "Type LD CBF (diagonals)",
+  "hazard": {
+   "q50": 0.45,
+   "Sa": {
+    "0.2": 1.1,
+    "0.5": 0.82,
+    "1.0": 0.47,
+    "2.0": 0.28,
+    "5.0": 0.075,
+    "10.0": 0.032
+   },
+   "PGA": 0.49,
+   "src": "Adams et al. (2019) 12CCEE Table 2, site class C (6th-generation values prepared for NBC 2020); confirm with the NRCan NBC 2020 hazard tool for the site (XC)"
+  },
+  "T": {
+   "y": 1.285,
+   "x": 1.197
+  },
+  "wind": {
+   "x": {
+    "proc": "dynamic",
+    "fn": 0.836,
+    "Cg": 1.983,
+    "V": 1533.4,
+    "width": 24.0,
+    "B": 0.9496,
+    "s": 0.0354,
+    "F": 0.1005,
+    "gp": 3.9477,
+    "v": 0.3734,
+    "CeH": 1.5305
+   },
+   "y": {
+    "proc": "dynamic",
+    "fn": 0.778,
+    "Cg": 2.0,
+    "V": 1546.3,
+    "width": 24.0,
+    "B": 0.9496,
+    "s": 0.0397,
+    "F": 0.1053,
+    "gp": 3.9458,
+    "v": 0.3706,
+    "CeH": 1.5305
+   }
+  },
+  "U2_wind": {
+   "x": 1.022,
+   "y": 1.034
+  },
+  "wind_drift": {
+   "max": 0.000679,
+   "ratio": 1472,
+   "limit": "h/500",
+   "ok": true
+  },
+  "seismic": {
+   "Ta": 1.143,
+   "W": 31409,
+   "x": {
+    "T_model": 1.197,
+    "T": 1.197,
+    "S": 0.4327,
+    "Mv": 1.0,
+    "RdRo": 2.6,
+    "V": 5227,
+    "Vmin": 3383,
+    "Vmax": 9906,
+    "Ft": 438,
+    "V_W": 0.1664
+   },
+   "y": {
+    "T_model": 1.285,
+    "T": 1.285,
+    "S": 0.4158,
+    "Mv": 1.0,
+    "RdRo": 2.6,
+    "V": 5023,
+    "Vmin": 3383,
+    "Vmax": 9906,
+    "Ft": 452,
+    "V_W": 0.1599
+   }
+  },
+  "U2_seismic": {
+   "x": 1.032,
+   "y": 1.04
+  },
+  "seismic_drift": {
+   "x": {
+    "ratio": 0.01086,
+    "limit": 0.025,
+    "ok": true
+   },
+   "y": {
+    "ratio": 0.01314,
+    "limit": 0.025,
+    "ok": true
+   }
+  },
+  "torsion_B": {
+   "x": 1.15,
+   "y": 1.124
+  },
+  "braces": {
+   "c0": {
+    "sec": "HSS203x203x12.7",
+    "C": 1315,
+    "T": 921,
+    "L": 7107,
+    "ten": false,
+    "caseC": "seismic",
+    "caseT": "seismic",
+    "Cr": 1384,
+    "Tr": 2893,
+    "KLr": 91,
+    "u": 0.95
+   },
+   "c1": {
+    "sec": "HSS203x203x9.5",
+    "C": 972,
+    "T": 661,
+    "L": 7107,
+    "ten": false,
+    "caseC": "seismic",
+    "caseT": "seismic",
+    "Cr": 1069,
+    "Tr": 2196,
+    "KLr": 90,
+    "u": 0.909
+   },
+   "c2": {
+    "sec": "HSS178x178x8.0",
+    "C": 639,
+    "T": 510,
+    "L": 7107,
+    "ten": false,
+    "caseC": "seismic",
+    "caseT": "seismic",
+    "Cr": 662,
+    "Tr": 1625,
+    "KLr": 103,
+    "u": 0.965
+   },
+   "px0": {
+    "sec": "HSS152x152x9.5",
+    "C": 836,
+    "T": 718,
+    "L": 4849,
+    "ten": false,
+    "caseC": "seismic",
+    "caseT": "seismic",
+    "Cr": 866,
+    "Tr": 1620,
+    "KLr": 83,
+    "u": 0.965
+   },
+   "px1": {
+    "sec": "HSS152x152x9.5",
+    "C": 855,
+    "T": 711,
+    "L": 4849,
+    "ten": false,
+    "caseC": "seismic",
+    "caseT": "seismic",
+    "Cr": 866,
+    "Tr": 1620,
+    "KLr": 83,
+    "u": 0.987
+   },
+   "px2": {
+    "sec": "HSS152x152x6.4",
+    "C": 472,
+    "T": 382,
+    "L": 4849,
+    "ten": false,
+    "caseC": "seismic",
+    "caseT": "seismic",
+    "Cr": 610,
+    "Tr": 1115,
+    "KLr": 81,
+    "u": 0.774
+   },
+   "py0": {
+    "sec": "HSS203x203x12.7",
+    "C": 1216,
+    "T": 968,
+    "L": 7107,
+    "ten": false,
+    "caseC": "seismic",
+    "caseT": "seismic",
+    "Cr": 1384,
+    "Tr": 2893,
+    "KLr": 91,
+    "u": 0.879
+   },
+   "py1": {
+    "sec": "HSS203x203x12.7",
+    "C": 1165,
+    "T": 835,
+    "L": 7107,
+    "ten": false,
+    "caseC": "seismic",
+    "caseT": "seismic",
+    "Cr": 1384,
+    "Tr": 2893,
+    "KLr": 91,
+    "u": 0.842
+   },
+   "py2": {
+    "sec": "HSS178x178x8.0",
+    "C": 644,
+    "T": 492,
+    "L": 7107,
+    "ten": false,
+    "caseC": "seismic",
+    "caseT": "seismic",
+    "Cr": 662,
+    "Tr": 1625,
+    "KLr": 103,
+    "u": 0.973
+   }
+  },
+  "c3_envelope": 0.486,
+  "col_max": 1.005,
+  "col_upsized": {
+   "0,1,0": "W310x283",
+   "0,3,0": "W310x283",
+   "1,0,0": "W310x226",
+   "1,2,0": "W310x226",
+   "1,4,0": "W310x226",
+   "3,0,0": "W310x226",
+   "3,2,0": "W310x226",
+   "3,4,0": "W310x226",
+   "4,1,0": "W310x283",
+   "4,3,0": "W310x283",
+   "0,1,1": "W310x143",
+   "0,3,1": "W310x143",
+   "1,2,1": "W310x118",
+   "3,2,1": "W310x118",
+   "4,1,1": "W310x143",
+   "4,3,1": "W310x143"
+  },
+  "capacity": {
+   "c3_RdRo13": {
+    "P": 1058,
+    "M": 96.7,
+    "u": 0.502
+   },
+   "c3_brace_capacity": {
+    "P": 17877,
+    "u": 5.702
+   },
+   "c3_design": {
+    "P": 1058,
+    "u": 0.502,
+    "basis": "lesser of brace probable resistances and Rd Ro = 1.3 analysis"
+   }
+  },
+  "iterations": 4
+ },
+ "E2": {
+  "key": "E2",
+  "site": "Vancouver",
+  "layout": "ebf",
+  "system": "Ductile EBF (shear links beside C3)",
+  "hazard": {
+   "q50": 0.45,
+   "Sa": {
+    "0.2": 1.1,
+    "0.5": 0.82,
+    "1.0": 0.47,
+    "2.0": 0.28,
+    "5.0": 0.075,
+    "10.0": 0.032
+   },
+   "PGA": 0.49,
+   "src": "Adams et al. (2019) 12CCEE Table 2, site class C (6th-generation values prepared for NBC 2020); confirm with the NRCan NBC 2020 hazard tool for the site (XC)"
+  },
+  "T": {
+   "y": 1.285,
+   "x": 1.24
+  },
+  "wind": {
+   "x": {
+    "proc": "dynamic",
+    "fn": 0.806,
+    "Cg": 1.991,
+    "V": 1539.7,
+    "width": 24.0,
+    "B": 0.9496,
+    "s": 0.0375,
+    "F": 0.1029,
+    "gp": 3.9468,
+    "v": 0.3721,
+    "CeH": 1.5305
+   },
+   "y": {
+    "proc": "dynamic",
+    "fn": 0.778,
+    "Cg": 2.0,
+    "V": 1546.3,
+    "width": 24.0,
+    "B": 0.9496,
+    "s": 0.0397,
+    "F": 0.1053,
+    "gp": 3.9458,
+    "v": 0.3706,
+    "CeH": 1.5305
+   }
+  },
+  "U2_wind": {
+   "x": 1.022,
+   "y": 1.034
+  },
+  "wind_drift": {
+   "max": 0.000679,
+   "ratio": 1472,
+   "limit": "h/500",
+   "ok": true
+  },
+  "seismic": {
+   "Ta": 1.143,
+   "W": 31409,
+   "x": {
+    "T_model": 1.24,
+    "T": 1.24,
+    "S": 0.4243,
+    "Mv": 1.0,
+    "RdRo": 2.6,
+    "V": 5126,
+    "Vmin": 3383,
+    "Vmax": 9906,
+    "Ft": 445,
+    "V_W": 0.1632
+   },
+   "y": {
+    "T_model": 1.285,
+    "T": 1.285,
+    "S": 0.4158,
+    "Mv": 1.0,
+    "RdRo": 2.6,
+    "V": 5023,
+    "Vmin": 3383,
+    "Vmax": 9906,
+    "Ft": 452,
+    "V_W": 0.1599
+   }
+  },
+  "U2_seismic": {
+   "x": 1.034,
+   "y": 1.04
+  },
+  "seismic_drift": {
+   "x": {
+    "ratio": 0.01095,
+    "limit": 0.025,
+    "ok": true
+   },
+   "y": {
+    "ratio": 0.01314,
+    "limit": 0.025,
+    "ok": true
+   }
+  },
+  "torsion_B": {
+   "x": 1.148,
+   "y": 1.124
+  },
+  "braces": {
+   "c0": {
+    "sec": "HSS203x203x12.7",
+    "C": 907,
+    "T": 492,
+    "L": 6286,
+    "ten": false,
+    "caseC": "seismic",
+    "caseT": "seismic",
+    "Cr": 1600,
+    "Tr": 2893,
+    "KLr": 81,
+    "u": 0.567
+   },
+   "c1": {
+    "sec": "HSS203x203x12.7",
+    "C": 841,
+    "T": 492,
+    "L": 6286,
+    "ten": false,
+    "caseC": "seismic",
+    "caseT": "seismic",
+    "Cr": 1600,
+    "Tr": 2893,
+    "KLr": 81,
+    "u": 0.526
+   },
+   "c2": {
+    "sec": "HSS203x203x12.7",
+    "C": 653,
+    "T": 439,
+    "L": 6286,
+    "ten": false,
+    "caseC": "seismic",
+    "caseT": "seismic",
+    "Cr": 1600,
+    "Tr": 2893,
+    "KLr": 81,
+    "u": 0.408
+   },
+   "px0": {
+    "sec": "HSS178x178x8.0",
+    "C": 949,
+    "T": 831,
+    "L": 4849,
+    "ten": false,
+    "caseC": "seismic",
+    "caseT": "seismic",
+    "Cr": 1032,
+    "Tr": 1625,
+    "KLr": 70,
+    "u": 0.92
+   },
+   "px1": {
+    "sec": "HSS178x178x8.0",
+    "C": 886,
+    "T": 742,
+    "L": 4849,
+    "ten": false,
+    "caseC": "seismic",
+    "caseT": "seismic",
+    "Cr": 1032,
+    "Tr": 1625,
+    "KLr": 70,
+    "u": 0.859
+   },
+   "px2": {
+    "sec": "HSS152x152x6.4",
+    "C": 467,
+    "T": 377,
+    "L": 4849,
+    "ten": false,
+    "caseC": "seismic",
+    "caseT": "seismic",
+    "Cr": 610,
+    "Tr": 1115,
+    "KLr": 81,
+    "u": 0.766
+   },
+   "py0": {
+    "sec": "HSS203x203x12.7",
+    "C": 1215,
+    "T": 968,
+    "L": 7107,
+    "ten": false,
+    "caseC": "seismic",
+    "caseT": "seismic",
+    "Cr": 1384,
+    "Tr": 2893,
+    "KLr": 91,
+    "u": 0.878
+   },
+   "py1": {
+    "sec": "HSS203x203x12.7",
+    "C": 1165,
+    "T": 835,
+    "L": 7107,
+    "ten": false,
+    "caseC": "seismic",
+    "caseT": "seismic",
+    "Cr": 1384,
+    "Tr": 2893,
+    "KLr": 91,
+    "u": 0.842
+   },
+   "py2": {
+    "sec": "HSS178x178x8.0",
+    "C": 644,
+    "T": 492,
+    "L": 7107,
+    "ten": false,
+    "caseC": "seismic",
+    "caseT": "seismic",
+    "Cr": 662,
+    "Tr": 1625,
+    "KLr": 103,
+    "u": 0.973
+   }
+  },
+  "c3_envelope": 0.581,
+  "col_max": 1.005,
+  "col_upsized": {
+   "0,1,0": "W310x283",
+   "0,3,0": "W310x283",
+   "1,0,0": "W310x226",
+   "1,2,0": "W310x226",
+   "1,4,0": "W310x226",
+   "3,0,0": "W310x226",
+   "3,2,0": "W310x226",
+   "3,4,0": "W310x226",
+   "4,1,0": "W310x283",
+   "4,3,0": "W310x283",
+   "0,1,1": "W310x143",
+   "0,3,1": "W310x143",
+   "4,1,1": "W310x143",
+   "4,3,1": "W310x143",
+   "1,2,1": "W310x118",
+   "3,2,1": "W310x118"
+  },
+  "capacity": {
+   "c3_RdRo13": {
+    "P": 969,
+    "M": 320.3,
+    "u": 0.853
+   },
+   "c3_link_capacity": {
+    "P": 969,
+    "M": 371.3,
+    "u": 0.939
+   },
+   "c3_design": {
+    "u": 0.853,
+    "basis": "lesser of 1.15 Ry Vp link forces and Rd Ro = 1.3 analysis"
+   },
+   "brace_capacity": {
+    "sec": "HSS203x203x12.7",
+    "Pu": 1385,
+    "Cr": 1599,
+    "u": 0.866
+   },
+   "beam_outside_link": {
+    "sec": "W310x97",
+    "Cf": 1102,
+    "Mf": 420,
+    "u": 0.939
+   }
+  },
+  "links": {
+   "0": {
+    "sec": "W310x97",
+    "e": 1000.0,
+    "Vf": 449,
+    "phiVp": 528,
+    "u": 0.851,
+    "e_lim": 1517,
+    "shear_link": true,
+    "Vu": 839,
+    "gamma": 0.0657,
+    "gamma_ok": true
+   },
+   "1": {
+    "sec": "W310x97",
+    "e": 1000.0,
+    "Vf": 409,
+    "phiVp": 528,
+    "u": 0.774,
+    "e_lim": 1517,
+    "shear_link": true,
+    "Vu": 839,
+    "gamma": 0.0657,
+    "gamma_ok": true
+   },
+   "2": {
+    "sec": "W310x97",
+    "e": 1000.0,
+    "Vf": 309,
+    "phiVp": 528,
+    "u": 0.586,
+    "e_lim": 1517,
+    "shear_link": true,
+    "Vu": 839,
+    "gamma": 0.0657,
+    "gamma_ok": true
+   }
+  },
+  "iterations": 4
+ },
+ "S2": {
+  "key": "S2",
+  "site": "Winnipeg",
+  "T": {
+   "y": 1.681,
+   "x": 1.166
+  },
+  "wind": {
+   "x": {
+    "proc": "dynamic",
+    "fn": 0.858,
+    "Cg": 2.153,
+    "V": 677.6,
+    "width": 24.0,
+    "B": 1.0391,
+    "s": 0.0474,
+    "F": 0.0926,
+    "gp": 3.9663,
+    "v": 0.402,
+    "CeH": 1.2605
+   },
+   "y": {
+    "proc": "dynamic",
+    "fn": 0.595,
+    "Cg": 2.285,
+    "V": 719.0,
+    "width": 24.0,
+    "B": 1.0391,
+    "s": 0.0805,
+    "F": 0.118,
+    "gp": 3.9427,
+    "v": 0.3661,
+    "CeH": 1.2605
+   }
+  },
+  "hazard": {
+   "q50": 0.45,
+   "Sa": {
+    "0.2": 0.08,
+    "0.5": 0.044,
+    "1.0": 0.02,
+    "2.0": 0.008,
+    "5.0": 0.0016,
+    "10.0": 0.0005
+   },
+   "PGA": 0.036,
+   "src": "Adams et al. (2019) 12CCEE Table 2, site class C; q50 NBC 2020 Table C-2"
+  },
+  "system": "existing lateral system, wind loads only (checks in the member tables)"
+ },
+ "T01": {
+  "key": "T01",
+  "site": "Winnipeg",
+  "T": {
+   "x": 0.656,
+   "y": 0.579
+  },
+  "wind": {
+   "x": {
+    "proc": "static",
+    "fn": 1.524,
+    "Cg": 2.0,
+    "V": 361.4,
+    "width": 24.0
+   },
+   "y": {
+    "proc": "static",
+    "fn": 1.728,
+    "Cg": 2.0,
+    "V": 361.4,
+    "width": 24.0
+   }
+  },
+  "hazard": {
+   "q50": 0.45,
+   "Sa": {
+    "0.2": 0.08,
+    "0.5": 0.044,
+    "1.0": 0.02,
+    "2.0": 0.008,
+    "5.0": 0.0016,
+    "10.0": 0.0005
+   },
+   "PGA": 0.036,
+   "src": "Adams et al. (2019) 12CCEE Table 2, site class C; q50 NBC 2020 Table C-2"
+  },
+  "system": "existing lateral system, wind loads only (checks in the member tables)"
+ },
+ "T2": {
+  "key": "T2",
+  "site": "Winnipeg",
+  "T": {
+   "x": 1.328,
+   "y": 0.736
+  },
+  "wind": {
+   "x": {
+    "proc": "dynamic",
+    "fn": 0.753,
+    "Cg": 2.191,
+    "V": 689.7,
+    "width": 24.0,
+    "B": 1.0391,
+    "s": 0.0575,
+    "F": 0.1009,
+    "gp": 3.9602,
+    "v": 0.3924,
+    "CeH": 1.2605
+   },
+   "y": {
+    "proc": "static",
+    "fn": 1.359,
+    "Cg": 2.0,
+    "V": 607.0,
+    "width": 24.0
+   }
+  },
+  "hazard": {
+   "q50": 0.45,
+   "Sa": {
+    "0.2": 0.08,
+    "0.5": 0.044,
+    "1.0": 0.02,
+    "2.0": 0.008,
+    "5.0": 0.0016,
+    "10.0": 0.0005
+   },
+   "PGA": 0.036,
+   "src": "Adams et al. (2019) 12CCEE Table 2, site class C; q50 NBC 2020 Table C-2"
+  },
+  "system": "existing lateral system, wind loads only (checks in the member tables)"
+ }
+}

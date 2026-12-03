@@ -13,7 +13,7 @@ import model
 from model import build, solve, c3_stiffness, wind_forces, SEC, E_S, H, BRSEC, GIRDER_C3
 
 FY, PHI, FYE = 350.0, 0.9, 460.0
-KEYS = ('S1W', 'S1E', 'S1V')
+KEYS = ('S1W', 'S1E', 'S1V', 'W1', 'W2', 'E1', 'E2')
 REF = {'D': 1.0, 'L': 0.25, 'S': 0.25}          # reference fire load (D + 0.25L + 0.25S)
 
 
@@ -118,7 +118,13 @@ def pushover(key, P0, umax=60.0, du=0.5):
     then C3's top is pushed up (+) or pulled down (-). Returns [[u mm, extra force kN], ...] for both senses."""
     curve = {}
     for sgn in (1, -1):
-        R = build(key, removed=True, nlbr=True, cases=dict(REF, Pc3=P0 * 1e3))
+        eps0 = None
+        if model.BUILD[key].get('c3b') in model.TONLY:
+            # tension-only braces installed snug after the gravity load: their strain in a gravity run with the braces
+            # slack becomes the initial strain, so they are stress-free when the push starts
+            R0 = build(key, removed=True, cases=dict(REF, Pc3=P0 * 1e3), ton='slack'); solve()
+            eps0 = {e['tag']: -ops.basicDeformation(e['tag'])[0] / e['L'] for e in R0.elems if e['kind'] == 'brace' and e['ten']}
+        R = build(key, removed=True, nlbr=True, cases=dict(REF, Pc3=P0 * 1e3), ton='full', eps0=eps0)
         # displacement control through a stiff actuator spring on a free control node (DisplacementControl on a
         # rigid-diaphragm node does not converge with the Transformation handler)
         cn = 999999; ops.node(cn, *R.nodes[R.c3]); ops.fix(cn, 1, 1, 0, 1, 1, 1)
@@ -182,9 +188,12 @@ def main():
     import fire
     kc = E_S * 12300 / fire.L   # specimen axial stiffness N/mm
     out = {}
-    designs = {key: design(key) for key in KEYS}
-    save_design()
-    for key in KEYS:
+    lat = json.load(open('out/lateral.json'))     # sizes from lateral.py (NBC 2020 wind / seismic design)
+    designs = {key: dict(braces=lat[key]['braces'], seismic=lat[key].get('seismic'), lateral=lat[key]) for key in KEYS}
+    keys = [a for a in sys.argv[1:] if not a.startswith('--')] or list(KEYS)
+    prev = json.load(open('out/braced_c3.json')) if os.path.exists('out/braced_c3.json') else {}
+    out.update({k: v for k, v in prev.items() if k in KEYS and k not in keys})
+    for key in keys:
         d = designs[key]
         K = c3_stiffness(key)[0]
         Cr = s16_Cr(12300, 76.9, fire.L) / 1e3
@@ -216,8 +225,8 @@ def main():
                 print(' ', hm, kind, 'fail', r['fail'], 'Fmax', round(Fm), 't_peak', r['t_peak'], 't50', r['t50'], 'Fmin', round(r['Fmin']), flush=True)
         out[key] = dict(key=key, layout=model.BUILD[key]['c3b'], site=model.BUILD[key]['site'], design=d, K=K, beta=K * 1e3 / kc,
                         P0=P0, Pc3=Pc, eta_ambient=eta_amb, eta_fire=P0 / Cr, curve=curve, backbone=bb, runs=runs)
-    os.makedirs('out', exist_ok=True)
-    json.dump(out, open('out/braced_c3.json', 'w'), separators=(',', ':'))
+        os.makedirs('out', exist_ok=True)
+        json.dump(out, open('out/braced_c3.json', 'w'), separators=(',', ':'))
 
 
 if __name__ == '__main__':

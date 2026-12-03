@@ -10,9 +10,10 @@ import http.server, json, os, subprocess, sys, threading, time, webbrowser, urll
 HERE = os.path.dirname(os.path.abspath(__file__))
 PORT = 8765
 OPENSEES = {  # what -> scripts, in order ('FIRE' expands by section thermal analysis method)
-    'ambient': [['ambient.py'], ['sweep.py'], ['braced_c3.py', '--design'], ['ambient.py', 'S1W', 'S1E', 'S1V']],
+    # lateral.py: NBC 2020 wind / seismic design of the braced buildings (sizes + storey forces), then ambient checks
+    'ambient': [['lateral.py'], ['lateral.py', '--wind-only'], ['ambient.py', 'S01', 'S2', 'T01', 'T2', 'S1W', 'S1E', 'S1V', 'W1', 'W2', 'E1', 'E2'], ['sweep.py']],
     'fire': ['FIRE'],
-    'all': [['ambient.py'], ['sweep.py'], ['braced_c3.py', '--design'], ['ambient.py', 'S1W', 'S1E', 'S1V'], 'FIRE'],
+    'all': [['lateral.py'], ['lateral.py', '--wind-only'], ['ambient.py', 'S01', 'S2', 'T01', 'T2', 'S1W', 'S1E', 'S1V', 'W1', 'W2', 'E1', 'E2'], ['sweep.py'], 'FIRE'],
     'export': [['export.py']],   # report, notebook, data and zip from the results on disk; runs no model
 }
 ENGINES = ('opensees', 'aster', 'both')
@@ -32,7 +33,7 @@ def plan(what, engine, heat='en'):
         if what in ('fire', 'all'):
             steps.append(['braced_c3.py', f'--heat={heat}'])   # numerical candidates: braced bays beside C3
     if engine in ('aster', 'both'):
-        # Code_Aster checks the building model (stiffness, dead load); with heat transfer selected it also
+        # Code_Aster checks (optional; not used for the new cases) the building model (stiffness, dead load); with heat transfer selected it also
         # solves the two specimen sections thermally (30-60 min) to check heat.py
         steps.append(['run_aster_all.py'] + (['--heat'] if heat in ('ht', 'both') else []))
     if heat in ('ht', 'both') or engine in ('aster', 'both'):

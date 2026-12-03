@@ -11,3 +11,17 @@ Planning models for hybrid fire tests (HFT) of the ground-floor column C3: W310x
 Fire exposure is the ISO 834 standard fire in every model; runs differ only in the section thermal analysis (EN simplified code method, or 2D heat transfer with heat.py, verified against Code_Aster).
 
 Python 3.12 with openseespy and numpy; export.py also installs matplotlib, python-docx and reportlab on first use.
+
+## Bracing on gridline C and lateral design (added 2026-12-03)
+
+- `lateral.py`: NBC 2020 wind (q1/50 = 0.45 kPa, dynamic gust factor where fn < 1 Hz, Cases A/B/C, notional loads, U2, h/500)
+  and, for the Vancouver cases, NBC 2020 seismic (equivalent static force, accidental torsion, drift, CSA S16 capacity design).
+  Writes `out/lateral.json`, `out/lateral_loads.json` (storey forces used by `model.apply_loads`) and `out/braced_design.json`.
+  `python lateral.py` then `python lateral.py --wind-only` (S2, T01, T2).
+- New numerical cases (12-storey S01 geometry, C3 stays W310x97): W1 tension-only X braces in the end bays of gridline C,
+  W2 tension-only diagonals from C3's top to the adjacent column bases (both Winnipeg wind), E1 the same diagonals as a
+  Type LD CBF, E2 a ductile EBF with 1.0 m shear links beside C3 (both Vancouver seismic).
+- Vancouver hazard: site class C values from Adams et al. (2019), 12CCEE, Table 2. Replace `SITES['Vancouver']['Sa']` in
+  `lateral.py` with the NRCan NBC 2020 tool output for the site (XC) and rerun.
+- Run order: `lateral.py`, `lateral.py --wind-only`, `ambient.py <keys>`, `braced_c3.py --heat=both`, `make_datajs.py`.
+- Code_Aster is no longer used for new work (heat.py and OpenSees only).
