@@ -1,0 +1,507 @@
+<meta charset="utf-8">
+<title>Hybrid fire test matrix</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a research planning report for a structural fire lab and its reviewers
+   IDEA a journal paper's test-programme section: matrix, figures, calcs, with code tabs
+   PICTURE "test space" chart: restraint ratio (log) vs initial load ratio, each test placed, plus elevations to scale
+   COLOUR white ground, ink, ultramarine for steel, ochre for timber, cool grey rules
+   TYPE Spectral 500 display + Inter text
+   LAYOUT laptop: title + finding left, region switch right, chart full width; phone: stacked, tables scroll */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#ecebf2);--mute:light-dark(#5b5f6b,#a3a6b5);--rule:light-dark(#dfe1e7,#2a2c3d);--soft:light-dark(#f4f5f9,#161827);--st:light-dark(#1d2bd8,#8d97ff);--tm:light-dark(#b4650f,#f0a54a);--warn:light-dark(#b3261e,#ff8a80);--ok:light-dark(#1b7a3d,#6fd49a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(24px,3.5vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:Spectral,Georgia,serif;font-weight:500;letter-spacing:-.01em;line-height:1.1;margin:0}
+h1{font-size:clamp(32px,4.6vw,50px)}
+h2{font-size:clamp(24px,2.6vw,32px);margin-bottom:10px}
+h3{font-size:20px;margin:22px 0 8px}
+p{margin:0 0 12px;max-width:72ch}
+.lede{font-size:18px;max-width:68ch;margin-top:14px}
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:end}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:10px;overflow:hidden}
+.seg button{font:600 14px Inter,sans-serif;padding:10px 16px;border:0;background:transparent;color:var(--ink);cursor:pointer;min-height:44px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg button:focus-visible{outline:2px solid var(--st);outline-offset:-2px}
+.seglab{font-size:13px;color:var(--mute);margin-bottom:6px;text-align:right}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:12px;margin:22px 0 0}
+.k{border-top:2px solid var(--ink);padding-top:8px}
+.k b{display:block;font:600 clamp(24px,2.6vw,32px)/1.1 Spectral,serif}
+.k span{font-size:13px;color:var(--mute)}
+.fig{position:relative;min-height:400px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px Inter,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.cap{font-size:14px;color:var(--mute);margin-top:8px;max-width:90ch}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px}
+.scroll{overflow-x:auto;margin:8px 0 6px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px 8px;border-bottom:1px solid var(--rule);text-align:right;vertical-align:top}
+th{font-weight:600;font-size:13px;color:var(--mute);border-bottom:1.5px solid var(--ink)}
+td:first-child,th:first-child,td.l,th.l{text-align:left}
+td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.st td:first-child{border-left:3px solid var(--st)}tr.tm td:first-child{border-left:3px solid var(--tm)}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 7px;border-radius:99px;background:var(--soft);white-space:nowrap}
+.bad{color:var(--warn);font-weight:600}.good{color:var(--ok);font-weight:600}
+.verdict{display:grid;grid-template-columns:repeat(auto-fit,minmax(18em,1fr));gap:14px 28px;margin-top:10px}
+.verdict div{border-top:1px solid var(--rule);padding-top:10px}
+.verdict b{display:block;margin-bottom:4px}
+.verdict p{font-size:15px;margin:0}
+.bars{display:grid;gap:14px;margin-top:10px}
+.bar{display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:10px;align-items:center}
+.track{position:relative;height:34px;background:var(--soft);border-radius:4px}
+.track i{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
+.track .uls{background:color-mix(in srgb,var(--c) 28%,transparent)}
+.track .fire{top:9px;bottom:9px;background:var(--c)}
+.track .std{width:2px;background:var(--ink);top:-4px;bottom:-4px}
+.track .r{right:0;left:auto;width:2px;background:var(--mute)}
+.track em{position:absolute;font-style:normal;font-size:12px;top:50%;transform:translateY(-50%);white-space:nowrap;padding-left:6px}
+.bl{font-size:13px;color:var(--mute);margin-top:-8px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--mute);margin-top:10px}
+.legend i{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:18px}
+.plan svg{width:100%;height:auto;display:block}
+.plan h3{font-size:17px;margin:8px 0 2px}
+.plan p{font-size:14px;color:var(--mute)}
+.eq{font-family:ui-monospace,Menlo,monospace;font-size:14px;background:var(--soft);padding:10px 12px;border-radius:6px;overflow-x:auto;white-space:pre;margin:6px 0 12px}
+details{border-top:1px solid var(--rule);padding:10px 0}
+summary{cursor:pointer;font-weight:600}
+.note{font-size:14px;color:var(--mute)}
+ul{padding-left:20px;margin:6px 0 12px}li{margin-bottom:6px;max-width:80ch}
+hr{border:0;border-top:1px solid var(--rule);margin:0}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}.top{grid-template-columns:minmax(0,1fr)}.seglab{text-align:left}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.fig{min-height:360px}}
+</style>
+<section class="band"><div class="wrap">
+<div class="top">
+<div>
+<h1>Hybrid fire test matrix: steel and glulam middle columns</h1>
+<p class="lede">Match the buildings by column utilization, not by geometry. At the draft's 6 storeys and 6 × 6 m bays the W310×97 is only about 51% utilized while the 297 × 298 glulam is about 106%, so the two materials would be tested at very different load levels. The revised matrix below picks the storey count for each test so the load ratio is controlled, and puts each test at the restraint its real floor system gives.</p>
+</div>
+<div><div class="seglab">Code basis for every table and chart</div>
+<div class="seg" role="group" aria-label="Code basis"><button id="r-CA" aria-pressed="true">Canada</button><button id="r-US" aria-pressed="false">US</button><button id="r-EU" aria-pressed="false">Europe</button></div></div>
+</div>
+<div class="figs" id="kfigs"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2 id="space-title">S0→S1 and T0→T1 change only restraint; S2 and T2 lower the load and raise it</h2>
+<div class="fig" id="space"><svg role="img" aria-label="Initial fire load ratio against axial restraint ratio for each test"></svg></div>
+<p class="cap">Each test placed by its initial fire load ratio (P<sub>fire</sub> ÷ ambient factored resistance) and the axial restraint ratio β = K<sub>sub</sub> ÷ (EA/L)<sub>specimen</sub> from the frame models. Lines show the modelled range, dots the central estimate. Standard furnace tests (S0, T0) sit at β = 0 on the left. The shaded band is the 0.01–0.20 range in your draft.</p>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>Test matrix</h2>
+<div class="scroll"><table id="matrix"></table></div>
+<p class="note" id="matrix-note"></p>
+</div></section>
+
+<section class="band" style="background:var(--soft)"><div class="wrap">
+<h2>Are the draft scenarios realistic?</h2>
+<p>Short answer: the idea is right, and four things need to change before it is a clean comparison.</p>
+<div class="verdict">
+<div><b>Equal geometry gives unequal load ratios</b><p>With 6 storeys at 6 × 6 m, the steel column is at η ≈ 0.51 and the glulam column at η ≈ 1.06 (CSA O86 load-duration factor K<sub>D</sub> = 0.83 and glulam size factor K<sub>Zcg</sub> = 0.78 cut its resistance to about 1,050 kN). Pick storeys per building instead: 12 storeys braced steel, 4 storeys glulam with topping.</p></div>
+<div><b>Lateral demand does not reach a 1-DOF test</b><p>An axial-only test cannot apply the wind or seismic moments that made the column "lateral-governed". What the specimen sees is a lower gravity load and stiffer surroundings. Describe S2 and T2 that way. Winnipeg is very low seismic (wind governs), so seismic influence would need another site.</p></div>
+<div><b>Glulam is not in moment frames</b><p>Timber buildings resist lateral load with CLT walls or braces, so the glulam column is always a gravity column. Realistic low-η timber comes from shorter buildings, uniform column sizes up the height, or a close column grid. T2 uses the last: point-supported CLT on a 3 × 4 m grid.</p></div>
+<div><b>Restraint 0.01–0.20 is right overall, narrow per building</b><p>Braced steel with shear tabs 0.007–0.03; steel moment frame 0.07–0.09; glulam girders 0.001–0.03 (almost all from CLT continuity); point-supported CLT 0.12–0.23. Only the point-supported plate reaches 0.2.</p></div>
+<div><b>Loads need four fixes</b><p>Roof carries snow (1.72 kPa, Winnipeg), not office live load. Add partitions (NBC 1.0 kPa dead) and ceiling/MEP (0.5 kPa). Do not apply live load reduction and the 0.25 point-in-time factor together. Use D + 0.5L<sub>r</sub> + 0.25S as the primary fire load.</p></div>
+<div><b>Check the actuator first</b><p>S0/S1 need about 2.2 MN held constant, plus restrained expansion of about 50 kN per 100 °C (S1) or 170–220 kN per 100 °C (S2). If the rig is below about 2.6 MN, the 12-storey steel tests are not feasible with a W310×97.</p></div>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Reference buildings</h2>
+<div class="fig" id="elev" style="min-height:330px"><svg role="img" aria-label="Elevations of the four reference buildings to scale"></svg></div>
+<p class="cap">Elevations to scale, 3.81 m storeys. The specimen is the ground-storey middle column (orange or blue). Everything above and around it is the numerical substructure.</p>
+<div class="plans" id="plans"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2 id="loadbars-title">Loads on the specimen</h2>
+<div class="bars" id="bars"></div>
+<div class="legend"><span><i style="background:var(--mute);width:2px"></i>ambient factored resistance (right edge)</span><span><i style="background:color-mix(in srgb,var(--ink) 25%,transparent)"></i>governing ambient demand</span><span><i style="background:var(--ink)"></i>initial fire load, primary combination</span><span><i style="background:var(--ink);width:2px"></i>standard-test load for comparison</span></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>Load calculations</h2>
+<p id="loadintro"></p>
+<div class="scroll"><table id="loadtab"></table></div>
+<h3>Ambient combinations and utilization</h3>
+<div class="scroll"><table id="ulstab"></table></div>
+<h3>Fire combinations</h3>
+<div class="scroll"><table id="firetab"></table></div>
+<details><summary>Dead load build-up (kPa)</summary><div class="scroll"><table id="deadtab"></table></div></details>
+</div></section>
+
+<section class="band" style="background:var(--soft)"><div class="wrap">
+<h2>How the fire load is determined</h2>
+<div class="two">
+<div id="combotext"></div>
+<div>
+<h3 style="margin-top:0">Do not stack the reductions</h3>
+<p>The 0.25L "arbitrary point-in-time" live load is a mean sustained load. It already reflects that the full design load is never everywhere at once, which is what area-based live load reduction also captures. Use one or the other:</p>
+<ul><li><b>Primary:</b> the code fire combination with reduced live load, e.g. D + 0.5L<sub>r</sub> + 0.25S (NBC).</li><li><b>Point-in-time check:</b> D + 0.25L<sub>0</sub> with unreduced L<sub>0</sub>.</li></ul>
+<p>For these columns the two agree within about 5%, because the reduction factor is close to 0.5. The draft's D + 0.25L<sub>r</sub> is 6–9% lower than the primary value. Eurocode states the rule outright: EN 1991-1-1 §6.2.2(2) allows only one of ψ and α<sub>n</sub> when imposed load is accompanying.</p>
+<h3>Standard tests S0 and T0</h3>
+<p>Load S0 and T0 with the same initial fire load as their hybrid pairs, so the only change between S0→S1 and T0→T1 is restraint. The standard-test loads are listed for reference.</p>
+<div class="scroll"><table id="stdtab"></table></div>
+</div></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Axial resistance of the specimens</h2>
+<div class="two">
+<div><h3 style="margin-top:0">W310×97 steel</h3><div id="capS"></div></div>
+<div><h3 style="margin-top:0">Glulam 297 × 298 mm</h3><div id="capT"></div></div>
+</div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>Substructure stiffness at C3</h2>
+<div class="two">
+<div>
+<p>Linear 3D frame models (Python, direct stiffness) of each full building. The ground-storey middle column is removed and a unit upward force is applied at its top node; K<sub>sub</sub> = F ÷ δ. All upper columns, the other 24 ground columns and every gridline beam are included. Horizontal translations are restrained (braced cores or diaphragm); by symmetry the C3 node does not rotate, so the 1-DOF interface loses nothing.</p>
+<div class="eq">β = K_sub / (EA/L)_specimen
+(EA/L) steel  = 200 000 × 12 300 / 3 759 = 654 kN/mm
+(EA/L) glulam =  10 300 × 88 506 / 3 759 = 243 kN/mm</div>
+<p>Connection stiffness is the main uncertainty, so each case is run at a low, central and high value:</p>
+<ul>
+<li><b>Braced steel:</b> shear tabs as rotational springs k<sub>θ</sub> = 0.5, 2 and 5 EI/L (5 represents slab rebar continuity).</li>
+<li><b>Moment frame:</b> rigid joints, beams W410×60 assumed (your model's beam sizes should replace this), bare and 1.5 × I for composite action.</li>
+<li><b>Glulam girders:</b> concealed hangers at 500 and 2,000 kNm/rad; with and without the CLT acting as a continuous strip over the girder line (6 m effective width).</li>
+<li><b>Point-supported CLT:</b> 7-ply plate strips, major direction continuous over the column; minor direction pinned (low) or continuous (high). Rolling-shear deformation is ignored, so these are upper bounds.</li>
+</ul>
+</div>
+<div>
+<div class="scroll"><table id="kt"></table></div>
+<h3>What restraint does to each material</h3>
+<p>For steel, restraint mainly adds load as the column expands: roughly ΔP ≈ K<sub>sub</sub>·α·ΔT·L<sub>heated</sub> ÷ (1 + β/k<sub>E</sub>), taking a 3 m heated length and k<sub>E</sub> ≈ 0.6. For glulam, thermal expansion is negligible, so restraint matters only once the column softens and sheds load to its neighbours. That contrast is the most interesting result the programme can give.</p>
+<p class="note">Get the final K<sub>sub</sub> from your OpenSees model with the same removed-column, imposed-displacement analysis, and include the loading frame and end-plate compliance measured in an ambient pre-load cycle.</p>
+</div></div>
+</div></section>
+
+<section class="band" style="background:var(--soft)"><div class="wrap">
+<h2>Member schedules (preliminary, CSA design)</h2>
+<div class="scroll"><table id="members"></table></div>
+<p class="note">Sizes come from hand checks for gravity, plus a rough wind estimate for the braces. They are good enough for the stiffness model, not for construction. US equivalents: W310×97 = W12×65, W310×118 = W12×79, W410×46 = W16×31, W410×60 = W16×40, W310×33 = W12×22.</p>
+</div></section>
+
+<section class="band"><div class="wrap">
+<div class="two">
+<div>
+<h2>Alternative: all buildings at 6 storeys</h2>
+<p id="alttext"></p>
+</div>
+<div>
+<h2>Assumptions to confirm</h2>
+<ul>
+<li>Glulam grade: CSA O86 Spruce-Pine 20f-EX, f<sub>c</sub> = 25.2 MPa, E = 10,300 MPa (O86-19 Table 7.3). US and EU timber values are placeholders: NDS F<sub>c</sub> = 1,600 psi, E<sub>min</sub> = 0.79 × 10⁶ psi; EN GL22h. Replace with the producer's values.</li>
+<li>Steel CSA G40.21 350W; US A992 (345 MPa); EU S355, buckling curve c about z-z.</li>
+<li>Same Winnipeg roof snow (1.72 kPa) in all three code versions, so only the code format changes.</li>
+<li>NBC fire combination snow companion 0.25S and the NBC 2020 companion factor 1.0 in cases 2 and 3: check Commentary A and Table 4.1.3.2.-A.</li>
+<li>The first-storey C3 in your OpenSees model is W310×97 but storey 2 is W310×118. The stiffness uses that layout for S2.</li>
+<li>Apparatus capacity and the steel specimen's length are not known. 3,759 mm (the glulam length) is used for both.</li>
+<li>Dead loads are built up from components. Kumar et al. (2024) gives 4.45 kPa (steel) and 2.63 kPa (timber); check whether those already include partitions and services before using them as well.</li>
+</ul>
+</div></div>
+<p class="note" style="margin-top:20px">Preliminary research planning calculations. Codes: NBC 2020, CSA S16-24, CSA O86-19, CAN/ULC-S101-14 App. C; ASCE 7-22, AISC 360-22 App. 4, NDS 2018, ASTM E119; EN 1990, EN 1991-1-1, EN 1991-1-2, EN 1993-1-1/1-2, EN 1995-1-1/1-2.</p>
+</div></section>
+<script>
+const DATA={"tests": [{"id": "S0", "N": 12, "type": "Standard furnace, constant load", "mat": "steel", "label": "Braced steel, composite deck", "bay": [6.0, 6.0], "CA": {"At": 36.0, "nf": 11, "Dfl": 4.55, "Drf": 4.05, "q": 2.4, "D": 1990, "L0": 950, "B": 396, "llr": 0.457, "L": 435, "S": 62, "uls": [{"c": "1.4D", "P": 2785, "R": 3135, "eta": 0.888, "note": ""}, {"c": "1.25D+1.5L+1.0S", "P": 3201, "R": 3135, "eta": 1.021, "note": ""}, {"c": "1.25D+1.5S+1.0L", "P": 3014, "R": 3135, "eta": 0.961, "note": ""}], "gov": {"c": "1.25D+1.5L+1.0S", "P": 3201, "R": 3135, "eta": 1.021}, "fire": [["D+0.5L+0.25S (primary)", 2222], ["D+0.25L₀+0.25S (point-in-time, no LLR)", 2243], ["D+0.25Lᵣ (draft, stacked)", 2098]]}, "US": {"At": 36.0, "nf": 11, "Dfl": 3.55, "Drf": 4.05, "q": 3.11, "D": 1594, "L0": 1232, "B": 396, "llr": 0.4, "L": 493, "S": 62, "uls": [{"c": "1.4D", "P": 2231, "R": 3191, "eta": 0.699, "note": ""}, {"c": "1.2D+1.6L+0.5S", "P": 2731, "R": 3191, "eta": 0.856, "note": ""}, {"c": "1.2D+1.6S+0.5L", "P": 2258, "R": 3191, "eta": 0.707, "note": ""}], "gov": {"c": "1.2D+1.6L+0.5S", "P": 2731, "R": 3191, "eta": 0.856}, "fire": [["1.2D+0.5L+0.2S (primary)", 2171], ["1.2D+0.25L₀+0.25S (point-in-time, no LLR)", 2232], ["0.9D+0.5L+0.2S", 1693]]}, "EU": {"At": 36.0, "nf": 11, "Dfl": 3.55, "Drf": 4.05, "q": 3.8, "D": 1594, "L0": 1505, "B": 396, "llr": 0.755, "L": 1135, "S": 62, "uls": [{"c": "1.35G", "P": 2151, "R": 3302, "eta": 0.651, "note": ""}, {"c": "1.35G+1.5Q·αn+0.75S", "P": 3901, "R": 3302, "eta": 1.181, "note": ""}, {"c": "1.35G+1.5S+1.05Q·αn", "P": 3436, "R": 3302, "eta": 1.041, "note": ""}], "gov": {"c": "1.35G+1.5Q·αn+0.75S", "P": 3901, "R": 3302, "eta": 1.181}, "fire": [["G+ψ2Q, ψ2=0.3, no αn (primary)", 2045], ["G+ψ1Q, ψ1=0.5 (some NAs)", 2346], ["G+0.25Q₀ (point-in-time)", 1970]]}}, {"id": "S1", "N": 12, "type": "Hybrid, 1-DOF axial", "mat": "steel", "label": "Braced steel, composite deck", "bay": [6.0, 6.0], "CA": {"At": 36.0, "nf": 11, "Dfl": 4.55, "Drf": 4.05, "q": 2.4, "D": 1990, "L0": 950, "B": 396, "llr": 0.457, "L": 435, "S": 62, "uls": [{"c": "1.4D", "P": 2785, "R": 3135, "eta": 0.888, "note": ""}, {"c": "1.25D+1.5L+1.0S", "P": 3201, "R": 3135, "eta": 1.021, "note": ""}, {"c": "1.25D+1.5S+1.0L", "P": 3014, "R": 3135, "eta": 0.961, "note": ""}], "gov": {"c": "1.25D+1.5L+1.0S", "P": 3201, "R": 3135, "eta": 1.021}, "fire": [["D+0.5L+0.25S (primary)", 2222], ["D+0.25L₀+0.25S (point-in-time, no LLR)", 2243], ["D+0.25Lᵣ (draft, stacked)", 2098]]}, "US": {"At": 36.0, "nf": 11, "Dfl": 3.55, "Drf": 4.05, "q": 3.11, "D": 1594, "L0": 1232, "B": 396, "llr": 0.4, "L": 493, "S": 62, "uls": [{"c": "1.4D", "P": 2231, "R": 3191, "eta": 0.699, "note": ""}, {"c": "1.2D+1.6L+0.5S", "P": 2731, "R": 3191, "eta": 0.856, "note": ""}, {"c": "1.2D+1.6S+0.5L", "P": 2258, "R": 3191, "eta": 0.707, "note": ""}], "gov": {"c": "1.2D+1.6L+0.5S", "P": 2731, "R": 3191, "eta": 0.856}, "fire": [["1.2D+0.5L+0.2S (primary)", 2171], ["1.2D+0.25L₀+0.25S (point-in-time, no LLR)", 2232], ["0.9D+0.5L+0.2S", 1693]]}, "EU": {"At": 36.0, "nf": 11, "Dfl": 3.55, "Drf": 4.05, "q": 3.8, "D": 1594, "L0": 1505, "B": 396, "llr": 0.755, "L": 1135, "S": 62, "uls": [{"c": "1.35G", "P": 2151, "R": 3302, "eta": 0.651, "note": ""}, {"c": "1.35G+1.5Q·αn+0.75S", "P": 3901, "R": 3302, "eta": 1.181, "note": ""}, {"c": "1.35G+1.5S+1.05Q·αn", "P": 3436, "R": 3302, "eta": 1.041, "note": ""}], "gov": {"c": "1.35G+1.5Q·αn+0.75S", "P": 3901, "R": 3302, "eta": 1.181}, "fire": [["G+ψ2Q, ψ2=0.3, no αn (primary)", 2045], ["G+ψ1Q, ψ1=0.5 (some NAs)", 2346], ["G+0.25Q₀ (point-in-time)", 1970]]}, "K": [4.3, 12.6, 20.73], "beta": [0.0066, 0.0193, 0.0317], "dP100": [18, 51, 83]}, {"id": "S2", "N": 6, "type": "Hybrid, 1-DOF axial", "mat": "steel", "label": "Steel moment frame (your OpenSees model)", "bay": [6.0, 6.0], "CA": {"At": 36.0, "nf": 5, "Dfl": 4.65, "Drf": 4.15, "q": 2.4, "D": 1007, "L0": 432, "B": 180, "llr": 0.533, "L": 230, "S": 62, "uls": [{"c": "1.4D", "P": 1410, "R": 3135, "eta": 0.45, "note": ""}, {"c": "1.25D+1.5L+1.0S", "P": 1667, "R": 3135, "eta": 0.532, "note": ""}, {"c": "1.25D+1.5S+1.0L", "P": 1582, "R": 3135, "eta": 0.505, "note": ""}], "gov": {"c": "1.25D+1.5L+1.0S", "P": 1667, "R": 3135, "eta": 0.532}, "fire": [["D+0.5L+0.25S (primary)", 1138], ["D+0.25L₀+0.25S (point-in-time, no LLR)", 1131], ["D+0.25Lᵣ (draft, stacked)", 1065]]}, "US": {"At": 36.0, "nf": 5, "Dfl": 3.65, "Drf": 4.15, "q": 3.11, "D": 827, "L0": 560, "B": 180, "llr": 0.42, "L": 235, "S": 62, "uls": [{"c": "1.4D", "P": 1158, "R": 3191, "eta": 0.363, "note": ""}, {"c": "1.2D+1.6L+0.5S", "P": 1400, "R": 3191, "eta": 0.439, "note": ""}, {"c": "1.2D+1.6S+0.5L", "P": 1210, "R": 3191, "eta": 0.379, "note": ""}], "gov": {"c": "1.2D+1.6L+0.5S", "P": 1400, "R": 3191, "eta": 0.439}, "fire": [["1.2D+0.5L+0.2S (primary)", 1123], ["1.2D+0.25L₀+0.25S (point-in-time, no LLR)", 1145], ["0.9D+0.5L+0.2S", 875]]}, "EU": {"At": 36.0, "nf": 5, "Dfl": 3.65, "Drf": 4.15, "q": 3.8, "D": 827, "L0": 684, "B": 180, "llr": 0.82, "L": 561, "S": 62, "uls": [{"c": "1.35G", "P": 1117, "R": 3302, "eta": 0.338, "note": ""}, {"c": "1.35G+1.5Q·αn+0.75S", "P": 2005, "R": 3302, "eta": 0.607, "note": ""}, {"c": "1.35G+1.5S+1.05Q·αn", "P": 1799, "R": 3302, "eta": 0.545, "note": ""}], "gov": {"c": "1.35G+1.5Q·αn+0.75S", "P": 2005, "R": 3302, "eta": 0.607}, "fire": [["G+ψ2Q, ψ2=0.3, no αn (primary)", 1033], ["G+ψ1Q, ψ1=0.5 (some NAs)", 1169], ["G+0.25Q₀ (point-in-time)", 998]]}, "K": [44.08, 44.08, 60.15], "beta": [0.0674, 0.0674, 0.0919], "dP100": [166, 166, 219]}, {"id": "T0", "N": 4, "type": "Standard furnace, constant load", "mat": "timber", "label": "Glulam beams + CLT + 60 mm topping", "bay": [6.0, 6.0], "CA": {"At": 36.0, "nf": 3, "Dfl": 4.26, "Drf": 2.35, "q": 2.4, "D": 553, "L0": 259, "B": 108, "llr": 0.601, "L": 156, "S": 62, "uls": [{"c": "1.4D", "P": 774, "R": 836, "eta": 0.926, "note": "KD=0.650"}, {"c": "1.25D+1.5L+1.0S", "P": 987, "R": 1008, "eta": 0.979, "note": "KD=0.798"}, {"c": "1.25D+1.5S+1.0L", "P": 940, "R": 1008, "eta": 0.933, "note": "KD=0.798"}], "gov": {"c": "1.25D+1.5L+1.0S", "P": 987, "R": 1008, "eta": 0.979}, "fire": [["D+0.5L+0.25S (primary)", 646], ["D+0.25L₀+0.25S (point-in-time, no LLR)", 633], ["D+0.25Lᵣ (draft, stacked)", 592]]}, "US": {"At": 36.0, "nf": 3, "Dfl": 3.26, "Drf": 2.35, "q": 3.11, "D": 445, "L0": 336, "B": 108, "llr": 0.47, "L": 158, "S": 62, "uls": [{"c": "1.4D", "P": 623, "R": 1205, "eta": 0.517, "note": "λ=0.6"}, {"c": "1.2D+1.6L+0.5S", "P": 818, "R": 1566, "eta": 0.522, "note": "λ=0.8"}, {"c": "1.2D+1.6S+0.5L", "P": 712, "R": 1566, "eta": 0.455, "note": "λ=0.8"}], "gov": {"c": "1.2D+1.6L+0.5S", "P": 818, "R": 1566, "eta": 0.522}, "fire": [["1.2D+0.5L+0.2S (primary)", 625], ["1.2D+0.25L₀+0.25S (point-in-time, no LLR)", 630], ["0.9D+0.5L+0.2S", 492]]}, "EU": {"At": 36.0, "nf": 3, "Dfl": 3.26, "Drf": 2.35, "q": 3.8, "D": 445, "L0": 410, "B": 108, "llr": 0.9, "L": 369, "S": 62, "uls": [{"c": "1.35G", "P": 601, "R": 869, "eta": 0.692, "note": "kmod=0.6"}, {"c": "1.35G+1.5Q·αn+0.75S", "P": 1201, "R": 1303, "eta": 0.922, "note": "kmod=0.9"}, {"c": "1.35G+1.5S+1.05Q·αn", "P": 1081, "R": 1303, "eta": 0.83, "note": "kmod=0.9"}], "gov": {"c": "1.35G+1.5Q·αn+0.75S", "P": 1201, "R": 1303, "eta": 0.922}, "fire": [["G+ψ2Q, ψ2=0.3, no αn (primary)", 568], ["G+ψ1Q, ψ1=0.5 (some NAs)", 650], ["G+0.25Q₀ (point-in-time)", 548]]}}, {"id": "T1", "N": 4, "type": "Hybrid, 1-DOF axial", "mat": "timber", "label": "Glulam beams + CLT + 60 mm topping", "bay": [6.0, 6.0], "CA": {"At": 36.0, "nf": 3, "Dfl": 4.26, "Drf": 2.35, "q": 2.4, "D": 553, "L0": 259, "B": 108, "llr": 0.601, "L": 156, "S": 62, "uls": [{"c": "1.4D", "P": 774, "R": 836, "eta": 0.926, "note": "KD=0.650"}, {"c": "1.25D+1.5L+1.0S", "P": 987, "R": 1008, "eta": 0.979, "note": "KD=0.798"}, {"c": "1.25D+1.5S+1.0L", "P": 940, "R": 1008, "eta": 0.933, "note": "KD=0.798"}], "gov": {"c": "1.25D+1.5L+1.0S", "P": 987, "R": 1008, "eta": 0.979}, "fire": [["D+0.5L+0.25S (primary)", 646], ["D+0.25L₀+0.25S (point-in-time, no LLR)", 633], ["D+0.25Lᵣ (draft, stacked)", 592]]}, "US": {"At": 36.0, "nf": 3, "Dfl": 3.26, "Drf": 2.35, "q": 3.11, "D": 445, "L0": 336, "B": 108, "llr": 0.47, "L": 158, "S": 62, "uls": [{"c": "1.4D", "P": 623, "R": 1205, "eta": 0.517, "note": "λ=0.6"}, {"c": "1.2D+1.6L+0.5S", "P": 818, "R": 1566, "eta": 0.522, "note": "λ=0.8"}, {"c": "1.2D+1.6S+0.5L", "P": 712, "R": 1566, "eta": 0.455, "note": "λ=0.8"}], "gov": {"c": "1.2D+1.6L+0.5S", "P": 818, "R": 1566, "eta": 0.522}, "fire": [["1.2D+0.5L+0.2S (primary)", 625], ["1.2D+0.25L₀+0.25S (point-in-time, no LLR)", 630], ["0.9D+0.5L+0.2S", 492]]}, "EU": {"At": 36.0, "nf": 3, "Dfl": 3.26, "Drf": 2.35, "q": 3.8, "D": 445, "L0": 410, "B": 108, "llr": 0.9, "L": 369, "S": 62, "uls": [{"c": "1.35G", "P": 601, "R": 869, "eta": 0.692, "note": "kmod=0.6"}, {"c": "1.35G+1.5Q·αn+0.75S", "P": 1201, "R": 1303, "eta": 0.922, "note": "kmod=0.9"}, {"c": "1.35G+1.5S+1.05Q·αn", "P": 1081, "R": 1303, "eta": 0.83, "note": "kmod=0.9"}], "gov": {"c": "1.35G+1.5Q·αn+0.75S", "P": 1201, "R": 1303, "eta": 0.922}, "fire": [["G+ψ2Q, ψ2=0.3, no αn (primary)", 568], ["G+ψ1Q, ψ1=0.5 (some NAs)", 650], ["G+0.25Q₀ (point-in-time)", 548]]}, "K": [0.22, 7.8, 8.36], "beta": [0.0009, 0.0322, 0.0345]}, {"id": "T2", "N": 6, "type": "Hybrid, 1-DOF axial", "mat": "timber", "label": "Point-supported CLT (no beams, no topping)", "bay": [3.0, 4.0], "CA": {"At": 12.0, "nf": 5, "Dfl": 3.86, "Drf": 2.56, "q": 2.4, "D": 276, "L0": 144, "B": 60, "llr": 0.704, "L": 101, "S": 21, "uls": [{"c": "1.4D", "P": 387, "R": 836, "eta": 0.462, "note": "KD=0.650"}, {"c": "1.25D+1.5L+1.0S", "P": 518, "R": 1036, "eta": 0.5, "note": "KD=0.823"}, {"c": "1.25D+1.5S+1.0L", "P": 478, "R": 1036, "eta": 0.461, "note": "KD=0.823"}], "gov": {"c": "1.25D+1.5L+1.0S", "P": 518, "R": 1036, "eta": 0.5}, "fire": [["D+0.5L+0.25S (primary)", 332], ["D+0.25L₀+0.25S (point-in-time, no LLR)", 317], ["D+0.25Lᵣ (draft, stacked)", 302]]}, "US": {"At": 12.0, "nf": 5, "Dfl": 2.86, "Drf": 2.56, "q": 3.11, "D": 216, "L0": 187, "B": 60, "llr": 0.545, "L": 102, "S": 21, "uls": [{"c": "1.4D", "P": 303, "R": 1205, "eta": 0.251, "note": "λ=0.6"}, {"c": "1.2D+1.6L+0.5S", "P": 433, "R": 1566, "eta": 0.276, "note": "λ=0.8"}, {"c": "1.2D+1.6S+0.5L", "P": 343, "R": 1566, "eta": 0.219, "note": "λ=0.8"}], "gov": {"c": "1.2D+1.6L+0.5S", "P": 433, "R": 1566, "eta": 0.276}, "fire": [["1.2D+0.5L+0.2S (primary)", 314], ["1.2D+0.25L₀+0.25S (point-in-time, no LLR)", 310], ["0.9D+0.5L+0.2S", 250]]}, "EU": {"At": 12.0, "nf": 5, "Dfl": 2.86, "Drf": 2.56, "q": 3.8, "D": 216, "L0": 228, "B": 60, "llr": 0.82, "L": 187, "S": 21, "uls": [{"c": "1.35G", "P": 292, "R": 869, "eta": 0.336, "note": "kmod=0.6"}, {"c": "1.35G+1.5Q·αn+0.75S", "P": 588, "R": 1303, "eta": 0.451, "note": "kmod=0.9"}, {"c": "1.35G+1.5S+1.05Q·αn", "P": 519, "R": 1303, "eta": 0.399, "note": "kmod=0.9"}], "gov": {"c": "1.35G+1.5Q·αn+0.75S", "P": 588, "R": 1303, "eta": 0.451}, "fire": [["G+ψ2Q, ψ2=0.3, no αn (primary)", 285], ["G+ψ1Q, ψ1=0.5 (some NAs)", 330], ["G+0.25Q₀ (point-in-time)", 273]]}, "K": [29.84, 29.84, 56.22], "beta": [0.123, 0.123, 0.2318]}], "std": {"steel": {"r": 4.577473781720464, "S101_r1": [2280.1753092645417, 1.375], "S101_ract": [2421.366211981042, 1.2948231600513025], "E119": 2123.348973062672, "EN": 2146.4834392878274}, "timber": {"r": 3.5486795881210216, "S101_r1": [897.1603733073164, 1.375], "S101_ract": [945.3121655747783, 1.3049610046513014], "E119": 919.4329666649344, "EN": 694.8220537486079}}, "alt": {"braced_steel": 8.447356552252078, "glulam_topping": 4.811562420330628}, "kspec": {"steel": 654.4, "timber": 242.5}, "cap": {"steel": {"CA": 3135, "US": 3191, "EU": 3302, "lamCA": 0.66, "FeUS": 804, "FcrUS": 288.3, "chi": 0.756, "lamEU": 0.649, "asd": 2123}, "timber": {"CA": 1234, "KZcg": 0.783, "Kc": 0.883, "US": 1566, "CP": 0.929, "EU": 1158, "kc": 0.929, "lamrel": 0.707, "asd": 919}}, "dead": {"braced_steel": {"CA": {"fl": 4.55, "rf": 4.05}, "US": {"fl": 3.55, "rf": 4.05}, "EU": {"fl": 3.55, "rf": 4.05}}, "mf_steel": {"CA": {"fl": 4.65, "rf": 4.15}, "US": {"fl": 3.65, "rf": 4.15}, "EU": {"fl": 3.65, "rf": 4.15}}, "glulam_topping": {"CA": {"fl": 4.26, "rf": 2.35}, "US": {"fl": 3.26, "rf": 2.35}, "EU": {"fl": 3.26, "rf": 2.35}}, "clt_point": {"CA": {"fl": 3.86, "rf": 2.56}, "US": {"fl": 2.86, "rf": 2.56}, "EU": {"fl": 2.86, "rf": 2.56}}}};
+{
+const $ = id => document.getElementById(id);
+const f0 = x => Math.round(x).toLocaleString('en-CA');
+const f2 = x => Number(x).toFixed(2);
+const f3 = x => Number(x).toFixed(3);
+const T = DATA.tests;
+const byId = id => T.find(t => t.id === id);
+const REGN = {CA:'Canada (NBC 2020, CSA S16, CSA O86)', US:'US (ASCE 7-22, AISC 360-22, NDS 2018)', EU:'Europe (EN 1990, EN 1991, EN 1993, EN 1995)'};
+let REG = 'CA';
+try { const h = location.hash.slice(1); if (['CA','US','EU'].includes(h)) REG = h; } catch (e) {}
+const col = t => t.mat === 'steel' ? 'var(--st)' : 'var(--tm)';
+const Rref = (t, r) => DATA.cap[t.mat === 'steel' ? 'steel' : 'timber'][r];
+const fireP = (t, r) => t[r].fire[0][1];
+const mu = (t, r) => fireP(t, r) / Rref(t, r);
+const BLD = {
+  S01: {name:'Braced steel, composite deck', short:'Braced steel'},
+  S2: {name:'Steel moment frame (your OpenSees building)', short:'Steel MF'},
+  T01: {name:'Glulam girders + CLT + 60 mm topping', short:'Glulam + CLT + topping'},
+  T2: {name:'Point-supported CLT, 3 × 4 m grid', short:'Point-supported CLT'}
+};
+const bkey = t => ({S0:'S01',S1:'S01',S2:'S2',T0:'T01',T1:'T01',T2:'T2'})[t.id];
+const uniq = ['S1','S2','T1','T2'].map(byId);
+const stdLoad = (mat, r) => { const s = DATA.std[mat]; return r === 'CA' ? s.S101_r1[0] : r === 'US' ? s.E119 : s.EN; };
+const stdName = {CA:'S101 App. C, r = 1', US:'E119, ASD allowable', EU:'η_fi·N_Rd (EN 1365-4 practice)'};
+
+function kfigs() {
+  const s1 = byId('S1'), t1 = byId('T1'), s2 = byId('S2'), t2 = byId('T2');
+  $('kfigs').innerHTML = [
+    [f0(fireP(s1, REG)) + ' kN', 'S0/S1 initial fire load, ' + Math.round(mu(s1, REG) * 100) + '% of resistance'],
+    [f0(fireP(t1, REG)) + ' kN', 'T0/T1 initial fire load, ' + Math.round(mu(t1, REG) * 100) + '% of resistance'],
+    [f3(s1.beta[1]) + ' → ' + f3(s2.beta[1]), 'Steel restraint β, braced → moment frame'],
+    [f3(t1.beta[1]) + ' → ' + f2(t2.beta[1]), 'Timber restraint β, girders → point-supported'],
+  ].map(([b, s]) => `<div class="k"><b>${b}</b><span>${s}</span></div>`).join('');
+}
+
+function matrix() {
+  const head = '<tr><th>Test</th><th class="l">Building</th><th>Storeys</th><th>Bay (m)</th><th class="l">Mode</th><th>η gravity</th><th>P<sub>fire</sub> (kN)</th><th>P<sub>fire</sub>/R</th><th>K<sub>sub</sub> (kN/mm)</th><th>β</th></tr>';
+  $('matrix').innerHTML = head + T.map(t => {
+    const r = t[REG];
+    const K = t.K ? `${f0(t.K[1])} <span class="note">(${t.K[0] < 1 ? t.K[0].toFixed(1) : f0(t.K[0])}–${f0(t.K[2])})</span>` : '—';
+    const b = t.beta ? `${f3(t.beta[1])} <span class="note">(${f3(t.beta[0])}–${f3(t.beta[2])})</span>` : '0';
+    const eta = r.gov.eta;
+    return `<tr class="${t.mat === 'steel' ? 'st' : 'tm'}"><td><b>${t.id}</b></td><td class="l">${BLD[bkey(t)].name}</td><td class="n">${t.N}</td><td class="n">${t.bay[0]} × ${t.bay[1]}</td><td class="l">${t.type}</td><td class="n${eta > 1.0 ? ' bad' : ''}">${f2(eta)}</td><td class="n">${f0(fireP(t, REG))}</td><td class="n">${f2(mu(t, REG))}</td><td class="n">${K}</td><td class="n">${b}</td></tr>`;
+  }).join('');
+  const note = {
+    CA: 'Storey counts are set with the Canadian design (Winnipeg site). η is the governing gravity combination ÷ factored resistance, including O86 K<sub>D</sub> for glulam. P<sub>fire</sub> = D + 0.5L<sub>r</sub> + 0.25S. S2 also carries wind: your model gives 0.97 under 1.25D + 1.4W + 0.5L, which a 1-DOF test cannot apply.',
+    US: 'Same buildings checked to US codes. η is higher in Europe and lower in the US, mainly from the live load (3.0 + 0.8 kPa EU vs 2.4 + 0.72 kPa US) and the 1.2D vs 1.25D/1.35G dead factor. P<sub>fire</sub> = 1.2D + 0.5L + 0.2S (ASCE 7-22 §2.5, AISC App. 4). The US glulam values are placeholders, so its low η should not be read as a result.',
+    EU: 'Same buildings checked to Eurocodes. η exceeds 1 for S0/S1 because EN imposed load (3.0 kPa plus 0.8 kPa partitions) is heavier; a European version would use 11 storeys. P<sub>fire</sub> = G + ψ<sub>2</sub>Q with ψ<sub>2</sub> = 0.3 and no α<sub>n</sub>. GL22h placeholder for the glulam.'
+  }[REG];
+  $('matrix-note').innerHTML = note;
+}
+
+function space() {
+  const svg = document.querySelector('#space svg'), box = $('space');
+  const W = box.clientWidth, H = box.clientHeight;
+  const m = {l: 56, r: 20, t: 18, b: 48}, stdW = W < 520 ? 54 : 90;
+  const x0 = m.l + stdW, x1 = W - m.r, y0 = H - m.b, y1 = m.t;
+  const lo = Math.log10(0.0005), hi = Math.log10(0.4);
+  const X = b => x0 + (Math.log10(b) - lo) / (hi - lo) * (x1 - x0);
+  const Y = v => y0 - v / 1.0 * (y0 - y1);
+  let s = '';
+  s += `<rect x="${X(0.01)}" y="${y1}" width="${X(0.2) - X(0.01)}" height="${y0 - y1}" fill="var(--soft)"/>`;
+  s += `<text x="${(X(0.01) + X(0.2)) / 2}" y="${y1 + 14}" text-anchor="middle" style="fill:var(--mute)">draft range 0.01–0.20</text>`;
+  [0, 0.2, 0.4, 0.6, 0.8, 1.0].forEach(v => { s += `<line x1="${m.l}" x2="${x1}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="${m.l - 8}" y="${Y(v) + 4}" text-anchor="end">${v.toFixed(1)}</text>`; });
+  const ticks = W < 520 ? [0.001, 0.01, 0.1] : [0.001, 0.003, 0.01, 0.03, 0.1, 0.3];
+  ticks.forEach(v => { s += `<line x1="${X(v)}" x2="${X(v)}" y1="${y0}" y2="${y0 + 5}" stroke="var(--ink)"/><text x="${X(v)}" y="${y0 + 20}" text-anchor="middle">${v}</text>`; });
+  s += `<line x1="${m.l}" x2="${x1}" y1="${y0}" y2="${y0}" stroke="var(--ink)"/>`;
+  s += `<line x1="${x0 - 8}" x2="${x0 - 8}" y1="${y1}" y2="${y0}" stroke="var(--rule)" stroke-dasharray="3 3"/>`;
+  s += `<text x="${(m.l + x0 - 8) / 2}" y="${y0 + 20}" text-anchor="middle">β = 0</text>`;
+  s += `<text x="${(x0 + x1) / 2}" y="${H - 6}" text-anchor="middle" style="fill:var(--mute)">axial restraint ratio β (log scale)</text>`;
+  s += `<text transform="translate(14 ${(y0 + y1) / 2}) rotate(-90)" text-anchor="middle" style="fill:var(--mute)">P_fire ÷ R</text>`;
+  T.forEach(t => {
+    const c = col(t), v = mu(t, REG), y = Y(v);
+    if (!t.beta) {
+      const x = (m.l + x0 - 8) / 2 + (t.mat === 'steel' ? -10 : 10);
+      s += `<rect x="${x - 6}" y="${y - 6}" width="12" height="12" fill="${c}"/><text x="${x + (t.mat === 'steel' ? -10 : 10)}" y="${y + 4}" text-anchor="${t.mat === 'steel' ? 'end' : 'start'}">${t.id}</text>`;
+    } else {
+      const xa = X(Math.max(t.beta[0], 0.0005)), xb = X(t.beta[2]), xc = X(t.beta[1]);
+      s += `<line x1="${xa}" x2="${xb}" y1="${y}" y2="${y}" stroke="${c}" stroke-width="5" stroke-linecap="round" opacity=".45"/>`;
+      s += `<circle cx="${xc}" cy="${y}" r="7" fill="${c}"/>`;
+      const right = xb + 40 < x1;
+      s += `<text x="${right ? xb + 10 : xa - 10}" y="${y - 10}" text-anchor="${right ? 'start' : 'end'}" font-weight="600">${t.id}</text>`;
+    }
+  });
+  svg.innerHTML = s;
+}
+
+function elev() {
+  const svg = document.querySelector('#elev svg'), box = $('elev');
+  const W = box.clientWidth, H = box.clientHeight;
+  const B = [
+    {t: 'S0 · S1', N: 12, nx: 4, c: 'var(--st)', sub: 'braced, 12 storeys'},
+    {t: 'S2', N: 6, nx: 4, c: 'var(--st)', sub: 'moment frame, 6'},
+    {t: 'T0 · T1', N: 4, nx: 4, c: 'var(--tm)', sub: 'glulam + CLT, 4'},
+    {t: 'T2', N: 6, nx: 8, c: 'var(--tm)', sub: 'point CLT, 6'}];
+  const top = 16, bot = 46, gap = Math.max(12, W * 0.03);
+  const bw = (W - gap * 5) / 4;
+  const sc = Math.min((H - top - bot) / (12 * 3.81), bw / 24);
+  let s = '';
+  B.forEach((b, k) => {
+    const cx = gap + k * (bw + gap) + bw / 2, w = 24 * sc, xl = cx - w / 2, yb = H - bot;
+    const h = b.N * 3.81 * sc;
+    s += `<rect x="${xl}" y="${yb - h}" width="${w}" height="${h}" fill="var(--soft)"/>`;
+    for (let i = 0; i <= b.N; i++) s += `<line x1="${xl}" x2="${xl + w}" y1="${yb - i * 3.81 * sc}" y2="${yb - i * 3.81 * sc}" stroke="var(--mute)" stroke-width="${i ? 1 : 2}"/>`;
+    for (let i = 0; i <= b.nx; i++) { const x = xl + i * w / b.nx; s += `<line x1="${x}" x2="${x}" y1="${yb}" y2="${yb - h}" stroke="var(--mute)"/>`; }
+    if (k === 1) for (let i = 0; i <= b.nx; i++) { const x = xl + i * w / b.nx; for (let j = 1; j <= b.N; j++) s += `<rect x="${x - 2}" y="${yb - j * 3.81 * sc - 2}" width="4" height="4" fill="var(--ink)"/>`; }
+    if (k === 0) [[0, 1], [3, 4]].forEach(([a]) => { for (let j = 0; j < b.N; j++) { const xa = xl + a * w / 4, xm = xa + w / 8, xb2 = xa + w / 4, ya = yb - j * 3.81 * sc, yt = ya - 3.81 * sc; s += `<polyline points="${xa},${ya} ${xm},${yt} ${xb2},${ya}" fill="none" stroke="var(--ink)" stroke-width="1"/>`; } });
+    const xs = xl + w / 2;
+    s += `<line x1="${xs}" x2="${xs}" y1="${yb}" y2="${yb - 3.81 * sc}" stroke="${b.c}" stroke-width="5"/>`;
+    s += `<line x1="${xl - 6}" x2="${xl + w + 6}" y1="${yb}" y2="${yb}" stroke="var(--ink)" stroke-width="2"/>`;
+    s += `<text x="${cx}" y="${yb + 18}" text-anchor="middle" font-weight="600">${b.t}</text>`;
+    if (W > 560) s += `<text x="${cx}" y="${yb + 36}" text-anchor="middle" style="fill:var(--mute)">${b.sub}</text>`;
+  });
+  svg.innerHTML = s;
+}
+
+function plans() {
+  const S = 220 / 24, o = 20;
+  const P = x => o + x * S;
+  const grid = (nx, ny, sx, sy) => { let s = ''; for (let i = 0; i <= nx; i++) for (let j = 0; j <= ny; j++) s += `<rect x="${P(i * sx) - 3}" y="${P(j * sy) - 3}" width="6" height="6" fill="var(--ink)"/>`; return s; };
+  const ln = (x1, y1, x2, y2, w, c, d) => `<line x1="${P(x1)}" y1="${P(y1)}" x2="${P(x2)}" y2="${P(y2)}" stroke="${c || 'var(--ink)'}" stroke-width="${w}"${d ? ` stroke-dasharray="${d}"` : ''}/>`;
+  const c3 = (x, y, c) => `<circle cx="${P(x)}" cy="${P(y)}" r="9" fill="none" stroke="${c}" stroke-width="3"/>`;
+  const brace = (x1, y1, x2, y2) => ln(x1, y1, x2, y2, 6, 'var(--warn)');
+  const arrow = (x, y1, y2) => `<line x1="${P(x)}" y1="${P(y1)}" x2="${P(x)}" y2="${P(y2)}" stroke="var(--mute)" stroke-width="1.2" marker-end="url(#ah)" marker-start="url(#ah)"/>`;
+  const defs = '<defs><marker id="ah" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--mute)"/></marker></defs>';
+  const items = [];
+  { let s = defs; for (let j = 0; j <= 4; j++) s += ln(0, j * 6, 24, j * 6, 3); for (let i = 0; i <= 4; i++) s += ln(i * 6, 0, i * 6, 24, 1.6); for (let i = 0; i < 4; i++) s += ln(i * 6 + 3, 0, i * 6 + 3, 24, 1, 'var(--mute)', '3 3');
+    s += brace(6, 0, 12, 0) + brace(12, 24, 18, 24) + brace(0, 12, 0, 18) + brace(24, 6, 24, 12) + grid(4, 4, 6, 6) + c3(12, 12, 'var(--st)');
+    items.push(['S0 · S1 braced steel', 'Girders W410×46 on X lines, W310×33 beams at 3 m, shear tabs. Chevron HSS braces in four perimeter bays (red), none at C3.', s]); }
+  { let s = ''; for (let j = 0; j <= 4; j++) s += ln(0, j * 6, 24, j * 6, 3); for (let i = 0; i <= 4; i++) s += ln(i * 6, 0, i * 6, 24, 3); for (let i = 0; i < 4; i++) s += ln(i * 6 + 3, 0, i * 6 + 3, 24, 1, 'var(--mute)', '3 3');
+    s += grid(4, 4, 6, 6) + c3(12, 12, 'var(--st)');
+    items.push(['S2 steel moment frame', 'Your OpenSees building: moment frames on all 10 grid lines, so C3 has rigid beams on four sides.', s]); }
+  { let s = defs; for (let j = 0; j <= 4; j++) s += ln(0, j * 6, 24, j * 6, 3.5, 'var(--tm)'); for (let i = 0; i < 4; i++) s += arrow(i * 6 + 3, 0.8, 5.2) + arrow(i * 6 + 3, 18.8, 23.2);
+    s += brace(6, 0, 12, 0) + brace(12, 24, 18, 24) + brace(0, 12, 0, 18) + brace(24, 6, 24, 12) + grid(4, 4, 6, 6) + c3(12, 12, 'var(--tm)');
+    items.push(['T0 · T1 glulam + CLT', 'Glulam girders 265×570 on X lines, 5-ply CLT spanning 6 m (arrows) with 60 mm topping. CLT shear walls (red) in perimeter bays.', s]); }
+  { let s = defs; for (let i = 0; i < 8; i++) s += arrow(i * 3 + 1.5, 0.6, 3.4);
+    s += brace(0, 8, 0, 16) + brace(24, 8, 24, 16) + brace(9, 0, 15, 0) + brace(9, 24, 15, 24) + grid(8, 6, 3, 4) + c3(12, 12, 'var(--tm)');
+    items.push(['T2 point-supported CLT', '7-ply CLT on a 3 × 4 m column grid, no beams. Panels continuous over the column in the 4 m direction. CLT walls (red).', s]); }
+  $('plans').innerHTML = items.map(([h, p, s]) => `<div class="plan"><svg viewBox="0 0 260 260" role="img" aria-label="${h} plan">${s}<text x="130" y="254" text-anchor="middle" style="fill:var(--mute);font-size:11px">24 × 24 m plan, C3 circled</text></svg><h3>${h}</h3><p>${p}</p></div>`).join('');
+}
+
+function bars() {
+  const max = 3400;
+  $('loadbars-title').textContent = 'Loads on the specimen, ' + {CA: 'Canada', US: 'US', EU: 'Europe'}[REG];
+  $('bars').innerHTML = T.map(t => {
+    const r = t[REG], R = r.gov.R, uls = r.gov.P, fp = fireP(t, REG);
+    const std = !t.beta ? stdLoad(t.mat, REG) : null;
+    const pc = v => Math.min(100, v / max * 100).toFixed(2) + '%';
+    return `<div class="bar"><b>${t.id}</b><div class="track" style="--c:${col(t)}"><i class="uls" style="width:${pc(Math.min(uls, max))}"></i><i class="fire" style="width:${pc(fp)}"></i><i class="r" style="left:${pc(R)};right:auto"></i>${std ? `<i class="std" style="left:${pc(std)}"></i>` : ''}</div><span></span><div class="bl">${f0(fp)} kN fire · ${f0(uls)} kN ambient demand · R = ${f0(R)} kN${std ? ' · standard test ' + f0(std) + ' kN' : ''}</div></div>`;
+  }).join('');
+}
+
+function loads() {
+  const r = REG;
+  $('loadintro').innerHTML = {
+    CA: 'Ground-storey middle column carries floors 2 to N plus the roof. Live load reduction (NBC 4.1.5.8): 0.3 + √(9.8/B), B = summed tributary floor area; the roof carries snow, not office live load. Partitions are dead load (1.0 kPa, NBC 4.1.4.1).',
+    US: 'Live load reduction (ASCE 7-22 §4.7): 0.25 + 4.57/√(K<sub>LL</sub>A<sub>T</sub>), K<sub>LL</sub> = 4, not below 0.4 for two or more floors. Office 2.4 kPa (50 psf) plus partitions 0.72 kPa (15 psf, §4.3.2) as live load.',
+    EU: 'Imposed category B 3.0 kPa plus movable partitions 0.8 kPa (EN 1991-1-1 §6.3.1.2(8)). Column reduction α<sub>n</sub> = (2 + (n − 2)ψ<sub>0</sub>)/n with ψ<sub>0</sub> = 0.7, used only where imposed load leads.'
+  }[r];
+  $('loadtab').innerHTML = '<tr><th class="l">Building</th><th>Storeys</th><th>Trib. (m²)</th><th>Floors</th><th>D floor (kPa)</th><th>D roof (kPa)</th><th>L floor (kPa)</th><th>D (kN)</th><th>L₀ (kN)</th><th>Reduction</th><th>L (kN)</th><th>S (kN)</th></tr>' +
+    uniq.map(t => { const x = t[r]; return `<tr class="${t.mat === 'steel' ? 'st' : 'tm'}"><td>${BLD[bkey(t)].short}</td><td class="n">${t.N}</td><td class="n">${x.At}</td><td class="n">${x.nf} + roof</td><td class="n">${f2(x.Dfl)}</td><td class="n">${f2(x.Drf)}</td><td class="n">${f2(x.q)}</td><td class="n">${f0(x.D)}</td><td class="n">${f0(x.L0)}</td><td class="n">${f3(x.llr)}</td><td class="n">${f0(x.L)}</td><td class="n">${f0(x.S)}</td></tr>`; }).join('');
+  $('ulstab').innerHTML = '<tr><th class="l">Building</th><th class="l">Combination</th><th>P<sub>f</sub> (kN)</th><th>R (kN)</th><th>η</th><th class="l">Duration factor</th></tr>' +
+    uniq.map(t => t[r].uls.map((u, i) => `<tr class="${t.mat === 'steel' ? 'st' : 'tm'}"><td>${i ? '' : BLD[bkey(t)].short}</td><td class="l">${u.c}</td><td class="n">${f0(u.P)}</td><td class="n">${f0(u.R)}</td><td class="n${u.c === t[r].gov.c ? ' good' : ''}">${f3(u.eta)}</td><td class="l">${u.note || '—'}</td></tr>`).join('')).join('');
+  const fn = uniq[0][r].fire.map(f => f[0]);
+  $('firetab').innerHTML = `<tr><th class="l">Building</th>${fn.map(n => `<th>${n}</th>`).join('')}<th>Primary ÷ ambient demand</th></tr>` +
+    uniq.map(t => `<tr class="${t.mat === 'steel' ? 'st' : 'tm'}"><td>${BLD[bkey(t)].short}</td>${t[r].fire.map(f => `<td class="n">${f0(f[1])}</td>`).join('')}<td class="n">${f2(fireP(t, r) / t[r].gov.P)}</td></tr>`).join('');
+  const comp = {braced_steel: 'S01', mf_steel: 'S2', glulam_topping: 'T01', clt_point: 'T2'};
+  $('deadtab').innerHTML = '<tr><th class="l">Building</th><th class="l">Component</th><th>kPa</th></tr>' + Object.entries(STRUCT).map(([k, list]) => {
+    const rows = list.concat([['Ceiling, sprinklers, MEP', 0.5], ['Flooring', 0.1]]);
+    if (r === 'CA') rows.push(['Partitions (NBC 4.1.4.1, dead)', 1.0]);
+    const tot = DATA.dead[k][r].fl;
+    return rows.map((c, i) => `<tr><td>${i ? '' : BLD[comp[k]].short}</td><td class="l">${c[0]}</td><td class="n">${f2(c[1])}</td></tr>`).join('') + `<tr><td></td><td class="l"><b>Floor total${r === 'CA' ? '' : ' (partitions taken as live)'}</b></td><td class="n"><b>${f2(tot)}</b></td></tr>`;
+  }).join('');
+}
+
+function combos() {
+  const tx = {
+    CA: `<h3 style="margin-top:0">Canada, NBC 2020</h3><div class="eq">Ambient (Table 4.1.3.2.-A, gravity cases)
+  1.4D
+  1.25D + 1.5L + 1.0S
+  1.25D + 1.5S + 1.0L
+Fire (Structural Commentary A)
+  D + αL + 0.25S,  α = 0.5 (1.0 storage/service)</div>
+<p>CSA O86 load duration: K<sub>D</sub> = 0.65 for 1.4D; for the other cases K<sub>D</sub> = 1 − 0.5·log(P<sub>D</sub>/P<sub>S</sub>) ≥ 0.65 when dead exceeds live plus snow. This is why the glulam column supports far fewer storeys than its nominal strength suggests.</p>
+<p>S101-14 App. C standard load: P = P<sub>r</sub>/α, α = (1.25r + 1.5)/(r + 1). r = 1 is the floor default; your buildings have r ≈ 4.6 (steel) and 3.5 (timber), giving α ≈ 1.29–1.30.</p>`,
+    US: `<h3 style="margin-top:0">US, ASCE 7-22</h3><div class="eq">Ambient (§2.3.1)
+  1.4D
+  1.2D + 1.6L + 0.5S
+  1.2D + 1.6S + 0.5L   (0.5L allowed, L₀ ≤ 4.79 kPa)
+Fire (§2.5; AISC 360-22 App. 4 Eq. A-4-1)
+  1.2D + A_T + 0.5L + 0.2S   (0.9D where dead is beneficial)</div>
+<p>NDS LRFD time-effect factor λ = 0.6 for 1.4D and 0.8 with occupancy live load. ASTM E119 loads the specimen to the maximum load the design standard allows, i.e. the ASD capacity (P<sub>n</sub>/Ω<sub>c</sub> for steel).</p>`,
+    EU: `<h3 style="margin-top:0">Europe, EN 1990</h3><div class="eq">Ambient (Eq. 6.10, Table A1.2(B))
+  1.35G
+  1.35G + 1.5·αn·Q + 1.5·0.5·S
+  1.35G + 1.5S + 1.5·0.7·αn·Q
+Fire (Eq. 6.11b; EN 1991-1-2 §4.3)
+  G + ψ2,1·Q,  ψ2 = 0.3 office (some NAs: ψ1 = 0.5)
+  snow ψ2 = 0 below 1000 m</div>
+<p>EN 1995 k<sub>mod</sub>: 0.6 permanent, 0.8 medium-term (imposed), 0.9 short-term (snow). Furnace column tests (EN 1363-1, EN 1365-4) take the load from the fire design situation; with the default reduction factors η<sub>fi</sub> = 0.65 (EN 1993-1-2 §2.4.2) and 0.6 (EN 1995-1-2 §2.4.2) that is η<sub>fi</sub>·N<sub>Rd</sub>.</p>`
+  }[REG];
+  $('combotext').innerHTML = tx;
+  const rows = [['Steel W310×97', 'steel'], ['Glulam 297×298', 'timber']];
+  const s = DATA.std, bS = byId('S1'), bT = byId('T1');
+  $('stdtab').innerHTML = '<tr><th class="l">Specimen</th><th>Building fire load</th><th>S101 r = 1</th><th>S101 actual r</th><th>E119 (ASD)</th><th>EN η<sub>fi</sub>·N<sub>Rd</sub></th></tr>' +
+    rows.map(([n, m]) => { const t = m === 'steel' ? bS : bT; return `<tr class="${m === 'steel' ? 'st' : 'tm'}"><td>${n}</td><td class="n"><b>${f0(fireP(t, REG))}</b></td><td class="n">${f0(s[m].S101_r1[0])}</td><td class="n">${f0(s[m].S101_ract[0])}</td><td class="n">${f0(s[m].E119)}</td><td class="n">${f0(s[m].EN)}</td></tr>`; }).join('');
+}
+
+function caps() {
+  const c = DATA.cap;
+  $('capS').innerHTML = {
+    CA: `<div class="eq">CSA S16, 350W, KL = 3 810 mm, r_y = 76.9 mm
+KL/r = 49.5,  λ = (KL/r)·√(Fy/π²E) = ${c.steel.lamCA}
+Cr = φ·A·Fy·(1 + λ^2n)^(−1/n),  φ = 0.9, n = 1.34
+   = ${f0(c.steel.CA)} kN</div>`,
+    US: `<div class="eq">AISC 360-22 E3, A992 Fy = 345 MPa
+Fe = π²E/(KL/r)² = ${c.steel.FeUS} MPa
+Fcr = 0.658^(Fy/Fe)·Fy = ${c.steel.FcrUS} MPa
+φPn = 0.9·Fcr·A = ${f0(c.steel.US)} kN   (ASD Pn/1.67 = ${f0(c.steel.asd)} kN)</div>`,
+    EU: `<div class="eq">EN 1993-1-1 6.3.1, S355, curve c (z-z)
+λ̄ = (L/i)/(93.9ε) = ${c.steel.lamEU},  χ = ${c.steel.chi}
+Nb,Rd = χ·A·fy/γM1 = ${f0(c.steel.EU)} kN</div>`
+  }[REG] + '<p class="note">The specimen is the same W310×97 in all three versions; only the design format changes.</p>';
+  $('capT').innerHTML = {
+    CA: `<div class="eq">CSA O86-19 7.5.8, Spruce-Pine 20f-EX
+fc = 25.2 MPa, E = 10 300, E05 = 0.87E
+K_Zcg = 0.68·Z^−0.13 = ${c.timber.KZcg}   (Z = 0.337 m³)
+Cc = 3810/297 = 12.8,  Kc = ${c.timber.Kc}
+Pr = 0.8·Fc·A·K_Zcg·Kc = ${f0(c.timber.CA)} kN  (K_D = 1)
+K_D = 0.65 → 1.4D case;  K_D ≈ 0.80 → T0/T1</div>`,
+    US: `<div class="eq">NDS 2018 LRFD (placeholder grade values)
+Fc = 1 600 psi (11.0 MPa), Emin = 0.79×10⁶ psi
+Fc* = Fc·K_F·φ·λ = 11.0·2.40·0.90·0.8 = 19.1 MPa
+C_P = ${c.timber.CP}
+P' = Fc*·C_P·A = ${f0(c.timber.US)} kN   (ASD, C_D = 1: ${f0(c.timber.asd)} kN)</div>`,
+    EU: `<div class="eq">EN 1995-1-1 6.3.2, GL22h placeholder
+fc,0,k = 22 MPa, E0,05 = 8 800 MPa, γM = 1.25
+λrel = ${c.timber.lamrel},  βc = 0.1,  kc = ${c.timber.kc}
+Nb,Rd = kc·kmod·fc,0,k/γM·A = ${f0(c.timber.EU)} kN (kmod 0.8)</div>`
+  }[REG] + '<p class="note">Glulam resistance is about 40% of the steel column\'s, which is why the timber buildings are shorter for the same η.</p>';
+}
+
+function ktab() {
+  const lab = {S1: ['k<sub>θ</sub> = 0.5 EI/L', 'k<sub>θ</sub> = 2 EI/L', 'k<sub>θ</sub> = 5 EI/L'], S2: ['bare beams', '(same)', '1.5 × I composite'], T1: ['hangers 500 kNm/rad', '+ CLT continuity', '+ CLT, 2 000 kNm/rad'], T2: ['minor dir. pinned', '(same)', 'both directions continuous']};
+  $('kt').innerHTML = '<tr><th>Test</th><th class="l">Case</th><th>K<sub>sub</sub> (kN/mm)</th><th>β</th><th>ΔP per 100 °C (kN)</th></tr>' +
+    uniq.map(t => [0, 1, 2].filter(i => !(lab[t.id][i] === '(same)')).map(i => `<tr class="${t.mat === 'steel' ? 'st' : 'tm'}"><td>${i ? '' : t.id}</td><td class="l">${lab[t.id][i]}</td><td class="n">${t.K[i] < 1 ? t.K[i].toFixed(2) : t.K[i].toFixed(1)}</td><td class="n">${f3(t.beta[i])}</td><td class="n">${t.dP100 ? f0(t.dP100[i]) : '≈ 0'}</td></tr>`).join('')).join('');
+}
+
+function members() {
+  const rows = [
+    ['S0 · S1', 'Slab', '76 mm composite deck + 65 mm NWC (140 mm), WWM, spans 3 m'],
+    ['', 'Infill beams', 'W310×33 @ 3 m, 6 m span: M<sub>f</sub> = 124 kNm < M<sub>r</sub> = 151 kNm (bare); live deflection 9 mm (L/640)'],
+    ['', 'Girders', 'W410×46, 6 m, point load P<sub>f</sub> = 165 kN at midspan: M<sub>f</sub> = 248 < M<sub>r</sub> = 279 kNm'],
+    ['', 'Connections', 'Single-plate shear tabs, 3–4 M20 A325 bolts (k<sub>θ</sub> 0.5–5 EI/L in model)'],
+    ['', 'Columns', 'Storeys 1–4 W310×97, 5–8 W310×67, 9–12 W250×49; splices above levels 4 and 8'],
+    ['', 'Braces', 'Chevron HSS in 4 perimeter bays: storeys 1–6 HSS 152×152×8.0, 7–12 HSS 127×127×6.4 (wind, q<sub>50</sub> = 0.45 kPa, about 500 kN per brace)'],
+    ['S2', 'Slab, infill', 'As S0'],
+    ['', 'Frame beams', 'From your OpenSees model; W410×60 assumed here'],
+    ['', 'Columns', 'Storeys 1–2 W310×118 (C3 storey 1 W310×97), 3–6 W310×97'],
+    ['', 'Connections', 'Welded moment connections on all 10 grid lines'],
+    ['T0 · T1', 'Floor', '5-ply CLT 175 mm spanning 6 m + 60 mm topping on acoustic mat; 2 × 15.9 mm Type X under (encapsulated mass timber). Check vibration; 191 mm may be needed'],
+    ['', 'Girders', 'Glulam 265 × 570 Spruce-Pine 20f-EX, 6 m: w<sub>f</sub> = 53 kN/m, M<sub>f</sub> = 238 < M<sub>r</sub> ≈ 273 kNm (K<sub>D</sub> 0.85)'],
+    ['', 'Connections', 'Concealed aluminium or steel knife-plate hangers (500–2 000 kNm/rad)'],
+    ['', 'Columns', '297 × 298 glulam all storeys'],
+    ['', 'Lateral', 'CLT shear walls with hold-downs, not at C3'],
+    ['T2', 'Floor', '7-ply CLT 245 mm, major span 4 m, minor 3 m, 38 mm gypcrete; punching and rolling shear at the column govern'],
+    ['', 'Columns', '297 × 298 glulam with steel column-to-column connectors through the floor'],
+    ['', 'Lateral', 'CLT shear walls. A residential-type system (UBC Brock Commons uses 2.85 × 4 m)']
+  ];
+  $('members').innerHTML = '<tr><th class="l">Building</th><th class="l">Member</th><th class="l">Section and check</th></tr>' + rows.map(r => `<tr><td><b>${r[0]}</b></td><td class="l">${r[1]}</td><td class="l">${r[2]}</td></tr>`).join('');
+}
+
+function alt() {
+  const a = DATA.alt;
+  $('alttext').innerHTML = `If keeping 6 storeys matters more than keeping 6 m bays, the bay size sets η instead. For η ≈ 1.0 (NBC/CSA): braced steel needs about <b>${a.braced_steel.toFixed(1)} × ${a.braced_steel.toFixed(1)} m</b> bays, and glulam with topping about <b>${a.glulam_topping.toFixed(1)} × ${a.glulam_topping.toFixed(1)} m</b>. The column loads are the same as in the storey-based matrix, but the girders change a lot (W530-deep steel at 8.4 m, very short timber spans), which changes K<sub>sub</sub>. Varying storeys keeps the floor system, and so the restraint, the same between S0/S1 and their 6-storey cousins. That is why the matrix above varies storeys.`;
+}
+
+const STRUCT = {
+  braced_steel: [['Composite slab, 76 deck + 65 NWC', 2.60], ['Steel framing', 0.30], ['Fire protection allowance', 0.05]],
+  mf_steel: [['Composite slab, 76 deck + 65 NWC', 2.60], ['Steel framing incl. frame beams', 0.40], ['Fire protection allowance', 0.05]],
+  glulam_topping: [['5-ply CLT 175 mm', 0.86], ['60 mm concrete topping', 1.41], ['Glulam girders', 0.13], ['Encapsulation, 2 × 15.9 Type X', 0.26]],
+  clt_point: [['7-ply CLT 245 mm', 1.20], ['Acoustic mat + 38 mm gypcrete', 0.80], ['Encapsulation, 2 × 15.9 Type X', 0.26]]
+};
+
+function render() {
+  ['CA', 'US', 'EU'].forEach(r => $('r-' + r).setAttribute('aria-pressed', r === REG));
+  kfigs(); matrix(); space(); bars(); loads(); combos(); caps();
+}
+['CA', 'US', 'EU'].forEach(r => $('r-' + r).addEventListener('click', () => { REG = r; try { history.replaceState(null, '', '#' + r); } catch (e) {} render(); }));
+plans(); ktab(); members(); alt(); render(); elev();
+const roS = new ResizeObserver(() => space()); roS.observe($('space'));
+const roE = new ResizeObserver(() => elev()); roE.observe($('elev'));
+}
+</script>

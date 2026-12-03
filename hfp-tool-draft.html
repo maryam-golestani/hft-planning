@@ -1,0 +1,974 @@
+<meta charset="utf-8">
+<title>HFT planning</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a lab's planning instrument for hybrid fire tests
+   IDEA an engineering workstation: model on the left, controls and numbers on the right, test histories below
+   PICTURE live 3D OpenSees building with utilization colours, deformed shape and the fire-time slider
+   COLOUR white / night ground, ink, ultramarine steel, ochre timber, utilization ramp blue→amber→red
+   TYPE Spectral 500 titles + Inter
+   LAYOUT laptop: 3D view 60% + control column; phone: view, then controls, then charts */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#ecebf2);--mute:light-dark(#5b5f6b,#a3a6b5);--rule:light-dark(#dfe1e7,#2a2c3d);--soft:light-dark(#f4f5f9,#161827);--st:light-dark(#1d2bd8,#8d97ff);--tm:light-dark(#b4650f,#f0a54a);--warn:light-dark(#b3261e,#ff8a80);--ok:light-dark(#1b7a3d,#6fd49a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:clamp(18px,2.5vw,32px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1320px;margin:0 auto}
+h1,h2,h3{font-family:Spectral,Georgia,serif;font-weight:500;line-height:1.1;margin:0}
+h1{font-size:clamp(28px,3.6vw,42px)}h2{font-size:clamp(22px,2.2vw,28px);margin-bottom:8px}h3{font-size:18px;margin:14px 0 6px}
+p{margin:0 0 10px;max-width:80ch}
+.note{font-size:13px;color:var(--mute)}
+.bar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-top:12px}
+.runbox{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap}
+.runbox select{font:500 14px Inter,sans-serif;padding:8px;border:1px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink);min-height:40px}
+.runbtn{font:600 14px Inter,sans-serif;padding:9px 14px;border:1px solid var(--ink);border-radius:9px;background:var(--ink);color:var(--bg);cursor:pointer;min-height:40px}
+.runbtn:disabled{opacity:.45;cursor:not-allowed}.runstat{font:13px Inter,sans-serif;color:var(--mute)}
+.runlog{max-height:220px;overflow:auto;background:var(--soft);border:1px solid var(--rule);border-radius:9px;padding:10px 12px;font:12px/1.45 ui-monospace,Consolas,monospace;white-space:pre-wrap;margin:10px 0}
+body[data-tab=papers] .pl{display:none!important}body:not([data-tab=papers]) .pp{display:none!important}
+.toptabs{margin:10px 0 6px}
+.papers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px}
+.pitch{font-size:15px;max-width:90ch;margin:0 0 18px}
+.abars{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px 24px;margin:6px 0 14px}
+.abl{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.5px;color:var(--mute)}.abl i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.abt{font:600 13px Inter,sans-serif;margin-bottom:6px}.abt span{font-weight:400;color:var(--mute)}
+.abr{display:grid;grid-template-columns:52px 1fr 54px;gap:8px;align-items:center;margin:6px 0;font-size:12.5px}
+.abw{display:grid;grid-template-columns:1fr auto;gap:2px 6px;align-items:center}.abw i{display:block;height:9px;border-radius:2px;min-width:2px}.abw em{font-style:normal;font-variant-numeric:tabular-nums;color:var(--mute);font-size:11.5px}
+i.os{background:var(--st)}i.as{background:#e08a1e}.abd{text-align:right;font-variant-numeric:tabular-nums}.abd.warn{color:#c0262d;font-weight:600}
+.paper{border:1px solid var(--rule);border-radius:12px;padding:18px 20px;background:var(--bg)}
+.paper .pn{font:600 12px Inter,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
+.paper h3{font:500 21px/1.25 Spectral,Georgia,serif;margin:6px 0 10px}
+.paper .arg{font-size:14.5px;line-height:1.5}.paper ol{margin:8px 0 0;padding-left:20px;font-size:14px;line-height:1.55}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--rule);border-radius:9px;overflow:hidden}
+.seg button{font:600 14px Inter,sans-serif;padding:9px 13px;border:0;background:transparent;color:var(--ink);cursor:pointer;min-height:40px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg button.st[aria-pressed=true]{background:var(--st);color:#fff}.seg button.tm[aria-pressed=true]{background:var(--tm);color:#fff}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--st);outline-offset:1px}
+.main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:22px;margin-top:14px}
+.view{position:relative;height:min(68vh,620px);min-height:380px;border:1px solid var(--rule);border-radius:10px;overflow:hidden;background:var(--soft);touch-action:none}
+.view canvas{display:block;width:100%;height:100%}
+.ovl{position:absolute;left:10px;top:10px;font-size:13px;background:color-mix(in srgb,var(--bg) 85%,transparent);padding:6px 9px;border-radius:7px;max-width:70%}
+.ramp{position:absolute;right:10px;bottom:10px;font-size:12px;background:color-mix(in srgb,var(--bg) 85%,transparent);padding:6px 9px;border-radius:7px}
+.ramp i{display:inline-block;width:150px;height:9px;border-radius:3px;vertical-align:middle;margin:0 6px}
+.ctl{display:grid;gap:10px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+label{font-size:13px;color:var(--mute)}
+select,input[type=number]{font:15px Inter,sans-serif;padding:7px 8px;border:1px solid var(--rule);border-radius:7px;background:var(--bg);color:var(--ink);width:8.5em}
+select{width:auto;max-width:100%}
+input[type=range]{width:100%;accent-color:var(--ink)}
+.timebar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;margin-top:8px}
+.play{font:600 14px Inter;padding:8px 14px;border:1px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink);cursor:pointer;min-height:40px}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.k{border-top:2px solid var(--ink);padding-top:6px}
+.k b{display:block;font:600 22px/1.15 Spectral,serif;white-space:nowrap}
+.k span{font-size:12px;color:var(--mute)}
+.panel{border:1px solid var(--rule);border-radius:10px;padding:12px 14px}
+.inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px}
+.inputs div{display:grid;gap:3px}
+.inputs input{width:100%}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{padding:6px 7px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+th{font-weight:600;font-size:12.5px;color:var(--mute);border-bottom:1.5px solid var(--ink)}
+td:first-child,th:first-child,.l{text-align:left}
+td{font-variant-numeric:tabular-nums}
+.bad{color:var(--warn);font-weight:600}.good{color:var(--ok);font-weight:600}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+.fig{position:relative;height:270px}
+.minis{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:10px 18px;margin:8px 0 16px}.minis .fig{height:190px}.minis h4{margin:0 0 2px;font:600 13px/1.3 inherit;font-family:inherit}.minis h4 span{font-weight:400;color:var(--mute)}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.v2key{position:absolute;right:8px;bottom:8px;background:color-mix(in srgb,var(--bg) 92%,transparent);border:1px solid var(--rule);border-radius:6px;padding:2px 6px;font-size:12px}.v2key summary{cursor:pointer;color:var(--mute)}.v2key svg{display:block;height:auto}.v2key text{font-size:9px}
+section.band>.wrap>h2.ctog{cursor:pointer;user-select:none}section.band>.wrap>h2.ctog::before{content:"▾";display:inline-block;width:1em;color:var(--mute);transition:transform .15s}section.band.collapsed>.wrap>h2.ctog::before{transform:rotate(-90deg)}section.band.collapsed>.wrap>*:not(h2){display:none!important}
+.v2fig{position:relative;border:1px solid var(--rule);border-radius:6px;background:var(--bg);overflow:hidden}.v2fig svg{display:block;width:100%;height:auto}.v2fig text{font:10px/1 system-ui,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:3px}.v2fig text.ax{fill:var(--mute);stroke:none}
+.draft{background:var(--panel,rgba(127,127,127,.06));border-left:3px solid var(--st);padding:10px 14px;max-width:80ch;font-size:15px;line-height:1.55}.draft::before{content:"Draft text. ";font-weight:600}
+.charts.c2{grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+svg text{font:12px Inter,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:3px}
+.lg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--mute);margin-top:4px}
+.lg i{display:inline-block;width:16px;height:3px;vertical-align:middle;margin-right:5px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}
+code{font-size:13px}
+ul{padding-left:18px;margin:4px 0}li{margin-bottom:4px}
+a{color:var(--st)}
+#loading{padding:40px 0;color:var(--mute)}
+@media(max-width:900px){.main,.two{grid-template-columns:minmax(0,1fr)}.view{height:56vh}}
+@media(max-width:600px){.inputs{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}table{font-size:12.5px}th,td{padding:5px 4px}}
+</style>
+
+<section class="band"><div class="wrap">
+<h1>HFT planning</h1>
+<div class="seg toptabs" role="tablist" aria-label="Section"><button id="tab-planner" aria-pressed="true">Planner</button><button id="tab-papers" aria-pressed="false">Paper drafts</button></div>
+<p class="pl" style="margin-top:8px">OpenSees models of the four reference buildings, with member checks under NBC 2020 combinations, the substructure stiffness at the middle ground-floor column (C3), and virtual 1-DOF hybrid fire tests. Code_Aster reproduces the stiffness and dead-load results. Change the inputs on the right to recompute loads, utilization, stiffness and a quick fire estimate.</p>
+<div class="bar pl">
+<div class="seg" role="group" aria-label="Test" id="tests"></div>
+<div class="seg" role="group" aria-label="View mode"><button id="m-design" aria-pressed="true">Design checks</button><button id="m-fire" aria-pressed="false">Fire test</button></div>
+<div class="runbox"><select id="runengine" aria-label="Model to run" title="Code_Aster checks the building model (C3 stiffness, dead load); the fire runs are OpenSees only"><option value="opensees" selected>OpenSees</option><option value="aster">Code_Aster check</option><option value="both">OpenSees + Code_Aster</option></select><select id="runwhat" aria-label="What to run"><option value="ambient">Ambient models + K sweep</option><option value="fire">Fire runs</option><option value="all" selected>Everything</option><option value="export">Export results (Word, PDF, LaTeX, notebook, CSV, zip)</option></select><select id="runheat" aria-label="Section thermal analysis" title="How the specimen section temperatures are calculated. The fire exposure is the same ISO 834 standard fire in every case. With Code_Aster selected, 2D heat transfer also solves both sections in Code_Aster to check heat.py (adds about 70 min)."><option value="en">Section thermal analysis: EN simplified (code method)</option><option value="ht">Section thermal analysis: 2D heat transfer</option><option value="both" selected>Section thermal analysis: both (2D heat transfer shown by default)</option></select><button id="runbtn" class="runbtn">Run models</button><span id="runstat" class="runstat"></span></div>
+</div>
+<div class="pl">
+<pre id="runlog" class="runlog" hidden></pre>
+<div id="loading">Loading model results…</div>
+<div class="main" id="mainui" hidden>
+<div>
+<div class="view" id="view"><div class="ovl" id="ovl"></div><div class="ramp" id="ramp"></div></div>
+<div class="bar" id="designbar">
+<label for="combo">Combination</label><select id="combo"></select>
+<label for="color">Colour</label><select id="color"><option value="util">Utilization</option><option value="axial">Axial force</option><option value="type">Member type</option></select>
+<label for="scale">Deformation ×</label><input type="range" id="scale" min="0" max="400" value="100" style="width:140px">
+<label><input type="checkbox" id="smooth" checked> Smooth curves</label>
+<label><input type="checkbox" id="slabs" checked> Slabs</label>
+<label><input type="checkbox" id="grid3d" checked> Gridlines</label>
+</div>
+<div id="firebar" hidden>
+<div class="timebar"><button class="play" id="play">Play</button><input type="range" id="time" min="0" max="180" value="0" aria-label="Fire time"><b id="tlab">0 min</b></div>
+<div class="bar"><label for="heatview">Section thermal analysis</label><select id="heatview"><option value="ht" disabled>2D heat transfer – heat.py (not run yet)</option><option value="en">EN simplified (code method)</option></select><label for="krun">Restraint case</label><select id="krun"></select><label for="scale2">Deformation ×</label><input type="range" id="scale2" min="0" max="400" value="150" style="width:140px"></div>
+</div>
+</div>
+<div class="ctl">
+<div class="kpis" id="kpis"></div>
+<div class="panel">
+<h3 style="margin-top:0">Live inputs</h3>
+<div class="bar" style="margin:0 0 8px"><div class="seg" role="group" aria-label="Code basis" id="regs"></div><button class="play" id="reset">Reset</button></div>
+<div class="inputs" id="inputs"></div>
+<p class="note" style="margin-top:8px" id="livenote"></p>
+</div>
+<div class="panel"><h3 style="margin-top:0">Specimen check, live</h3><div class="scroll"><table id="livetab"></table></div></div>
+</div>
+</div>
+</div>
+</div></section>
+
+<section class="band pp" style="padding-top:0"><div class="wrap">
+<p class="note" style="margin-bottom:18px">High-level outlines only: working title, the one argument each paper makes, and its sections. Numbers are current model predictions (Canadian basis, reference fire load D + 0.25L + 0.25S, composite steel floors) and will be replaced by test results. Check SiF, WCTE and Fire Safety Journal 2024–26 before claiming any "first". Travelling fire is paused and appears only as future work.</p>
+<p class="pitch"><b>Programme pitch.</b> First hybrid fire tests on encapsulated glulam columns, benchmarked against gypsum-protected steel at equal utilization in realistic buildings (verify "first" before claiming it).</p>
+<div class="papers">
+<article class="paper"><span class="pn">Paper 1 · method · target: Fire Safety Journal / Fire Technology</span>
+<h3>From building model to actuator command: a loading basis for hybrid fire tests of columns</h3>
+<p class="arg"><b>Argument.</b> The load and restraint applied in a column fire test are modelling choices (fire load combination, live-load level, floor composite action, connection stiffness), and they shift the result as much as the specimen does. A hybrid test is only as credible as the substructure behind it, so that basis should be derived and reported explicitly.</p>
+<ol><li>Introduction: constant-load furnace tests (CAN/ULC-S101 App. C, ASTM E119), what hybrid testing adds</li>
+<li>Reference buildings and gravity loads (NBC 2020, partitions); live-load reduction pitfalls in fire combinations</li>
+<li>Fire load level: D + 0.25L (realistic) vs 0.5L (code) vs L; Canadian basis first, US/EU as a later comparison</li>
+<li>Substructure stiffness K_sub: condensation, composite floors, connection stiffness, Code_Aster check</li>
+<li>Virtual 1-DOF hybrid tests in OpenSees</li>
+<li>Sensitivity: load level, K range, rig limits (no tension, actuator capacity)</li>
+<li>Recommended procedure and reporting checklist</li>
+<li>Conclusions</li></ol></article>
+
+<article class="paper"><span class="pn">Paper 2 · steel · target: J. Struct. Eng. / J. Constr. Steel Res.</span>
+<h3>Same column, different frame: standard and hybrid fire tests of protected W310×97 columns</h3>
+<p class="arg"><b>Argument.</b> Frame type decides what axial restraint does to a protected steel column. In a braced frame (β ≈ 0.02) restraint adds about 10% load and barely moves the failure time (S0 and S1 both about 81 min). In a moment frame (β ≈ 0.1) the force roughly doubles before the column sheds load, so a single standard-test rating does not describe both.</p>
+<ol><li>Introduction and restraint literature</li>
+<li>Specimens: W310×97, one layer 15.9 mm Type X gypsum, instrumentation</li>
+<li>Test matrix S0 (standard), S1 (braced, hybrid), S2 (moment frame, hybrid)</li>
+<li>Hybrid control: 1-DOF loop, K_sub, compression-only rig</li>
+<li>Pre-test predictions</li>
+<li>Results: temperatures, C3 force and displacement histories, failure</li>
+<li>Discussion: β, restraint-induced load, effect on fire resistance</li>
+<li>Conclusions</li></ol></article>
+
+<article class="paper"><span class="pn">Paper 3 · glulam · target: Fire Safety Journal / Constr. Build. Mater.</span>
+<h3>Hybrid fire testing of glulam columns: load shedding from charring members</h3>
+<p class="arg"><b>Argument.</b> A glulam column has almost no thermal expansion, so the frame never pushes back. Restraint only lets the column shed load to its neighbours as it chars and shortens. With a stiff enough frame this extends the failure time (T0 about 113 min, T1 about 118 min predicted), and the hybrid test shows how much of that reserve a standard test hides. No prior glulam hybrid fire test was found in a quick search; this needs checking.</p>
+<ol><li>Introduction: timber columns in fire, why restraint matters differently from steel</li>
+<li>Specimens: 297 × 298 Spruce-Pine 20f-EX SplitLam, 15.9 mm Type X</li>
+<li>Reference building: glulam + CLT + topping, 4 storeys; K_sub and β</li>
+<li>Test matrix T0 (standard), T1 (hybrid), T2 (third specimen, case to be confirmed)</li>
+<li>Pre-test predictions: char depth, residual section, force history</li>
+<li>Results: char front, gypsum fall-off, force and displacement, failure</li>
+<li>Discussion: load shedding, comparison with O86 Annex B</li>
+<li>Conclusions and future work (travelling fire with cooling)</li></ol></article>
+
+<article class="paper"><span class="pn">Paper 4 · comparison (headline) · target: Engineering Structures</span>
+<h3>Steel and glulam columns at equal utilization: does restraint treat them alike?</h3>
+<p class="arg"><b>Argument.</b> At the same gravity utilization (η ≈ 1.0) the two materials react to restraint in opposite ways. Steel first gains load from thermal expansion and then sheds it, while glulam only sheds. Equal standard-test ratings therefore do not mean equal performance in a building.</p>
+<ol><li>Introduction: equivalence of materials through standard ratings</li>
+<li>Matching η by building design (12-storey steel vs 4-storey glulam)</li>
+<li>Paired results: S0/S1 vs T0/T1</li>
+<li>Force-path comparison: expansion vs shortening</li>
+<li>Implications for codes and fire engineering</li>
+<li>Conclusions</li></ol></article>
+
+<article class="paper"><span class="pn">Paper 5 · numerical · target: Fire Safety Journal / Computers &amp; Structures</span>
+<h3>Validated models and a parametric map of when hybrid testing matters</h3>
+<p class="arg"><b>Argument.</b> Once the OpenSees models are validated against the tests and Code_Aster, a parametric study over storeys, bay size, connection stiffness, composite action and load level can show where β is high enough that a constant-load test misrepresents the column. That gives a simple screening rule for when hybrid testing is worth it.</p>
+<ol><li>Introduction</li>
+<li>Models: OpenSees thermal fibre columns, 3D building condensation, Code_Aster cross-check</li>
+<li>Validation against the S and T tests</li>
+<li>Parametric study: building height, D/L ratio, K_sub and β, fire load level, sites</li>
+<li>Screening rule for hybrid vs standard testing</li>
+<li>Conclusions</li></ol></article>
+</div></div></section>
+
+<section class="band pp" id="pcsec" style="padding-top:0"><div class="wrap">
+<h2>Draft results: cross-case comparisons</h2>
+<p class="note">Model predictions grouped the way Papers 2, 3 and 4 would present them. Every case uses the same ISO 834 fire; the selector only changes the section thermal analysis. Force is shown as F/P₀ so cases with different fire loads can share an axis. Runs: reference fire load D + 0.25L + 0.25S, central restraint (S1W/S1E/S1V: nonlinear brace restraint). The paragraphs are drafts generated from the current numbers and change when the models are rerun.</p>
+<div class="bar"><label for="pcheat">Section thermal analysis</label><select id="pcheat"><option value="ht">2D heat transfer – heat.py</option><option value="en">EN simplified (code method)</option></select></div>
+<h3>Paper 2 · steel: standard vs hybrid, and what the frame does</h3>
+<div class="charts c2"><div><div class="fig" id="p2F"><svg></svg></div><div class="lg" id="lp2"></div></div><div><div class="fig" id="p2B"><svg></svg></div><div class="lg"><span>restraint ratio β against the earlier of failure and the force dropping below 50% P₀ (180 = neither by 180 min)</span></div></div></div>
+<div class="scroll"><table id="p2tab"></table></div>
+<p class="draft" id="p2txt"></p>
+<h3>Paper 3 · glulam: standard vs hybrid</h3>
+<div class="charts c2"><div><div class="fig" id="p3F"><svg></svg></div><div class="lg" id="lp3"></div></div><div><div class="fig" id="p3C"><svg></svg></div><div class="lg"><span>char depth (mm), same in every glulam case; dashed = board fall-off assumed at 40 min</span></div></div></div>
+<div class="scroll"><table id="p3tab"></table></div>
+<p class="draft" id="p3txt"></p>
+<h3>Paper 4 · steel vs glulam at equal design utilization</h3>
+<div class="minis" id="p4mini"></div>
+<div class="scroll"><table id="p4tab"></table></div>
+<p class="draft" id="p4txt"></p>
+</div></section>
+
+<section class="band pl" id="v2sec" style="padding-top:0"><div class="wrap">
+<h2 id="v2title">2D views</h2>
+<div class="bar v2bar"><label for="v2view">View</label><select id="v2view"></select><label for="v2combo">Combination</label><select id="v2combo"></select><label for="v2diag">Show</label><select id="v2diag"><option value="M">Bending moment M</option><option value="V">Shear V</option><option value="N">Axial force N</option><option value="D">Deformed shape</option><option value="U">Utilization η</option></select><label><input type="checkbox" id="v2lab" checked> Values</label><label for="v2scale">Scale</label><input type="range" id="v2scale" min="0.2" max="3" step="0.1" value="1" style="width:110px"></div>
+<div class="v2fig" id="v2fig"><svg></svg><details class="v2key" id="v2keyd" open><summary>Key plan</summary><div id="v2key"><svg></svg></div></details></div>
+<div class="lg" id="v2lg"></div>
+<p class="note" id="v2note"></p>
+</div></section>
+
+<section class="band pl" style="padding-top:0"><div class="wrap">
+<h2 id="hist-title">C3 force and displacement history</h2>
+<div class="charts">
+<div><div class="fig" id="cF"><svg></svg></div><div class="lg" id="lF"></div></div>
+<div><div class="fig" id="cU"><svg></svg></div><div class="lg" id="lU"></div></div>
+<div><div class="fig" id="cT"><svg></svg></div><div class="lg" id="lT"></div></div>
+</div>
+<p class="note" id="histnote"></p>
+<div class="scroll"><table id="firetab"></table></div>
+</div></section>
+
+<section class="band pl" id="hcsec" hidden><div class="wrap">
+<h2>Section thermal analysis: EN simplified vs 2D heat transfer</h2>
+<p class="note"><b>Fire exposure is the same in every case:</b> the ISO 834 standard fire curve, four sides, 180 min (the CAN/ULC-S101 furnace curve is close to it but not identical). Only the way the section temperatures are calculated changes; the OpenSees column model and restraint are the same. <b>EN simplified (code method)</b>: EN 1993-1-2 lumped steel temperature behind the board; EN 1995-1-2 char depth. <b>2D heat transfer – heat.py</b>: solves conduction through the section (steel, board, cavity; or glulam and board) and passes the temperatures or char depth to the same model. <b>2D heat transfer – Code_Aster</b>: the same sections, cells and material laws, solved independently to check that heat.py is solved correctly; it does not check the material data, only tests can.</p>
+<div class="abars" id="hcbars"></div>
+<h3>C3 force history per case: EN simplified vs 2D heat transfer (same ISO 834 fire)</h3>
+<div class="lg"><span><i style="background:var(--st)"></i>EN simplified (code method)</span><span><i style="background:#2a9d6a"></i>2D heat transfer – heat.py</span><span>reference load, central restraint (S1W/S1E/S1V: nonlinear restraint); dashed = 50% P₀</span></div>
+<div class="minis" id="hcmini"></div>
+<div class="charts">
+<div><div class="fig" id="hT"><svg></svg></div><div class="lg"><span><i style="background:var(--st)"></i>EN simplified (code method)</span><span><i style="background:#2a9d6a"></i>2D heat transfer – heat.py</span><span><i style="background:#e08a1e;height:8px;width:8px;border-radius:50%"></i>2D heat transfer – Code_Aster</span></div></div>
+<div><div class="fig" id="hC"><svg></svg></div><div class="lg"><span><i style="background:var(--st)"></i>EN simplified (code method)</span><span><i style="background:#2a9d6a"></i>2D heat transfer – heat.py</span><span><i style="background:#e08a1e;height:8px;width:8px;border-radius:50%"></i>2D heat transfer – Code_Aster</span></div></div>
+<div><div class="fig" id="hF"><svg></svg></div><div class="lg"><span><i style="background:var(--st)"></i>EN simplified (code method)</span><span><i style="background:#2a9d6a"></i>2D heat transfer – heat.py</span></div></div>
+</div>
+<p class="note" id="hcnote"></p>
+<div class="scroll"><table id="hctab"></table></div>
+</div></section>
+
+<section class="band pl" id="bcsec" hidden><div class="wrap">
+<h2>Braced bays beside C3 (numerical candidates)</h2>
+<p class="note">Same 12-storey braced steel building as S0/S1, with braces added in the two bays either side of C3 on its gridline, all storeys, symmetric (perimeter bracing kept). These are numerical cases only; the physical test matrix is unchanged. C3 stays the W310×97 specimen. Fire exposure: ISO 834 standard fire in every case. <b>S1W</b> chevron (inverted V), wind design, Winnipeg. <b>S1E</b> chevron, seismic design, Vancouver (S16 Type LD, capacity-designed chevron beams). <b>S1V</b> V braces from the bay midspan up to the column tops, so C3's top is tied to the foundation through the storey-1 braces (high-restraint bound), wind design. The restraint is nonlinear: the building with C3 removed is pushed at C3's top with braces that buckle and yield.</p>
+<div class="bar"><label for="bcheat">Section thermal analysis</label><select id="bcheat"><option value="ht">2D heat transfer – heat.py (default)</option><option value="en">EN simplified (code method)</option></select></div>
+<div class="charts">
+<div><div class="fig" id="bF"><svg></svg></div><div class="lg" id="lbF"></div></div>
+<div><div class="fig" id="bR"><svg></svg></div><div class="lg" id="lbR"></div></div>
+</div>
+<p class="note" id="bcnote"></p>
+<div class="scroll"><table id="bctab"></table></div>
+<div class="scroll"><table id="bcdes"></table></div>
+</div></section>
+
+<section class="band pl" style="background:var(--soft)"><div class="wrap two">
+<div>
+<h2>Member checks</h2>
+<p class="note" id="mnote"></p>
+<div class="scroll"><table id="sumtab"></table></div>
+<h3>Most utilized members</h3>
+<div class="scroll"><table id="toptab"></table></div>
+</div>
+<div>
+<h2>C3 from the full model</h2>
+<div class="scroll"><table id="c3tab"></table></div>
+<h3>OpenSees vs Code_Aster</h3>
+<div class="abars" id="asterbars"></div>
+<div class="scroll"><table id="astertab"></table></div>
+<h3 id="adtitle">Deflection under dead load, OpenSees vs Code_Aster</h3>
+<div class="charts" id="adcharts">
+<div><div class="fig" id="aX"><svg></svg></div><div class="lg"><span><i style="background:var(--st)"></i>OpenSees</span><span><i style="background:#e08a1e;height:8px;width:8px;border-radius:50%"></i>Code_Aster</span></div></div>
+<div><div class="fig" id="aP"><svg></svg></div><div class="lg"><span><i style="background:#e08a1e;height:8px;width:8px;border-radius:50%"></i>every grid node</span><span><i style="background:var(--mute)"></i>equal results</span></div></div>
+</div>
+<p class="note" id="adnote"></p>
+<p class="note">Same mesh in both programs: C3 removed with 1 kN applied upward for K<sub>sub</sub>; dead load on beams only for the axial force. Timber differs by 1–2% because Code_Aster's beam needs ν ≤ 0.5, so its torsional stiffness is higher.</p>
+</div>
+</div></section>
+
+<section class="band pl"><div class="wrap two">
+<div>
+<h2>What the models contain</h2>
+<ul>
+<li><b>Buildings</b> (OpenSeesPy, linear, N-mm): every column, girder, gridline beam and infill beam; shear tabs and timber hangers as rotational springs; chevron HSS braces (S0/S1) or CLT walls as equivalent diagonals; rigid diaphragms; NBC static wind (q<sub>50</sub> = 0.45 kPa, C<sub>g</sub>C<sub>p</sub> = 2.6).</li>
+<li><b>Checks</b>: CSA S16 beam-column (C<sub>f</sub>/C<sub>r</sub> + 0.85M<sub>x</sub>/M<sub>rx</sub> + 0.6M<sub>y</sub>/M<sub>ry</sub>), bare-steel M<sub>r</sub> for beams, braces in compression; CSA O86 glulam with K<sub>D</sub> per combination and the (P/P<sub>r</sub>)² interaction; live load reduction per member.</li>
+<li><b>Fire</b>: 2D corotational fibre column, 3 759 mm, fixed-fixed, L/1000 bow; steel with dispBeamColumnThermal + Steel01Thermal and EN 1993-1-2 protected-steel temperatures (15.9 mm Type X, λ = 0.2 W/mK, 12 min moisture plateau); glulam with the EN 1995-1-2 reduced section (t<sub>ch</sub> = 30.5 min, t<sub>f</sub> = 40 min). The building is condensed to an axial spring K<sub>sub</sub>, exact for the linear building. Failure: EN 1363-1 axial limits or loss of equilibrium.</li>
+<li><b>Fire view</b>: building displacements and neighbour column forces are the fire-combination state plus (F(t) − P<sub>0</sub>) times the unit-force field from the removed-column analysis.</li>
+</ul>
+</div>
+<div>
+<h2>Files</h2>
+<ul id="files">
+<li><a href="scripts/model.py">model.py</a>: building generator (sections, connections, loads, wind)</li>
+<li><a href="scripts/ambient.py">ambient.py</a>: load cases, combinations, member checks, C3 unit-force field</li>
+<li><a href="scripts/sweep.py">sweep.py</a>: K<sub>sub</sub> against storeys and connection stiffness</li>
+<li><a href="scripts/fire.py">fire.py</a>: section thermal analysis (EN simplified or heat.py results) and virtual hybrid tests under the ISO 834 fire</li>
+<li><a href="scripts/aster_export.py">aster_export.py</a> and <a href="scripts/compare_aster.py">compare_aster.py</a>: Code_Aster mesh, command and export files, and the comparison</li>
+<li><a href="scripts/S2_K.comm">S2_K.comm</a> and <a href="scripts/S2_K.mail">S2_K.mail</a>: example Code_Aster job</li>
+</ul>
+<h3>Exports</h3>
+<p class="note" id="exportsbox">Choose <b>Export results</b> next to Run models (with run_tool.bat). It writes a report in Word, PDF and LaTeX, a Jupyter notebook, the CSV and JSON data and the figures, plus one zip with everything, into the <code>exports</code> folder. It uses the results already on disk and does not rerun the models.</p>
+<p class="note">Run: <code>pip install openseespy</code>, then <code>python ambient.py; python sweep.py; python fire.py</code>. For Code_Aster: <code>python aster_export.py</code>, then <code>run_aster aster/S2_K.export</code> (tested with simvia/code_aster:stable, 17.4).</p>
+<p class="note">Assumptions as in the matrix report: Spruce-Pine 20f-EX glulam, 350W steel, Winnipeg loads. Moment-frame beams W410×60 stand in for your model's sizes, which is why S2's wind utilization (0.47) is lower than your 0.97.</p>
+</div>
+</div></section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>window.THREE||document.write('<script src="lib/three.min.js"><\/script>')</script>
+<script src="data/hfp-data.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const f0 = x => (Math.round(x)||0).toLocaleString('en-CA'), f1 = x => (+x).toFixed(1), f2 = x => (+x).toFixed(2), f3 = x => (+x).toFixed(3);
+const TESTS = {S0:'S01',S1:'S01',S1W:'S1W',S1E:'S1E',S1V:'S1V',S2:'S2',T0:'T01',T1:'T01',T2:'T2'};
+const ORIG = ['S0','S1','S2','T0','T1','T2'];   // the test matrix; S1W/S1E/S1V are numerical candidates
+const MAT = {S01:'steel',S1W:'steel',S1E:'steel',S1V:'steel',S2:'steel',T01:'timber',T2:'timber'};
+const NAMES = {S01:'Braced steel, 12 storeys',S1W:'Braced steel, 12 storeys, chevron wind braces beside C3 (Winnipeg)',S1E:'Braced steel, 12 storeys, chevron seismic braces beside C3 (Vancouver)',S1V:'Braced steel, 12 storeys, V braces into C3 (Winnipeg)',S2:'Steel moment frame, 6 storeys',T01:'Glulam + CLT + topping, 4 storeys',T2:'Point-supported CLT, 6 storeys'};
+const D = {};
+let test = 'S1', mode = 'design', reg = 'CA';
+try { const h = location.hash.slice(1); if (TESTS[h]) test = h; } catch (e) {}
+
+// ---------- live calculator (port of loads.py) ----------
+const BDEF = {
+  S01:{N:12,bx:6,by:6,base:3.55,part:1.0,roof:4.05,colw:1.0,mat:'steel'},
+  S1W:{N:12,bx:6,by:6,base:3.55,part:1.0,roof:4.05,colw:1.0,mat:'steel'},
+  S1E:{N:12,bx:6,by:6,base:3.55,part:1.0,roof:4.05,colw:1.0,mat:'steel'},
+  S1V:{N:12,bx:6,by:6,base:3.55,part:1.0,roof:4.05,colw:1.0,mat:'steel'},
+  S2:{N:6,bx:6,by:6,base:3.65,part:1.0,roof:4.15,colw:1.1,mat:'steel'},
+  T01:{N:4,bx:6,by:6,base:3.26,part:1.0,roof:2.35,colw:0.73,mat:'timber'},
+  T2:{N:6,bx:3,by:4,base:2.86,part:1.0,roof:2.56,colw:0.73,mat:'timber'}};
+const RDEF = {CA:{L:2.4,part:'D',pq:1.0},US:{L:2.39,part:'L',pq:0.72},EU:{L:3.0,part:'L',pq:0.8}};
+let inp = {};
+function resetInputs(){ const b = BDEF[TESTS[test]], r = RDEF[reg]; inp = {N:b.N,bx:b.bx,by:b.by,base:b.base,part:r.pq,roof:b.roof,L:r.L,S:1.72,alpha:reg==='EU'?0.3:0.25,colw:b.colw,conn:1,falloff:0}; }
+const E=200000, A=12300, ry=76.9, Lh=3810, Ls=3759;
+function steelR(){ const KLr=Lh/ry;
+  if (reg==='CA'){const lam=KLr*Math.sqrt(350/(Math.PI**2*E));return 0.9*A*350*(1+lam**2.68)**(-1/1.34)/1e3;}
+  if (reg==='US'){const Fe=Math.PI**2*E/KLr**2,Fcr=0.658**(345/Fe)*345;return 0.9*Fcr*A/1e3;}
+  const lam=KLr/(93.9*Math.sqrt(235/355)),ph=0.5*(1+0.49*(lam-0.2)+lam*lam);return Math.min(1,1/(ph+Math.sqrt(ph*ph-lam*lam)))*A*355/1e3; }
+const GA=297*298;
+function o86(KD){const Z=0.297*0.298*3.81,KZ=Math.min(1,0.68*Z**-0.13),Fc=25.2*KD,Kc=1/(1+Fc*KZ*(Lh/297)**3/(35*0.87*10300));return 0.8*Fc*GA*KZ*Kc/1e3;}
+function nds(l){const Fcs=11.03*2.4*0.9*l,FcE=0.822*5447*1.76*0.85/(Lh/297)**2,r=FcE/Fcs,c=0.9,CP=(1+r)/(2*c)-Math.sqrt(((1+r)/(2*c))**2-r/c);return Fcs*CP*GA/1e3;}
+function ec5(km){const i=297/Math.sqrt(12),lr=Lh/i/Math.PI*Math.sqrt(22/8800),k=0.5*(1+0.1*(lr-0.3)+lr*lr),kc=Math.min(1,1/(k+Math.sqrt(k*k-lr*lr)));return kc*km*22/1.25*GA/1e3;}
+function live(){
+  const b = BDEF[TESTS[test]], At = inp.bx*inp.by, nf = inp.N-1, r = RDEF[reg];
+  const Dfl = inp.base + (r.part==='D'?inp.part:0), q = inp.L + (r.part==='L'?inp.part:0);
+  const Dk = nf*Dfl*At + inp.roof*At + nf*inp.colw*3.81, L0 = nf*q*At, B = nf*At, S = inp.S*At;
+  let llr = 1;
+  if (reg==='CA') llr = B>20?Math.min(1,0.3+Math.sqrt(9.8/B)):1;
+  else if (reg==='US') llr = Math.min(1,Math.max(nf>=2?0.4:0.5,0.25+4.57/Math.sqrt(4*B)));
+  else llr = nf>2?(2+(nf-2)*0.7)/nf:1;
+  const L = L0*llr;
+  let combos, fire;
+  if (reg==='CA'){combos=[['1.4D',1.4*Dk],['1.25D+1.5L+1.0S',1.25*Dk+1.5*L+S],['1.25D+1.5S+1.0L',1.25*Dk+1.5*S+L]];fire=Dk+inp.alpha*L+0.25*S;}
+  else if (reg==='US'){combos=[['1.4D',1.4*Dk],['1.2D+1.6L+0.5S',1.2*Dk+1.6*L+0.5*S],['1.2D+1.6S+0.5L',1.2*Dk+1.6*S+0.5*L]];fire=1.2*Dk+inp.alpha*L+0.2*S;}
+  else {combos=[['1.35G',1.35*Dk],['1.35G+1.5αnQ+0.75S',1.35*Dk+1.5*L+0.75*S],['1.35G+1.5S+1.05αnQ',1.35*Dk+1.5*S+1.05*L]];fire=Dk+inp.alpha*L0;}
+  const rows = combos.map(([n,P],i)=>{let R,note='';
+    if (b.mat==='steel') R=steelR();
+    else if (reg==='CA'){const KD=i===0?0.65:(Dk>L+S?Math.max(0.65,1-0.5*Math.log10(Dk/(L+S))):1);R=o86(KD);note='K_D '+f2(KD);}
+    else if (reg==='US'){const l=i===0?0.6:0.8;R=nds(l);note='λ '+l;}
+    else {const km=i===0?0.6:(i===1?0.9:0.9);R=ec5(km);note='k_mod '+km;}
+    return {n,P,R,eta:P/R,note};});
+  const gov = rows.reduce((a,c)=>c.eta>a.eta?c:a);
+  const Rref = b.mat==='steel'?steelR():(reg==='CA'?o86(1):reg==='US'?nds(0.8):ec5(0.8));
+  const fireAt=a=>reg==='CA'?Dk+a*L+0.25*S:reg==='US'?1.2*Dk+a*L+0.2*S:Dk+a*L0;
+  return {Dk,L0,L,llr,S,rows,gov,fire,fireAt,Rref,At};
+}
+function Klive(){ const s=D.ksweep[TESTS[test]]; let i=s.N.indexOf(inp.N); if(i<0) i=inp.N<s.N[0]?0:s.N.length-1; const j=Math.min(inp.conn,s.conn.length-1); return {K:s.K[i][j],exact:s.N.indexOf(inp.N)>=0}; }
+const CONNLAB={S1W:['shear tabs, 2 EI/L'],S1E:['shear tabs, 2 EI/L'],S1V:['shear tabs, 2 EI/L'],S01:['0.5 EI/L','1 EI/L','2 EI/L','3 EI/L','5 EI/L'],S2:['bare steel beams','0.75 × composite I','composite (reference)','1.3 × composite I'],T01:['500 kNm/rad','1 000 kNm/rad','2 000 kNm/rad'],T2:['minor direction pinned','both directions continuous']};
+const CONNDEF={S1W:0,S1E:0,S1V:0,S01:2,S2:2,T01:0,T2:0};
+
+// ---------- quick 1-DOF fire estimate (JS) ----------
+function iso(t){return 20+345*Math.log10(8*t+1);}
+function caS(T){return T<600?425+0.773*T-1.69e-3*T*T+2.22e-6*T**3:T<735?666+13002/(738-T):T<900?545+17820/(T-731):650;}
+function steelT(fall){const out=[];let Ts=20,t=0,Tgo=20,pl=0;const dt=5,lam=0.2,rho=800,cp=1700,dp=0.0159,ApV=99.7;
+  while(t<=180*60+1e-6){const Tg=t>0?iso(t/60):20;if(t%60===0)out.push([t/60,Tg,Ts]);t+=dt;const Tgn=iso(t/60),ca=caS(Ts);
+    if(fall&&t/60>fall){const hc=25*(Tgn-Ts)+0.7*5.67e-8*((Tgn+273)**4-(Ts+273)**4);Ts+=ApV/(ca*7850)*hc*dt;}
+    else{const ph=cp*rho/(ca*7850)*dp*ApV;let dT=lam*ApV/(dp*ca*7850)*(Tgn-Ts)/(1+ph/3)*dt-(Math.exp(ph/10)-1)*(Tgn-Tgo);dT=Math.max(dT,0);if(Ts+dT>=100&&pl<720){pl+=dt;Ts=Math.min(Ts+dT,100);}else Ts+=dT;}
+    Tgo=Tgn;}return out;}
+const TT=[20,100,200,300,400,500,600,700,800,900,1000,1100,1200],KY=[1,1,1,1,1,.78,.47,.23,.11,.06,.04,.02,0],KE=[1,1,.9,.8,.7,.6,.31,.13,.09,.0675,.045,.0225,0];
+const itp=(T,Y)=>{if(T<=20)return 1;for(let i=1;i<TT.length;i++)if(T<=TT[i])return Y[i-1]+(Y[i]-Y[i-1])*(T-TT[i-1])/(TT[i]-TT[i-1]);return 0;};
+const epsT=T=>T<750?1.2e-5*T+0.4e-8*T*T-2.416e-4:T<860?0.011:2e-5*T-0.0062;
+function NbFi(T){const ky=itp(T,KY),kE=itp(T,KE);if(ky<=0)return 0;const lb=(0.5*Ls/ry)/(93.9*Math.sqrt(235/350)),lt=lb*Math.sqrt(ky/kE),a=0.65*Math.sqrt(235/350),ph=0.5*(1+a*lt+lt*lt),chi=1/(ph+Math.sqrt(ph*ph-lt*lt));return chi*A*ky*350/1e3;}
+function charD(t){const hp=15.9,tf=40,bn=0.7,tch=2.8*hp-14,k2=1-0.018*hp;let dc;
+  if(t<=tch)dc=0;else if(t<=tf)dc=k2*bn*(t-tch);else{const d1=k2*bn*(tf-tch),ta=d1<25?(25-d1)/(2*bn)+tf:tf;dc=t<=ta?d1+2*bn*(t-tf):d1+2*bn*(ta-tf)+bn*(t-ta);}
+  return [dc,dc+(t<tch?t/tch:1)*7];}
+function timberFi(t){const [dc,de]=charD(t),br=297-2*de,dr=298-2*de;if(br<=0)return {dc,P:0,k:0};const ff=1.15*25.2,E05=1.15*0.87*10300,i=Math.min(br,dr)/Math.sqrt(12),lr=0.5*Ls/i/Math.PI*Math.sqrt(ff/E05),k=0.5*(1+0.1*(lr-0.3)+lr*lr),kc=Math.min(1,1/(k+Math.sqrt(k*k-lr*lr)));return {dc,P:kc*ff*br*dr/1e3,k:10300*br*dr/Ls/1e3};}
+function quickFire(P0,K){const out=[],mat=MAT[TESTS[test]];
+  if(mat==='steel'){const kc0=E*A/Ls/1e3,Q=P0*(1+K/kc0);let shed=false;
+    for(const [t,Tg,T] of steelT(inp.falloff)){const kc=kc0*itp(T,KE),Fe=(Q+K*epsT(T)*Ls)/(1+K/Math.max(kc,1e-6)),Nb=NbFi(T);const F=Math.min(Fe,Nb);out.push([t,F,T,Nb]);if(F<0.05*P0&&t>10)break;}}
+  else{const kc0=10300*GA/Ls/1e3,Q=P0*(1+K/kc0);for(let t=0;t<=180;t++){const c=timberFi(t),Fe=Q/(1+K/Math.max(c.k,1e-6)),F=Math.min(Fe,c.P);out.push([t,F,c.dc,c.P]);if(c.P<0.02*P0)break;}}
+  return out;}
+
+// ---------- UI: tests, regions, inputs ----------
+$('tests').innerHTML = Object.keys(TESTS).map(t=>`<button id="t-${t}" class="${MAT[TESTS[t]]==='steel'?'st':'tm'}" aria-pressed="${t===test}">${t}</button>`).join('');
+const REGIONS=[]; // Canada only for now (US/EU code kept, add 'CA','US','EU' here to bring them back)
+$('regs').innerHTML = REGIONS.length?REGIONS.map(r=>`<button id="g-${r}" aria-pressed="${r===reg}">${r}</button>`).join(''):'<span style="font:600 13px Inter,sans-serif;padding:0 10px">Canada: NBC 2020, CSA S16, CSA O86</span>';
+const FIELDS=[['N','Storeys',1],['bx','Bay x (m)',0.1],['by','Bay y (m)',0.1],['base','Floor dead excl. partitions (kPa)',0.01],['part','Partitions (kPa)',0.05],['roof','Roof dead (kPa)',0.01],['L','Office live (kPa)',0.05],['S','Roof snow (kPa)',0.01],['alpha','Fire live factor α / ψ',0.05],['colw','Column self-weight (kN/m)',0.05]];
+function drawInputs(){ const key=TESTS[test];
+  $('inputs').innerHTML = FIELDS.map(([k,l,s])=>`<div><label for="i-${k}">${l}</label><input type="number" id="i-${k}" step="${s}" value="${inp[k]}"></div>`).join('') +
+   `<div><label for="i-conn">Connection stiffness</label><select id="i-conn">${CONNLAB[key].map((c,i)=>`<option value="${i}"${i==inp.conn?' selected':''}>${c}</option>`).join('')}</select></div>` +
+   (MAT[key]==='steel'?`<div><label for="i-falloff">Board fall-off (min, 0 = none)</label><input type="number" id="i-falloff" step="5" value="${inp.falloff}"></div>`:'');
+  FIELDS.forEach(([k])=>$('i-'+k).addEventListener('input',e=>{const v=parseFloat(e.target.value);if(Number.isFinite(v)&&v>=0){inp[k]=k==='N'?Math.max(2,Math.round(v)):v;liveUpdate();}}));
+  $('i-conn').addEventListener('change',e=>{inp.conn=+e.target.value;liveUpdate();});
+  if($('i-falloff'))$('i-falloff').addEventListener('input',e=>{const v=parseFloat(e.target.value);if(Number.isFinite(v)&&v>=0){inp.falloff=v;liveUpdate();}});
+}
+let LV=null;
+function liveUpdate(){
+  const key=TESTS[test], lv=live(), k=Klive(), mat=MAT[key];
+  const kspec = mat==='steel'?E*A/Ls/1e3:10300*GA/Ls/1e3;
+  const K = (test==='S0'||test==='T0')?0:k.K;
+  LV = {lv,K,kspec,q:quickFire(lv.fire,K)};
+  const dP = mat==='steel'&&K?K*1.4e-5*100*3000/(1+K/kspec/0.6):0;
+  const qf = LV.q, tq = qf.findIndex(x=>x[1]<x[3]-1e-6&&x[0]>0); const tcap = qf.find(x=>x[1]>=x[3]-1e-6&&x[0]>0);
+  $('kpis').innerHTML = [
+    [f2(lv.gov.eta),'gravity utilization η ('+lv.gov.n+')',lv.gov.eta>1.0],
+    [f0(lv.fire)+' kN','initial fire load P₀, '+Math.round(lv.fire/lv.Rref*100)+'% of R'],
+    [(test==='S0'||test==='T0')?'0 (standard)':f1(K)+' kN/mm','K_sub'+(k.exact?'':' (outside OpenSees sweep, clamped)')],
+    [(test==='S0'||test==='T0')?'—':f3(K/kspec),'restraint ratio β'+(dP?', ΔP ≈ '+f0(dP)+' kN/100 °C':'')],
+    [tcap?f0(tcap[0])+' min':'> 180 min','quick estimate: column reaches its fire resistance'],
+    [f0(lv.Dk)+' / '+f0(lv.L),'specified D / reduced L on C3 (kN), reduction '+f3(lv.llr)]
+  ].map(([b,s,bad])=>`<div class="k"><b class="${bad?'bad':''}">${b}</b><span>${s}</span></div>`).join('');
+  $('livetab').innerHTML = '<tr><th>Combination</th><th>P (kN)</th><th>R (kN)</th><th>η</th><th class="l">factor</th></tr>'+lv.rows.map(r=>`<tr><td>${r.n}</td><td>${f0(r.P)}</td><td>${f0(r.R)}</td><td class="${r===lv.gov?(r.eta>1?'bad':'good'):''}">${f3(r.eta)}</td><td class="l">${r.note||'—'}</td></tr>`).join('')+[...new Set([inp.alpha,0.5,1.0])].map(a=>{const P=lv.fireAt(a);return `<tr><td>Fire, ${a===1?'':a}L${a===inp.alpha?' (test reference)':a===0.5?' (code)':' (full live)'}</td><td>${f0(P)}</td><td>${f0(lv.Rref)}</td><td>${f3(P/lv.Rref)}</td><td class="l">P₀ ÷ R</td></tr>`;}).join('');
+  const chg = ['N','bx','by'].some(x=>inp[x]!==BDEF[key][x]);
+  $('livenote').textContent = (chg?'The 3D model and the OpenSees fire runs use the reference geometry; K_sub follows the storey count from the OpenSees sweep (6 m bays). ':'')+'';
+  drawCharts();
+}
+
+// ---------- 3D ----------
+let renderer, scene, camera, meshes=[], cam={th:-0.75,ph:0.42,r:70,tx:12,ty:12,tz:12}, dirty=true;
+const COLS = ['#6f8fd6','#4fa3a5','#e3b23c','#e0702e','#c0262d'];
+function rampC(u){const s=[0,0.5,0.75,0.95,1.05];for(let i=s.length-1;i>=0;i--)if(u>=s[i]){if(i===s.length-1)return new THREE.Color(COLS[i]);const f=(u-s[i])/(s[i+1]-s[i]);return new THREE.Color(COLS[i]).lerp(new THREE.Color(COLS[i+1]),f);}return new THREE.Color(COLS[0]);}
+function axC(n,mx){const f=Math.min(1,Math.abs(n)/mx);return n<0?new THREE.Color('#e8e8ee').lerp(new THREE.Color('#1d2bd8'),f):new THREE.Color('#e8e8ee').lerp(new THREE.Color('#c0262d'),f);}
+const TYPEC={col:'#55596a',spec:'#ff6a00',girder:'#1d2bd8',beam:'#4a6cf0',infill:'#9aa3c7',brace:'#c0262d',clt:'#c8964a',wall:'#c0262d'};
+const SIZE={col:0.32,spec:0.6,girder:0.26,beam:0.2,infill:0.12,brace:0.14,clt:0.12,wall:0.1};
+function init3d(){
+  const v=$('view'); renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setPixelRatio(Math.min(2,devicePixelRatio)); v.prepend(renderer.domElement);
+  scene=new THREE.Scene(); camera=new THREE.PerspectiveCamera(35,1,0.1,1000);
+  scene.add(new THREE.HemisphereLight(0xffffff,0x667788,0.95)); const dl=new THREE.DirectionalLight(0xffffff,0.55); dl.position.set(30,-40,60); scene.add(dl);
+  let drag=null;
+  v.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,b:e.button||(e.shiftKey?2:0)};v.setPointerCapture(e.pointerId);});
+  v.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;
+    if(drag.b===2){cam.tz+=dy*0.08;}else{cam.th-=dx*0.008;cam.ph=Math.max(-0.2,Math.min(1.45,cam.ph+dy*0.006));}dirty=true;});
+  v.addEventListener('pointerup',()=>drag=null); v.addEventListener('contextmenu',e=>e.preventDefault());
+  v.addEventListener('wheel',e=>{e.preventDefault();cam.r=Math.max(15,Math.min(200,cam.r*(1+Math.sign(e.deltaY)*0.08)));dirty=true;},{passive:false});
+  const ro=new ResizeObserver(()=>{const w=v.clientWidth,h=v.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();dirty=true;}); ro.observe(v);
+  (function loop(){requestAnimationFrame(loop);if(!dirty)return;dirty=false;
+    camera.position.set(cam.tx+cam.r*Math.cos(cam.ph)*Math.cos(cam.th),cam.ty+cam.r*Math.cos(cam.ph)*Math.sin(cam.th),cam.tz+cam.r*Math.sin(cam.ph));camera.up.set(0,0,1);camera.lookAt(cam.tx,cam.ty,cam.tz);renderer.render(scene,camera);})();
+}
+let slabs=[], floors=[];
+// ---- section profiles (mm): W = [d, bf, tf, tw]; R = [b, d]; H = square HSS [b] ----
+const PROF={'W310x97':['W',308,305,15.4,9.9],'W310x118':['W',314,307,18.7,11.9],'W310x67':['W',306,204,14.6,8.5],'W250x49':['W',247,202,11.0,7.4],
+  'W460x74':['W',457,190,14.5,9.0],'W530x101':['W',537,210,17.4,10.9],'W610x125':['W',612,229,19.6,11.9],'W690x170':['W',693,256,23.6,13.1],'W760x196':['W',770,268,25.4,15.6],'W840x226':['W',851,294,26.8,16.1],'W920x289':['W',927,310,32.0,19.4],
+  'W410x46':['W',403,140,11.2,7.0],'W410x60':['W',407,178,12.8,7.7],'W310x33':['W',313,102,10.8,6.6],
+  'HSS203x203x9.5':['H',203],'HSS178x178x8.0':['H',178],'HSS152x152x8.0':['H',152],'HSS127x127x6.4':['H',127],
+  'GL297x298':['R',297,298],'GL265x570':['R',265,570],'CLT175x6000':['R',300,175],'CLT245maj3000':['R',300,245],'CLT245min4000':['R',300,245],'WALL_EQ':['H',90]};
+// slab: top-of-steel/timber at node line; slab from z0 to z0+t (m)
+const SLAB={S01:{z0:0,t:0.14,c:0xb9bcc4},S1W:{z0:0,t:0.14,c:0xb9bcc4},S1E:{z0:0,t:0.14,c:0xb9bcc4},S1V:{z0:0,t:0.14,c:0xb9bcc4},S2:{z0:0,t:0.14,c:0xb9bcc4},T01:{z0:0,t:0.235,c:0xd9a35a},T2:{z0:-0.1225,t:0.245,c:0xd9a35a}};
+function profile(sec){const b=sec.replace(/f\d\.\d+$/,'').replace(/c$/,''),hm=b.match(/^HSS(\d+)x/),p=PROF[b]||(hm?['H',+hm[1]]:['H',150]);let P;
+  if(p[0]==='W'){const h=p[1]/2000,bf=p[2]/2000,tf=p[3]/1000,w=p[4]/2000;
+    P=[[-h,-bf],[-h,bf],[-h+tf,bf],[-h+tf,w],[h-tf,w],[h-tf,bf],[h,bf],[h,-bf],[h-tf,-bf],[h-tf,-w],[-h+tf,-w],[-h+tf,-bf]];return {P,d:p[1]/1000};}
+  const bw=(p[0]==='R'?p[1]:p[1])/2000,hd=(p[0]==='R'?p[2]:p[1])/2000;P=[[-hd,-bw],[-hd,bw],[hd,bw],[hd,-bw]];return {P,d:hd*2};}
+function profGeom(P,ns){const np=P.length,R=2*np,g=new THREE.BufferGeometry(),nv=(ns+1)*R,idx=[];
+  for(let i=0;i<ns;i++)for(let k=0;k<np;k++){const a=i*R+2*k,b=a+1,c=a+R,d=b+R;idx.push(a,b,c,b,d,c);}
+  g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(nv*3),3));g.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(nv*3),3));g.setIndex(idx);
+  let A=0;for(let k=0;k<np;k++){const p=P[k],q=P[(k+1)%np];A+=p[0]*q[1]-q[0]*p[1];}const sg=A>0?1:-1;
+  const N=P.map((p,k)=>{const q=P[(k+1)%np],du=q[0]-p[0],dv=q[1]-p[1],l=Math.hypot(du,dv);return [sg*dv/l,-sg*du/l];});
+  g.userData={P,N};return g;}
+function gridOf(m){const ps=m.elems.filter(e=>e.k==='col'||e.k==='spec').flatMap(e=>[m.nodes[e.a],m.nodes[e.b]]);
+  const u=a=>[...new Set(a.map(v=>+v.toFixed(3)))].sort((p,q)=>p-q),gx=u(ps.map(p=>p[0])),gy=u(ps.map(p=>p[1]));
+  const L='ABCDEFGHJKLMNPQRSTUVWXYZ';return {gx,gy,nx:gx.map((_,i)=>String(i+1)),ny:gy.map((_,i)=>L[i]||('Y'+i)),
+    lx:x=>{const i=gx.findIndex(v=>Math.abs(v-x)<0.01);return i<0?null:String(i+1);},ly:y=>{const i=gy.findIndex(v=>Math.abs(v-y)<0.01);return i<0?null:(L[i]||'Y'+i);}};}
+let gridGroup=null;
+function bubbleSprite(t){const c=document.createElement('canvas');c.width=c.height=96;const g=c.getContext('2d');g.fillStyle='#ffffff';g.strokeStyle='#14110f';g.lineWidth=6;
+  g.beginPath();g.arc(48,48,42,0,7);g.fill();g.stroke();g.fillStyle='#14110f';g.font='bold 46px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(t,48,51);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c)}));sp.scale.set(1.5,1.5,1);sp.renderOrder=5;return sp;}
+function buildGrid3d(m){if(gridGroup){scene.remove(gridGroup);gridGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(o.material.map)o.material.map.dispose();o.material.dispose();}});gridGroup=null;}
+  if(!$('grid3d')||!$('grid3d').checked)return;const G=gridOf(m),ext=3.2,x0=G.gx[0],x1=G.gx[G.gx.length-1],y0=G.gy[0],y1=G.gy[G.gy.length-1];
+  gridGroup=new THREE.Group();const mat=new THREE.LineDashedMaterial({color:0x8a8fa0,dashSize:0.5,gapSize:0.3});
+  const ln=(a,b)=>{const g=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(...a),new THREE.Vector3(...b)]);const l=new THREE.Line(g,mat);l.computeLineDistances();gridGroup.add(l);};
+  G.gx.forEach((x,i)=>{ln([x,y0-ext,0],[x,y1+ext,0]);[[x,y0-ext-0.8,0],[x,y1+ext+0.8,0]].forEach(p=>{const b=bubbleSprite(G.nx[i]);b.position.set(...p);gridGroup.add(b);});});
+  G.gy.forEach((y,i)=>{ln([x0-ext,y,0],[x1+ext,y,0]);[[x0-ext-0.8,y,0],[x1+ext+0.8,y,0]].forEach(p=>{const b=bubbleSprite(G.ny[i]);b.position.set(...p);gridGroup.add(b);});});
+  scene.add(gridGroup);}
+function buildScene(){
+  const key=TESTS[test], m=D.amb[key], showSlab=$('slabs').checked;
+  meshes.forEach(x=>{scene.remove(x.mesh);x.mesh.geometry.dispose();x.mesh.material.dispose();}); slabs.forEach(s=>{scene.remove(s);s.geometry.dispose();}); meshes=[]; slabs=[]; floors=[];
+  m.elems.forEach(e=>{const ns=(e.q&&$('smooth').checked)?NSEG:1,pr=profile(e.s);
+    const mesh=new THREE.Mesh(profGeom(pr.P,ns),new THREE.MeshLambertMaterial({color:0x888888,side:THREE.DoubleSide}));
+    mesh.visible=!(showSlab&&e.k==='clt');scene.add(mesh);meshes.push({mesh,e,ns,d:pr.d});});
+  const xs=m.nodes.map(n=>n[0]),ys=m.nodes.map(n=>n[1]),W=Math.max(...xs),Hy=Math.max(...ys),H=Math.max(...m.nodes.map(n=>n[2]));
+  if(showSlab){const sd=SLAB[key],h=0.5,nx=Math.round(W/h)+1,ny=Math.round(Hy/h)+1,
+      mat=new THREE.MeshLambertMaterial({color:sd.c,transparent:true,opacity:0.42,side:THREE.DoubleSide,depthWrite:false});
+    for(let k=1;k<=m.N;k++){const zk=k*3.81,ids=[];
+      meshes.forEach((o,i)=>{const A=m.nodes[o.e.a],B=m.nodes[o.e.b];if(Math.abs(A[2]-zk)<0.01&&Math.abs(B[2]-zk)<0.01)ids.push(i);});
+      // which grid cells lie on a member line, and from which member/parameter
+      const src=new Array(nx*ny).fill(null);
+      ids.forEach(i=>{const e=meshes[i].e,A=m.nodes[e.a],B=m.nodes[e.b];
+        if(Math.abs(A[1]-B[1])<1e-6){const j=Math.round(A[1]/h),i0=Math.round(Math.min(A[0],B[0])/h),i1=Math.round(Math.max(A[0],B[0])/h);
+          for(let ii=i0;ii<=i1;ii++)src[j*nx+ii]=[i,(ii*h-A[0])/(B[0]-A[0])];}
+        else if(Math.abs(A[0]-B[0])<1e-6){const ii=Math.round(A[0]/h),j0=Math.round(Math.min(A[1],B[1])/h),j1=Math.round(Math.max(A[1],B[1])/h);
+          for(let j=j0;j<=j1;j++)src[j*nx+ii]=[i,(j*h-A[1])/(B[1]-A[1])];}});
+      // interior cells: interpolate across the shorter gap (the slab's span direction)
+      const how=new Array(nx*ny);
+      for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const c=j*nx+i;if(src[c]){how[c]=null;continue;}
+        let l=i,r=i,dn=j,up=j;while(l>=0&&!src[j*nx+l])l--;while(r<nx&&!src[j*nx+r])r++;while(dn>=0&&!src[dn*nx+i])dn--;while(up<ny&&!src[up*nx+i])up++;
+        const hx=(l>=0&&r<nx)?r-l:1e9,hy=(dn>=0&&up<ny)?up-dn:1e9;
+        const ld=q=>q&&!!meshes[q[0]].e.w,useX=hx<hy||(hx===hy&&hx<1e9&&(ld(src[j*nx+l])||!ld(src[dn*nx+i])));
+        how[c]=useX&&hx<1e9?[j*nx+l,j*nx+r,(i-l)/hx]:hy<1e9?[dn*nx+i,up*nx+i,(j-dn)/hy]:null;}
+      const g=new THREE.BufferGeometry(),n=nx*ny,idx=[];
+      for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){const a=j*nx+i,b=a+1,c=a+nx,d=c+1;idx.push(a,b,c,b,d,c,n+a,n+c,n+b,n+b,n+c,n+d);}
+      const edge=[];for(let i=0;i<nx;i++)edge.push(i);for(let j=1;j<ny;j++)edge.push(j*nx+nx-1);for(let i=nx-2;i>=0;i--)edge.push((ny-1)*nx+i);for(let j=ny-2;j>0;j--)edge.push(j*nx);
+      edge.forEach((a,q)=>{const b=edge[(q+1)%edge.length];idx.push(a,n+a,b,b,n+a,n+b);});
+      g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(2*n*3),3));g.setIndex(idx);
+      const s=new THREE.Mesh(g,mat);s.renderOrder=2;scene.add(s);slabs.push(s);floors.push({mesh:s,src,how,nx,ny,h,zk});}}
+  buildGrid3d(m);
+  cam.tx=W/2;cam.ty=Hy/2;cam.tz=H*0.38;cam.r=Math.max(45,H*1.9+20);
+  const bg=getComputedStyle(document.body).backgroundColor; scene.background=new THREE.Color(getComputedStyle($('view')).backgroundColor||bg);
+}
+function updateSlabs(){const sd=SLAB[TESTS[test]];
+  floors.forEach(F=>{const n=F.nx*F.ny,P=new Array(n),pos=F.mesh.geometry.attributes.position.array;
+    for(let c=0;c<n;c++){const s=F.src[c];if(!s)continue;const pts=meshes[s[0]].pts,ns=pts.length-1,x=Math.min(ns,Math.max(0,s[1]*ns)),i0=Math.min(ns-1,Math.floor(x)),f=x-i0;
+      P[c]=[0,1,2].map(k=>pts[i0][k]*(1-f)+pts[i0+1][k]*f);}
+    for(let c=0;c<n;c++){if(P[c])continue;const w=F.how[c];const i=c%F.nx,j=(c-i)/F.nx;
+      P[c]=w?[0,1,2].map(k=>P[w[0]][k]*(1-w[2])+P[w[1]][k]*w[2]):[i*F.h,j*F.h,F.zk];}
+    for(let c=0;c<n;c++)for(let k=0;k<3;k++){pos[c*3+k]=P[c][k]+(k===2?sd.z0+sd.t:0);pos[(n+c)*3+k]=P[c][k]+(k===2?sd.z0:0);}
+    F.mesh.geometry.attributes.position.needsUpdate=true;F.mesh.geometry.computeVertexNormals();F.mesh.geometry.computeBoundingSphere();});}
+// ---- smooth members: cubic Hermite between end translations and end rotations (+ fixed-end UDL bubble) ----
+const NSEG=10;
+const cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]], dt=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const nz=a=>{const l=Math.hypot(...a)||1;return a.map(v=>v/l);};
+// X0 nodes (m), U nodal displacements (mm), th 6 end rotations (rad) or null, w N/mm downward, sc = m per mm incl. magnification
+function memberPts(e,X0,U,th,w,sc,ns){const A=X0[e.a],B=X0[e.b],d0=[B[0]-A[0],B[1]-A[1],B[2]-A[2]],L=Math.hypot(...d0),t=nz(d0);
+  const ua=U[e.a],ub=U[e.b],pts=[],mag=sc*1000,uaa=dt(ua,t),uba=dt(ub,t);
+  let sa=[0,0,0],sb=[0,0,0];if(th){sa=cr(th.slice(0,3),t);sb=cr(th.slice(3,6),t);}
+  const pa=ua.map((v,j)=>v-uaa*t[j]),pb=ub.map((v,j)=>v-uba*t[j]);
+  const bub=(w&&e.EI)?w*Math.pow(L*1000,4)/(24*e.EI):0;
+  for(let i=0;i<=ns;i++){const x=i/ns,h1=1-3*x*x+2*x*x*x,h2=x-2*x*x+x*x*x,h3=3*x*x-2*x*x*x,h4=-x*x+x*x*x;
+    const p=[0,1,2].map(j=>{const ax=((1-x)*uaa+x*uba)*t[j]*sc;
+      const tr=th?(h1*pa[j]+h3*pb[j])*sc+(h2*sa[j]+h4*sb[j])*L*mag:((1-x)*pa[j]+x*pb[j])*sc;
+      return A[j]+x*d0[j]+ax+tr;});
+    if(bub)p[2]-=bub*x*x*(1-x)*(1-x)*sc;pts.push(p);}
+  return pts;}
+// sweep the section along the curve; horizontal members hang below the node line (top flange at floor level)
+function setProf(o,pts){const g=o.mesh.geometry,{P,N}=g.userData,np=P.length,R=2*np,ns=pts.length-1,pos=g.attributes.position.array,nrm=g.attributes.normal.array;
+  const t0=nz(pts[ns].map((v,j)=>v-pts[0][j])),vert=Math.abs(t0[2])>0.9,ref=vert?[1,0,0]:[0,0,1],
+    uoff=(!vert&&(o.e.k==='girder'||o.e.k==='beam'||o.e.k==='infill'))?-o.d/2:0;
+  for(let i=0;i<=ns;i++){const tg=nz(i===0?pts[1].map((v,j)=>v-pts[0][j]):i===ns?pts[ns].map((v,j)=>v-pts[ns-1][j]):pts[i+1].map((v,j)=>v-pts[i-1][j]));
+    const du=nz(ref.map((v,j)=>v-dt(ref,tg)*tg[j])),dv=cr(tg,du);
+    for(let k=0;k<np;k++){const n=N[k];for(let s=0;s<2;s++){const p=P[(k+s)%np],o3=(i*R+2*k+s)*3;
+      for(let j=0;j<3;j++){pos[o3+j]=pts[i][j]+(p[0]+uoff)*du[j]+p[1]*dv[j];nrm[o3+j]=n[0]*du[j]+n[1]*dv[j];}}}}
+  g.attributes.position.needsUpdate=true;g.attributes.normal.needsUpdate=true;g.computeBoundingSphere();}
+function rotOf(e,f,dF){if(!e.q)return null;const th=[0,0,0,0,0,0];for(const c in f){const q=e.q[c];if(q)for(let j=0;j<6;j++)th[j]+=f[c]*q[j];}
+  if(dF&&e.uq)for(let j=0;j<6;j++)th[j]+=dF*e.uq[j]/1000;return th;}
+function wOf(e,f){if(!e.w)return 0;let w=0;for(const c in f)w+=f[c]*(e.w[c]||0);return w;}
+function drawMember(o,X0,U,f,dF,sc){const e=o.e,sm=o.ns>1;
+  o.pts=memberPts(e,X0,U,sm?rotOf(e,f,dF):null,sm?wOf(e,f):0,sc,o.ns);setProf(o,o.pts);}
+const CF={0:{D:1.4},1:{D:1.25,L:1.5,S:1},2:{D:1.25,L:1,S:1.5},3:{D:1.25,L:0.5,W:1.4},4:{D:0.9,W:1.4},5:{D:1,L:0.25,S:0.25},6:{D:1,L:0.5,S:0.25},7:{D:1,L:1,S:0.25}};
+function frameDesign(){
+  const key=TESTS[test], m=D.amb[key], ci=+$('combo').value, f=CF[ci], sc=+$('scale').value/1000*(key==='S01'?1:1);
+  const disp=m.nodes.map((n,i)=>{let u=[0,0,0];for(const c in f){const d=m.disp[c][i];u=u.map((v,j)=>v+f[c]*d[j]);}return u;});
+  const by=$('color').value; let mx=1;
+  if(by==='axial') mx=Math.max(...m.elems.map(e=>Math.abs(e.r[ci][1])));
+  meshes.forEach(o=>drawMember(o,m.nodes,disp,f,0,sc));updateSlabs();
+  meshes.forEach(({mesh,e})=>{
+    let c; if(by==='type'||e.k==='wall'||(e.k==='clt'&&key==='T01'))c=new THREE.Color(TYPEC[e.k]);else if(by==='util')c=rampC(e.r[ci][0]);else c=axC(e.r[ci][1],mx);
+    if(e.k==='spec'&&by!=='type'){mesh.material.emissive=new THREE.Color(0x331100);}else mesh.material.emissive=new THREE.Color(0);
+    mesh.material.color=c;});
+  const um=Math.max(...disp.map(d=>Math.hypot(...d)));
+  const c3=m.c3[m.combos[ci]];
+  $('ovl').innerHTML=`<b>${test}</b> · ${NAMES[key]}<br>${m.combos[ci]} · max displacement ${f1(um)} mm<br>C3: P = ${f0(c3.P)} kN, util ${f2(c3.u)}`;
+  $('ramp').innerHTML= by==='util'?`util 0<i style="background:linear-gradient(90deg,${COLS.join(',')})"></i>≥1.05`: by==='axial'?`compression<i style="background:linear-gradient(90deg,#1d2bd8,#e8e8ee,#c0262d)"></i>tension, ±${f0(mx)} kN`:'colour by member type; C3 orange';
+  dirty=true;
+}
+function curRun(){const r=D.fire[test].runs;return r[Math.min(+$('krun').value||0,r.length-1)];}
+function frameFire(){
+  const key=TESTS[test], m=D.amb[key], run=curRun(), t=+$('time').value, h=run.hist, P0=run.P0??D.fire[test].P0;
+  const st=h[Math.min(h.length-1,h.findIndex(x=>x.t>=t)<0?h.length-1:h.findIndex(x=>x.t>=t))];
+  const dF=(st.F-P0)/1000, sc=+$('scale2').value/1000;
+  const ci=run.ci??5,f=CF[ci];
+  const disp=m.nodes.map((n,i)=>{let u=[0,0,0];for(const c in f){const d=m.disp[c][i];u=u.map((v,j)=>v+f[c]*d[j]);}const uf=m.ufield[i];return u.map((v,j)=>v+dF*uf[j]);});
+  meshes.forEach(o=>drawMember(o,m.nodes,disp,f,dF,sc));updateSlabs();
+  const nmx=Math.max(...m.elems.filter(e=>e.k==='col').map(e=>Math.abs(e.uf)));
+  meshes.forEach(({mesh,e})=>{
+    let c;
+    if(e.k==='spec'){c=new THREE.Color('#ffd25a').lerp(new THREE.Color('#c0262d'),Math.min(1,Math.max(0,(st.T||st.Tg)/900)));mesh.material.emissive=new THREE.Color(0x401000);}
+    else if(e.k==='col'){const dn=(st.F-P0)*e.uf/1000; c=dn<0?new THREE.Color('#e8e8ee').lerp(new THREE.Color('#1d2bd8'),Math.min(1,-dn/200)):new THREE.Color('#e8e8ee').lerp(new THREE.Color('#c0262d'),Math.min(1,dn/200));mesh.material.emissive=new THREE.Color(0);}
+    else {c=new THREE.Color(TYPEC[e.k]).lerp(new THREE.Color('#cfd2dc'),0.55);mesh.material.emissive=new THREE.Color(0);}
+    mesh.material.color=c;});
+  $('tlab').textContent=t+' min';
+  $('ovl').innerHTML=`<b>${test}</b> · ${t} min · gas ${f0(st.Tg)} °C · ${st.T!=null?'steel '+f0(st.T)+' °C':'char '+f1(st.dc)+' mm'}<br>C3 force ${f0(st.F)} kN (P₀ ${f0(P0)}) · axial disp. ${f1(st.u)} mm<br>${run.fail&&t>=run.fail.t?'<b class="bad">failed at '+run.fail.t+' min: '+run.fail.why+'</b>':''}`;
+  $('ramp').innerHTML=`other columns: load change <i style="background:linear-gradient(90deg,#1d2bd8,#e8e8ee,#c0262d)"></i> −/+ 200 kN (− = more compression)`;
+  dirty=true;
+}
+function frame(){ mode==='design'?frameDesign():frameFire(); }
+
+// ---------- charts ----------
+function chart(id,series,xl,yl,vline){
+  const box=$(id),svg=box.querySelector('svg'),W=box.clientWidth,H=box.clientHeight,m={l:52,r:12,t:12,b:36};
+  const all=series.flatMap(s=>s.pts);if(!all.length){svg.innerHTML='';return;}
+  const xmax=180,ymn=Math.min(0,...all.map(p=>p[1])),ymx=Math.max(...all.map(p=>p[1]))*1.08||1;
+  const X=x=>m.l+x/xmax*(W-m.l-m.r),Y=y=>H-m.b-(y-ymn)/(ymx-ymn)*(H-m.t-m.b);
+  let s='';const step=(ymx-ymn)/4,mag=10**Math.floor(Math.log10(step)),nice=[1,2,2.5,5,10].map(v=>v*mag).find(v=>v>=step);
+  for(let v=Math.ceil(ymn/nice)*nice;v<=ymx;v+=nice)s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="${m.l-6}" y="${Y(v)+4}" text-anchor="end">${Math.round(v)}</text>`;
+  for(let v=0;v<=180;v+=30)s+=`<text x="${X(v)}" y="${H-m.b+16}" text-anchor="middle">${v}</text>`;
+  s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${H-m.b}" y2="${H-m.b}" stroke="var(--ink)"/><text x="${(m.l+W-m.r)/2}" y="${H-4}" text-anchor="middle" style="fill:var(--mute)">${xl}</text><text x="12" y="${m.t+4}" style="fill:var(--mute)">${yl}</text>`;
+  if(vline!=null)s+=`<line x1="${X(vline)}" x2="${X(vline)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--ink)" stroke-dasharray="3 3"/>`;
+  series.forEach(se=>{if(!se.pts.length)return;s+=`<polyline fill="none" stroke="${se.c}" stroke-width="${se.w||2}" ${se.d?`stroke-dasharray="${se.d}"`:''} points="${se.pts.map(p=>X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join(' ')}"/>`;});
+  svg.innerHTML=s;
+}
+function xy(id,series,xl,yl,o={}){
+  const box=$(id),svg=box.querySelector('svg'),W=box.clientWidth,H=box.clientHeight,m={l:52,r:12,t:26,b:36};
+  const all=series.flatMap(s=>s.pts);if(!all.length){svg.innerHTML='';return;}
+  const ext=(a,pad)=>{let lo=Math.min(...a),hi=Math.max(...a);if(hi-lo<1e-9){lo-=1;hi+=1;}const d=(hi-lo)*pad;return [lo-d,hi+d];};
+  let [x0,x1]=o.xr||ext(all.map(p=>p[0]),0.04),[y0,y1]=o.yr||ext(all.map(p=>p[1]),0.08);
+  if(o.square){x0=y0=Math.min(x0,y0);x1=y1=Math.max(x1,y1);}
+  const X=x=>m.l+(x-x0)/(x1-x0)*(W-m.l-m.r),Y=y=>H-m.b-(y-y0)/(y1-y0)*(H-m.t-m.b);
+  const ticks=(a,b)=>{const st=(b-a)/5,mg=10**Math.floor(Math.log10(st)),n=[1,2,2.5,5,10].map(v=>v*mg).find(v=>v>=st);const r=[];for(let v=Math.ceil(a/n)*n;v<=b+1e-9;v+=n)r.push(+v.toFixed(6));return r;};
+  const fm=v=>Math.abs(v)>=10||v===0?String(Math.round(v)):String(+v.toFixed(1));
+  let s='';
+  ticks(y0,y1).forEach(v=>{s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="${m.l-6}" y="${Y(v)+4}" text-anchor="end">${fm(v)}</text>`;});
+  ticks(x0,x1).forEach(v=>{s+=`<text x="${X(v)}" y="${H-m.b+16}" text-anchor="middle">${fm(v)}</text>`;});
+  s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${H-m.b}" y2="${H-m.b}" stroke="var(--ink)"/><text x="${(m.l+W-m.r)/2}" y="${H-4}" text-anchor="middle" style="fill:var(--mute)">${xl}</text><text x="12" y="12" style="fill:var(--mute)">${yl}</text>`;
+  series.forEach(se=>{if(!se.pts.length)return;
+    if(se.dot)s+=se.pts.map(p=>`<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="${se.r||3.5}" fill="${se.c}" fill-opacity="${se.op||1}"/>`).join('');
+    else s+=`<polyline fill="none" stroke="${se.c}" stroke-width="${se.w||2}" ${se.d?`stroke-dasharray="${se.d}"`:''} points="${se.pts.map(p=>X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join(' ')}"/>`;});
+  svg.innerHTML=s;
+}
+function asterGraphs(){
+  const key=TESTS[test],a=D.aster&&D.aster[key],has=a&&a.disp&&a.disp.length;
+  ['adtitle','adcharts'].forEach(i=>$(i).hidden=!has);
+  if(!has){$('adnote').innerHTML='Deflection graphs appear after <b>Code_Aster check</b> has been run with the current scripts.';return;}
+  const r=a.disp,[cx,cy]=a.c3,zs=[...new Set(r.map(v=>v[2]))].sort((p,q)=>p-q),z1=zs[0];
+  const line=r.filter(v=>Math.abs(v[1]-cy)<1e-3&&Math.abs(v[2]-z1)<1e-3).sort((p,q)=>p[0]-q[0]);
+  xy('aX',[{pts:line.map(v=>[v[0],v[3]]),c:'var(--st)'},{pts:line.map(v=>[v[0],v[4]]),c:'#e08a1e',dot:1}],'x along the gridline through C3, first floor (m)','vertical displacement (mm)');
+  const lo=Math.min(...r.flatMap(v=>[v[3],v[4]])),hi=Math.max(...r.flatMap(v=>[v[3],v[4]]));
+  xy('aP',[{pts:[[lo,lo],[hi,hi]],c:'var(--mute)',w:1.5,d:'4 3'},{pts:r.map(v=>[v[3],v[4]]),c:'#e08a1e',dot:1,r:3,op:.55}],'OpenSees (mm)','Code_Aster (mm)',{square:1});
+  const st=a.disp_stats;
+  $('adnote').innerHTML=`${test}: dead load on the beams, ${st.n} grid nodes compared. Largest difference ${st.max_abs.toFixed(3)} mm against a largest deflection of ${f1(st.ref)} mm; RMS ${st.rms.toFixed(4)} mm. First graph: grid nodes on the first-floor line through C3 (C3 at x = ${f1(cx)} m). Second graph: every node, Code_Aster against OpenSees; points on the dashed line mean the two programs agree.`;
+}
+function bracedC3(){
+  const B=D.braced;$('bcsec').hidden=!B;if(!B)return;
+  const hm=$('bcheat').value,F=hm==='ht'&&D.fireHT?D.fireHT:D.fireEN;
+  const COL={S1:'var(--ink)',S1W:'#7c8bdc',S1E:'#c0262d',S1V:'#e08a1e'};
+  const s1=F.S1.runs.find(r=>Math.abs(r.K-D.amb.S01.Kc3)<1e-3&&r.load===F.S1.runs[0].load)||F.S1.runs[1];
+  const kc=200000*12300/3759/1e3;
+  const keys=Object.keys(B);
+  const run=k=>B[k].runs.find(r=>r.heat===hm&&r.spring==='nonlinear')||B[k].runs.find(r=>r.spring==='nonlinear');
+  const lin=k=>B[k].runs.find(r=>r.heat===hm&&r.spring==='linear');
+  xy('bF',[{pts:s1.hist.map(x=>[x.t,x.F]),c:COL.S1},...keys.map(k=>({pts:run(k).hist.map(x=>[x.t,x.F]),c:COL[k]}))],'time (min), ISO 834 fire','C3 axial force (kN)',{xr:[0,180]});
+  $('lbF').innerHTML=`<span><i style="background:${COL.S1}"></i>S1, gravity column away from bracing</span>`+keys.map(k=>`<span><i style="background:${COL[k]}"></i>${k}</span>`).join('');
+  const knee=k=>{const c=B[k].curve.filter(p=>p[0]>0);const k0=c[1][1]/c[1][0];for(let i=2;i<c.length;i++){const kt=(c[i][1]-c[i-1][1])/(c[i][0]-c[i-1][0]);if(kt<0.7*k0)return c[i-1];}return c[c.length-1];};
+  const um=30,cv=k=>B[k].curve.filter(p=>Math.abs(p[0])<=um);
+  xy('bR',[{pts:[[-um,-um*D.amb.S01.Kc3],[um,um*D.amb.S01.Kc3]],c:COL.S1},...keys.map(k=>({pts:cv(k),c:COL[k]}))],'C3 top displacement (mm, + up)','added force on C3 (kN)',{xr:[-um,um]});
+  $('lbR').innerHTML=`<span><i style="background:${COL.S1}"></i>S1 (linear, K = ${f1(D.amb.S01.Kc3)} kN/mm)</span>`+keys.map(k=>`<span><i style="background:${COL[k]}"></i>${k}: restraint softens (braces buckling) at ≈ ${f0(knee(k)[1])} kN, ${f1(knee(k)[0])} mm</span>`).join('');
+  const fl=r=>r.fail?r.fail.t+' min':'> 180 min';
+  const S1P=D.amb.S01.c3['Fire D+0.25L+0.25S'].P,S1C2=D.amb.S01.c3['C2 1.25D+1.5L+1.0S'].P,Cr=3135;
+  const row=(name,lay,K,P0,Pc2,r,cap,lr)=>`<tr><td>${name}</td><td class="l">${lay}</td><td>${f1(K)}</td><td>${f3(K/kc)}</td><td>${f0(P0)}</td><td>${f2(Pc2)}</td><td>${f0(r.Fmax)} at ${r.t_peak} min</td><td>${r.t50??'—'}</td><td>${fl(r)}</td><td>${f0(Math.min(...r.hist.map(x=>x.F)))}</td><td>${cap}</td></tr>`;
+  $('bctab').innerHTML='<tr><th>Case</th><th class="l">Bracing at C3</th><th>K (kN/mm)</th><th>β</th><th>P₀ (kN)</th><th>C3 η ambient (C1–C5)</th><th>Peak C3 force</th><th>Force &lt; 50% P₀ (min)</th><th>End of run</th><th>Min force (kN)</th><th>Restraint capped?</th></tr>'
+    +row('S1','none (perimeter bracing only)',D.amb.S01.Kc3,S1P,Math.max(...Object.entries(D.amb.S01.c3).filter(([n])=>n[0]==='C').map(([,v])=>v.u)),s1,'no (linear)')
+    +keys.map(k=>{const b=B[k],r=run(k),pk=r.Fmax-b.P0,cap=knee(k)[1];return row(k,{S1W:'chevron, wind, Winnipeg',S1E:'chevron, seismic, Vancouver',S1V:'V into C3 top, wind, Winnipeg'}[k],b.K,b.P0,b.eta_ambient,r,pk<cap?`no (${f0(pk)} &lt; ${f0(cap)} kN)`:'yes');}).join('');
+  const d=k=>B[k].design.braces;
+  $('bcdes').innerHTML='<tr><th>Case</th><th class="l">Braces beside C3, storeys 1–4 / 5–8 / 9–12</th><th class="l">Perimeter X / Y, storeys 1–4</th><th class="l">Chevron beam beside C3</th><th class="l">Design lateral load</th></tr>'+keys.map(k=>{const b=B[k].design;return `<tr><td>${k}</td><td class="l">${['c0','c1','c2'].map(g=>d(k)[g].sec.replace('HSS','')).join(' / ')}</td><td class="l">${d(k).px0.sec.replace('HSS','')} / ${d(k).py0.sec.replace('HSS','')}</td><td class="l">${d(k).chevron_beam?d(k).chevron_beam.sec+' (unbalanced '+d(k).chevron_beam.Pu+' kN)':'W410×46 composite'}</td><td class="l">${b.seismic&&b.seismic.V?`seismic V = ${f0(b.seismic.V)} kN (S(Ta) = ${b.seismic.S} g, Rd·Ro = 2.6)`:'wind 1.4W, Winnipeg'}</td></tr>`;}).join('');
+  const r0=run(keys[0]),rl=lin(keys[0]);
+  $('bcnote').innerHTML=`β = K / (EA/L of the specimen, ${f0(kc)} kN/mm). With bracing beside it, C3 sits in a vertical truss: β goes from ${f3(D.amb.S01.Kc3/kc)} (S1) to ${keys.map(k=>f2(B[k].beta)).join(' / ')}. The restrained expansion drives C3 to its own buckling capacity at about ${keys.map(k=>run(k).t_peak).join(' / ')} min (S1: ${s1.t_peak} min), long before any brace buckles or yields: the added force at the peak is about ${keys.map(k=>f0(run(k).Fmax-B[k].P0)).join(' / ')} kN, while the restraint only starts to soften (braces buckling) at about ${keys.map(k=>f0(knee(k)[1])).join(' / ')} kN. So even the small wind braces do not cap the load; the column does. After the peak C3 sheds load to the braced frame and stays in compression in every case. The peak force needed is about ${f1(Math.max(...keys.map(k=>run(k).Fmax))/1000)} MN, which sets the actuator capacity for these cases. C3's ambient utilization is lower than in S1 (the braced line takes part of the gravity load), so the W310×97 still works as C3. Nonlinear and linear restraint give nearly the same histories (${keys[0]}: peak ${f0(r0.Fmax)} vs ${f0(rl?rl.Fmax:r0.Fmax)} kN).`;
+}
+function heatCompare(){
+  const E=D.fireEN,H=D.fireHT,C=D.heatcmp;$('hcsec').hidden=!H;if(!H)return;
+  const HC='#2a9d6a',AC='#e08a1e',BN={S0:'S0',S1:'S1',S2:'S2',T0:'T0',T1:'T1',T2:'T2'};
+  const central=t=>{const rs=E[t].runs,alt=rs.find(r=>r.load!==rs[0].load);const K=alt?alt.K:rs[Math.min(1,rs.length-1)].K;return rs.findIndex(r=>r.load===rs[0].load&&Math.abs(r.K-K)<1e-6);};
+  const end=r=>r.fail?r.fail.t:null,endtxt=r=>r.fail?r.fail.t+' min':'> 180 min';
+  // bars: end of test at the reference load and central restraint
+  const rows=ORIG.map(t=>{const i=central(t);return {t,e:E[t].runs[i],h:(H[t].runs[i]||H[t].runs[0])};});
+  const v=r=>end(r)??180;
+  $('hcbars').innerHTML='<div class="abl"><span><i class="os"></i>EN simplified (code method)</span><span><i style="background:'+HC+'"></i>2D heat transfer – heat.py</span><span>end of test (min) under the same ISO 834 fire, reference load, central restraint; difference = heat transfer − EN simplified</span></div>'
+   +'<div class="abp" style="grid-column:1/-1">'+rows.map(({t,e,h})=>{const d=v(h)-v(e);return `<div class="abr"><b>${BN[t]}</b><div class="abw"><i class="os" style="width:${(v(e)/180*100).toFixed(1)}%"></i><em>${endtxt(e)}</em><i style="background:${HC};width:${(v(h)/180*100).toFixed(1)}%"></i><em>${endtxt(h)}</em></div><span class="abd${Math.abs(d)>=10?' warn':''}">${d>0?'+':''}${d} min</span></div>`;}).join('')+'</div>';
+  const cases=[...ORIG.slice(0,2),...['S1W','S1E','S1V'].filter(k=>TESTS[k]&&E[k]&&H[k]),...ORIG.slice(2)];
+  $('hcmini').innerHTML=cases.map(t=>`<div><h4 id="hm-${t}"></h4><div class="fig" id="hmf-${t}"><svg></svg></div></div>`).join('');
+  cases.forEach(t=>{const cand=!ORIG.includes(t),i=cand?E[t].runs.length-1:central(t),e=E[t].runs[i],h=(H[t].runs[i]||H[t].runs[0]),P0=e.P0??E[t].P0;
+    $('hm-'+t).innerHTML=`${t} <span>end ${endtxt(e)} / ${endtxt(h)}; 50% P₀ ${e.t50??'—'} / ${h.t50??'—'} min</span>`;
+    xy('hmf-'+t,[{pts:[[0,P0/2],[180,P0/2]],c:'var(--mute)',w:1,d:'3 3'},{pts:e.hist.map(x=>[x.t,x.F]),c:'var(--st)'},{pts:h.hist.map(x=>[x.t,x.F]),c:HC}],'time (min)','C3 force (kN)',{xr:[0,180]});});
+  // temperature and char depth
+  const ser=(a,c,o={})=>Object.assign({pts:a||[],c},o);
+  xy('hT',[ser(C&&C.steel.en||E.steel_T.map(x=>[x[0],x[2]]),'var(--st)'),ser(C&&C.steel.ht||H.steel_T.map(x=>[x[0],x[2]]),HC),ser(C&&C.steel.aster&&C.steel.aster.filter((p,i)=>i%5===0),AC,{dot:1})],'time (min)','W310×97 mean temperature (°C), ISO 834 fire',{xr:[0,180]});
+  const lg=(F,k)=>{const rs=['T0','T1','T2'].flatMap(t=>F[t].runs);const r=rs.reduce((a,b)=>b.hist[b.hist.length-1].t>a.hist[a.hist.length-1].t?b:a);return r.hist.map(x=>[x.t,x.dc]);};
+  xy('hC',[ser(C&&C.glulam.en||lg(E),'var(--st)'),ser(C&&C.glulam.ht||lg(H),HC),ser(C&&C.glulam.aster&&C.glulam.aster.filter((p,i)=>i%5===0),AC,{dot:1})],'time (min)','glulam char depth (mm), ISO 834 fire',{xr:[0,180]});
+  const i=central(test),re=E[test].runs[i],rh=H[test].runs[i]||H[test].runs[0];
+  xy('hF',[ser(re.hist.map(x=>[x.t,x.F]),'var(--st)'),ser(rh.hist.map(x=>[x.t,x.F]),HC)],'time (min)',`${test}: C3 axial force (kN)`,{xr:[0,180]});
+  const S=C&&C.summary,f=(o,k)=>o&&o[k]!=null?f0(o[k]):'—';
+  let note='';
+  if(S){const a=S.steel.aster,g=S.glulam.aster;note=`At 60 / 120 min: steel ${f(S.steel.en,60)} / ${f(S.steel.en,120)} °C (EN simplified), ${f(S.steel.ht,60)} / ${f(S.steel.ht,120)} °C (heat.py)${a?`, ${f(a,60)} / ${f(a,120)} °C (Code_Aster)`:''}; char depth ${f(S.glulam.en,60)} / ${f(S.glulam.en,120)} mm (EN), ${f(S.glulam.ht,60)} / ${f(S.glulam.ht,120)} mm (heat.py)${g?`, ${f(g,60)} / ${f(g,120)} mm (Code_Aster)`:''}.`;}
+  if(!(C&&C.steel.aster))note+=' Code_Aster dots appear after <b>OpenSees + Code_Aster</b> (or <b>Code_Aster check</b>) is run with <b>Section thermal analysis: 2D heat transfer</b>; it adds about 70 min (steel section about 20 min, glulam about 50 min on a 5.3 mm mesh).';
+  $('hcnote').innerHTML=note;
+  $('hctab').innerHTML='<tr><th>Run</th><th>K (kN/mm)</th><th>End, EN simplified</th><th>End, 2D heat transfer</th><th>Δ (min)</th><th>Force &lt; 50% P₀, EN simpl. / 2D HT (min)</th><th>Peak force, EN simpl. / 2D HT (kN)</th></tr>'+ORIG.flatMap(t=>E[t].runs.map((e,j)=>{const h=H[t].runs[j];if(!h)return '';const d=v(h)-v(e);return `<tr><td>${t}, ${e.load||''}</td><td>${f1(e.K)}</td><td>${endtxt(e)}</td><td>${endtxt(h)}</td><td class="${Math.abs(d)>=10?'bad':''}">${d>0?'+':''}${d}</td><td>${e.t50??'—'} / ${h.t50??'—'}</td><td>${f0(e.Fmax)} / ${f0(h.Fmax)}</td></tr>`;})).join('');
+}
+const RUNC=['#7c8bdc','var(--ink)','#c0262d','#e08a1e','#2a9d6a'];
+function drawCharts(){
+  if(!D.fire)return;
+  const ft=D.fire[test], key=TESTS[test], mat=MAT[key], uniq=[]; ft.runs.forEach(r=>{if(!uniq.some(u=>Math.abs(u.K-r.K)<1e-3&&u.load===r.load&&u.spring===r.spring))uniq.push(r);});
+  const tnow=mode==='fire'?+$('time').value:null;
+  const runs=uniq.map((r,i)=>({r,c:uniq.length===1?'var(--ink)':RUNC[i===uniq.length-1&&uniq.length===2?2:i]}));
+  const q=LV?LV.q:[];
+  chart('cF',[...runs.map(({r,c})=>({pts:r.hist.map(h=>[h.t,h.F]),c})),{pts:q.map(x=>[x[0],x[1]]),c:'var(--tm)',d:'5 4'},{pts:q.map(x=>[x[0],x[3]]).filter(p=>p[1]<4000),c:'var(--mute)',d:'2 3',w:1.5}],'time (min)','C3 axial force (kN)',tnow);
+  chart('cU',runs.map(({r,c})=>({pts:r.hist.map(h=>[h.t,h.u]),c})),'time (min)','C3 axial displacement (mm, + up)',tnow);
+  if(mat==='steel') chart('cT',[{pts:D.fire.steel_T.map(x=>[x[0],x[1]]),c:'var(--warn)'},{pts:D.fire.steel_T.map(x=>[x[0],x[2]]),c:'var(--st)'},{pts:LV?steelT(inp.falloff).map(x=>[x[0],x[2]]):[],c:'var(--tm)',d:'5 4'}],'time (min)','temperature (°C)',tnow);
+  else chart('cT',[{pts:runs[0].r.hist.map(h=>[h.t,h.dc]),c:'var(--tm)'},{pts:runs[0].r.hist.map(h=>[h.t,h.Pfi/10]),c:'var(--mute)',d:'2 3'}],'time (min)',mat==='steel'?'':'char depth (mm); P_fi ÷ 10 (kN)',tnow);
+  const lab=r=>(r.K?`K = ${f1(r.K)} kN/mm`:'standard (K = 0)')+(r.spring?(r.spring==='nonlinear'?', nonlinear restraint':', linear restraint'):'')+(r.load?', '+r.load:'');
+  $('lF').innerHTML=runs.map(({r,c})=>`<span><i style="background:${c}"></i>OpenSees, ${lab(r)}</span>`).join('')+`<span><i style="background:var(--tm)"></i>quick estimate, live inputs</span><span><i style="background:var(--mute)"></i>fire resistance (quick)</span>`;
+  $('lU').innerHTML=runs.map(({r,c})=>`<span><i style="background:${c}"></i>${lab(r)}</span>`).join('');
+  $('lT').innerHTML=mat==='steel'?'<span><i style="background:var(--warn)"></i>ISO 834 gas</span><span><i style="background:var(--st)"></i>steel, OpenSees runs</span><span><i style="background:var(--tm)"></i>steel, live inputs</span>':'<span><i style="background:var(--tm)"></i>char depth</span><span><i style="background:var(--mute)"></i>residual fire resistance ÷ 10</span>';
+  $('hist-title').textContent=`${test}: C3 force and displacement history`;
+  $('histnote').innerHTML = mat==='steel'?'Steel: restrained expansion first adds load (rising curves), then the column softens and sheds load to the frame. The quick estimate is elastic up to the EN 1993-1-2 buckling resistance (fixed ends, 0.5L) and then follows it.':'Glulam: thermal expansion is negligible, so the force stays near P₀ until the residual section reaches its capacity; then the frame takes the excess if it can.';
+  $('firetab').innerHTML='<tr><th>Run</th><th>P₀ (kN)</th><th>K (kN/mm)</th><th>β</th><th>Peak force (kN)</th><th>at (min)</th><th>Force &lt; 50% P₀ (min)</th><th class="l">End of test</th></tr>'+uniq.map(r=>{const ks=mat==='steel'?E*A/Ls/1e3:10300*GA/Ls/1e3;return `<tr><td>${test}${r.load?', '+r.load:''}</td><td>${f0(r.P0??ft.P0)}</td><td>${f1(r.K)}</td><td>${f3(r.K/ks)}</td><td>${f0(r.Fmax)}</td><td>${r.t_peak}</td><td>${r.t50??'—'}</td><td class="l">${r.fail?r.fail.t+' min, '+r.fail.why:'no failure by 180 min'}</td></tr>`;}).join('');
+}
+
+
+// ---------- cross-case comparisons (paper drafts) ----------
+const PCOL={S0:'#7c8bdc',S1:'var(--ink)',S2:'#2a9d6a',S1W:'#9b6bd6',S1E:'#c0262d',S1V:'#e08a1e',T0:'#7c8bdc',T1:'var(--ink)',T2:'#2a9d6a'};
+const FRAME={S0:'standard test (no restraint)',S1:'braced frame, C3 away from bracing',S2:'6-storey moment frame',S1W:'chevron wind braces beside C3',S1E:'chevron seismic braces beside C3',S1V:'V braces into C3 top',T0:'standard test (no restraint)',T1:'4-storey glulam + CLT',T2:'point-supported CLT, 6 storeys'};
+function pickRun(F,t){const rs=F[t].runs;if(!ORIG.includes(t))return rs.find(r=>r.spring==='nonlinear')||rs[rs.length-1];
+  const alt=rs.find(r=>r.load!==rs[0].load),K=alt?alt.K:rs[Math.min(1,rs.length-1)].K;return rs[rs.findIndex(r=>r.load===rs[0].load&&Math.abs(r.K-K)<1e-6)]||rs[0];}
+function caseRow(F,t){const r=pickRun(F,t),st=MAT[TESTS[t]]==='steel',kc=st?E*A/Ls/1e3:10300*GA/Ls/1e3,P0=r.P0??F[t].P0,a=D.amb[TESTS[t]];
+  const B=D.braced&&D.braced[t];const etaD=B?B.eta_ambient:a.c3['C2 1.25D+1.5L+1.0S'].u,etaF=B?B.eta_fire??(P0/3135):a.c3['Fire D+0.25L+0.25S'].u;
+  const end=r.fail?r.fail.t:null,Fm=Math.min(...r.hist.map(h=>h.F));
+  return {t,r,st,K:r.K||0,beta:(r.K||0)/kc,P0,etaD,etaF,peak:r.Fmax/P0,tpk:r.t_peak,t50:r.t50,end,endtxt:end?end+' min':'> 180 min',Fmin:Fm,why:r.fail?r.fail.why:''};}
+function paperCompare(){
+  if(!D.fireEN)return;const hm=$('pcheat').value,F=hm==='ht'&&D.fireHT?D.fireHT:D.fireEN;
+  const has=t=>TESTS[t]!=null&&F[t];const SC=['S0','S1','S1W','S1E','S1V','S2'].filter(has),TC=['T0','T1','T2'].filter(has);
+  const R={};[...SC,...TC].forEach(t=>R[t]=caseRow(F,t));
+  const nh=t=>R[t].r.hist.map(h=>[h.t,h.F/R[t].P0]);
+  const head='<tr><th>Case</th><th class="l">Frame</th><th>K (kN/mm)</th><th>β</th><th>P₀ (kN)</th><th>η design (C2)</th><th>η fire (P₀/R)</th><th>Peak F/P₀</th><th>at (min)</th><th>F &lt; 50% P₀ (min)</th><th>End of run</th><th>Min F (kN)</th></tr>';
+  const trow=x=>`<tr><td>${x.t}</td><td class="l">${FRAME[x.t]}</td><td>${f1(x.K)}</td><td>${f3(x.beta)}</td><td>${f0(x.P0)}</td><td>${f2(x.etaD)}</td><td>${f2(x.etaF)}</td><td>${f2(x.peak)}</td><td>${x.tpk??'—'}</td><td>${x.t50??'—'}</td><td>${x.endtxt}</td><td>${f0(x.Fmin)}</td></tr>`;
+  const lab=hm==='ht'?'2D heat transfer (heat.py)':'EN simplified section temperatures';
+  // paper 2
+  xy('p2F',[{pts:[[0,.5],[180,.5]],c:'var(--mute)',w:1,d:'3 3'},...SC.map(t=>({pts:nh(t),c:PCOL[t]}))],'time (min), ISO 834 fire','C3 force F/P₀',{xr:[0,180]});
+  $('lp2').innerHTML=SC.map(t=>`<span><i style="background:${PCOL[t]}"></i>${t}</span>`).join('')+'<span>dashed = 50% P₀</span>';
+  const tcr=t=>Math.min(R[t].t50??180,R[t].end??180),bx=SC.map(t=>[R[t].beta,tcr(t)]);
+  xy('p2B',SC.map(t=>({pts:[[R[t].beta,tcr(t)]],c:PCOL[t],dot:1,r:6})),'restraint ratio β','failure or F < 50% P₀ (min)',{xr:[-0.03,Math.max(...bx.map(p=>p[0]))*1.12+0.02],yr:[0,195]});
+  {const box=$('p2B'),svg=box.querySelector('svg'),W=box.clientWidth,H=box.clientHeight,m={l:52,r:12,t:26,b:36},x0=-0.03,x1=Math.max(...bx.map(p=>p[0]))*1.12+0.02;
+   svg.innerHTML+=SC.map(t=>{const X=m.l+(R[t].beta-x0)/(x1-x0)*(W-m.l-m.r),Y=H-m.b-tcr(t)/195*(H-m.t-m.b);return `<text x="${X+8}" y="${Y-(t==='S0'?10:t==='S1'?-14:6)}" style="fill:var(--ink)">${t}</text>`;}).join('');}
+  $('p2tab').innerHTML=head+SC.map(t=>trow(R[t])).join('');
+  const g=t=>R[t];
+  if(SC.length>=3){const s0=g('S0'),s1=g('S1'),s2=g('S2'),cand=SC.filter(t=>/S1[WEV]/.test(t)).map(g);
+  $('p2txt').innerHTML=`With ${lab}, the unrestrained W310×97 (S0) reaches the end of the run at ${s0.endtxt}. In the braced building, C3 away from the bracing (S1) sees β = ${f3(s1.beta)}: restraint adds ${f0((s1.peak-1)*100)}% to the axial force and the column ends at ${s1.endtxt}, so a constant-load test represents it well. In the moment frame (S2, β = ${f3(s2.beta)}, η fire = ${f2(s2.etaF)}) the force rises to ${f2(s2.peak)} P₀ at ${s2.tpk} min before the column sheds load; it falls below 50% P₀ at ${s2.t50??'—'} min and ends at ${s2.endtxt}.`
+   +(cand.length?` When the braced bays sit beside C3 (${cand.map(x=>x.t).join(', ')}; β = ${cand.map(x=>f2(x.beta)).join(' / ')}), C3 becomes part of a vertical truss: the force peaks at ${cand.map(x=>f2(x.peak)).join(' / ')} P₀ at about ${cand.map(x=>x.tpk).join(' / ')} min, when the column reaches its own buckling resistance, and then sheds load to the braces, dropping below 50% P₀ at ${cand.map(x=>x.t50??'—').join(' / ')} min while staying in compression (minimum ${cand.map(x=>f0(x.Fmin)).join(' / ')} kN). The bracing layout therefore matters more than the brace size: wind and seismic braces give almost the same C3 history.`:'')
+   +(()=>{const tc=t=>Math.min(R[t].t50??999,R[t].end??999),ok=SC.filter(t=>tc(t)<999),lo=ok.reduce((a,b)=>tc(b)<tc(a)?b:a),hi=ok.reduce((a,b)=>tc(b)>tc(a)?b:a);return ` Taking the earlier of failure and the loss of half of P₀, the same protected section under the same fire lasts from ${tc(lo)} min (${lo}) to ${tc(hi)} min (${hi}) depending on where it stands in the frame.`;})();}
+  // paper 3
+  xy('p3F',[{pts:[[0,.5],[180,.5]],c:'var(--mute)',w:1,d:'3 3'},...TC.map(t=>({pts:nh(t),c:PCOL[t]}))],'time (min), ISO 834 fire','C3 force F/P₀',{xr:[0,180],yr:[0,1.1]});
+  $('lp3').innerHTML=TC.map(t=>`<span><i style="background:${PCOL[t]}"></i>${t}</span>`).join('')+'<span>dashed = 50% P₀</span>';
+  const dc=R.T0?R.T0.r.hist.map(h=>[h.t,h.dc]).filter(p=>p[1]!=null):[];
+  const lgst=TC.map(t=>R[t].r).reduce((a,b)=>b.hist[b.hist.length-1].t>a.hist[a.hist.length-1].t?b:a,R[TC[0]].r);
+  xy('p3C',[{pts:lgst.hist.map(h=>[h.t,h.dc]).filter(p=>p[1]!=null),c:'var(--tm)'},{pts:[[40,0],[40,100]],c:'var(--mute)',w:1,d:'3 3'}],'time (min)','char depth (mm)',{xr:[0,180]});
+  $('p3tab').innerHTML=head+TC.map(t=>trow(R[t])).join('');
+  if(TC.length>=2){const t0=g('T0'),t1=g('T1'),t2=R.T2;
+  $('p3txt').innerHTML=`With ${lab}, the encapsulated glulam column under constant load (T0, η fire = ${f2(t0.etaF)}) ends at ${t0.endtxt} (${t0.why||'no failure'}). Because glulam barely expands, the frame never pushes back: the hybrid force stays at P₀ (peak ${f2(t1.peak)} P₀) until the residual section can no longer carry it. In the 4-storey building (T1, β = ${f3(t1.beta)}) the frame then takes over part of the load and the run ends at ${t1.endtxt}, ${t1.end&&t0.end?t1.end-t0.end+' min':'well'} later than the standard test.`
+   +(t2?` In the 6-storey point-supported CLT building (T2, β = ${f3(t2.beta)}, η fire = ${f2(t2.etaF)}) the column sheds load gradually from about ${t2.t50?t2.t50-20:'—'} min, falls below 50% P₀ at ${t2.t50??'—'} min and ends at ${t2.endtxt}.`:'')
+   +` The reserve a standard test hides is therefore set by β, not by any load increase, which is the opposite of steel.`;}
+  // paper 4
+  const pairs=[['S0','T0','standard test, η ≈ 1.0'],['S1','T1','hybrid, η ≈ 1.0'],['S2','T2','hybrid, η ≈ 0.5']].filter(p=>R[p[0]]&&R[p[1]]);
+  $('p4mini').innerHTML=pairs.map(([a,b,n])=>`<div><h4>${a} vs ${b} <span>${n}; design η ${f2(R[a].etaD)} / ${f2(R[b].etaD)}</span></h4><div class="fig" id="p4-${a}"><svg></svg></div></div>`).join('');
+  pairs.forEach(([a,b])=>xy('p4-'+a,[{pts:[[0,.5],[180,.5]],c:'var(--mute)',w:1,d:'3 3'},{pts:nh(a),c:'var(--st)'},{pts:nh(b),c:'var(--tm)'}],'time (min)','F/P₀',{xr:[0,180],yr:[0,Math.max(1.2,...[a,b].map(t=>R[t].peak))*1.05]}));
+  $('p4mini').insertAdjacentHTML('beforeend','<div class="lg" style="grid-column:1/-1"><span><i style="background:var(--st)"></i>steel W310×97, 15.9 mm Type X</span><span><i style="background:var(--tm)"></i>glulam 297×298, 15.9 mm Type X</span><span>dashed = 50% P₀</span></div>');
+  $('p4tab').innerHTML='<tr><th>Pair</th><th>η design steel / glulam</th><th>η fire steel / glulam</th><th>β steel / glulam</th><th>Peak F/P₀ steel / glulam</th><th>F &lt; 50% P₀ (min)</th><th>End of run steel / glulam</th></tr>'+pairs.map(([a,b,n])=>{const x=R[a],y=R[b];return `<tr><td>${a} / ${b} (${n})</td><td>${f2(x.etaD)} / ${f2(y.etaD)}</td><td>${f2(x.etaF)} / ${f2(y.etaF)}</td><td>${f3(x.beta)} / ${f3(y.beta)}</td><td>${f2(x.peak)} / ${f2(y.peak)}</td><td>${x.t50??'—'} / ${y.t50??'—'}</td><td>${x.endtxt} / ${y.endtxt}</td></tr>`;}).join('');
+  if(pairs.length){const P=Object.fromEntries(pairs.map(p=>[p[0],[R[p[0]],R[p[1]]]]));
+  $('p4txt').innerHTML=`The steel and glulam buildings were designed so that C3 has nearly the same ambient utilization (${pairs.map(([a,b])=>`${a}/${b}: ${f2(R[a].etaD)} / ${f2(R[b].etaD)}`).join('; ')}). At the reference fire load the steel column carries a larger share of its capacity (η fire ${f2(R.S0.etaF)} vs ${f2(R.T0.etaF)}), partly because of the different load ratios and partly because S16 and O86 define resistance differently; the paper must state which η is matched. Under the same ISO 834 fire and the same 15.9 mm Type X protection, the two materials respond to restraint in opposite directions: the steel force rises to ${pairs.filter(p=>p[0]!=='S0').map(([a])=>f2(R[a].peak)+' P₀ ('+a+')').join(' and ')} before shedding, while the glulam force never rises (peak ${pairs.filter(p=>p[1]!=='T0').map(([,b])=>f2(R[b].peak)+' P₀ ('+b+')').join(' and ')}) and only sheds as the section chars. `
+   +(P.S0?`In the standard test the glulam column lasts ${R.T0.end&&R.S0.end?R.T0.end-R.S0.end+' min longer':'longer'} (${R.T0.endtxt} vs ${R.S0.endtxt}); `:'')
+   +(P.S1?`with hybrid restraint the gap ${R.T1.end&&R.S1.end?((R.T1.end-R.S1.end)>(R.T0.end-R.S0.end)?'widens':'narrows')+' to '+(R.T1.end-R.S1.end)+' min':'changes'} (${R.T1.endtxt} vs ${R.S1.endtxt}). `:'')
+   +`Equal standard ratings or equal utilization therefore do not imply equal behaviour in the building, and a hybrid test is the only one of the two that shows the difference.`;}
+}
+
+// ---------- 2D views (SAP2000-style elevations and plans) ----------
+const V2={pos:'#d9a400',neg:'#c0262d',ten:'#1d6fd8',com:'#c0262d'};
+function v2geom(m){const sp=m.elems.find(e=>e.k==='spec'),c=m.nodes[sp.a];const zs=[...new Set(m.nodes.map(n=>+n[2].toFixed(3)))].sort((a,b)=>a-b);return {c3:[c[0],c[1]],zs};}
+function v2opts(){const key=TESTS[test],m=D.amb[key];if(!m)return;const g=v2geom(m),v=$('v2view').value;
+  const G=gridOf(m);$('v2view').innerHTML=`<option value="ex">Elevation on gridline ${G.ly(g.c3[1])} (along x, through C3)</option><option value="ey">Elevation on gridline ${G.lx(g.c3[0])} (along y, through C3)</option>`+g.zs.slice(1).map((z,i)=>`<option value="p${i+1}">Plan, floor ${i+1} (z = ${f1(z)} m)</option>`).join('');
+  if([...$('v2view').options].some(o=>o.value===v))$('v2view').value=v;
+  const cv=$('v2combo').value;$('v2combo').innerHTML=m.combos.map((c,i)=>`<option value="${i}">${c}</option>`).join('');$('v2combo').value=cv&&cv<m.combos.length?cv:1;}
+function v2comb(m,e,cn){const cf=m.cf?m.cf[cn]:null;if(!cf||!e.f)return null;const ll=e.llr||1;
+  if(typeof e.f.D==='number'){let N=0;for(const c in cf)N+=cf[c]*(e.f[c]||0)*(c==='L'?ll:1);return {N};}
+  const g=[0,0,0,0,0,0];for(const c in cf){const a=e.f[c];if(!a)continue;for(let i=0;i<6;i++)g[i]+=cf[c]*a[i]*(c==='L'?ll:1);}
+  let w=0;if(e.w)for(const c in cf)w+=cf[c]*(e.w[c]||0)*(c==='L'?ll:1);return {Fi:g.slice(0,3),Mi:g.slice(3),w};}
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+function v2memb(m,e,cn,nrm){ // values along the member: returns {L, at(x)->{N,V,M}}
+  const A=m.nodes[e.a],B=m.nodes[e.b],d=[B[0]-A[0],B[1]-A[1],B[2]-A[2]],L=Math.hypot(...d),t=d.map(v=>v/L),r=v2comb(m,e,cn);if(!r)return null;
+  if(r.N!=null)return {L,at:()=>({N:r.N,V:0,M:0}),truss:1};
+  const n=nrm||cross([0,0,1],t),q=[0,0,-r.w],tF=dot(cross(t,r.Fi),n),tq=dot(cross(t,q),n),Mi=dot(r.Mi,n),N=-dot(r.Fi,t);
+  return {L,at:x=>({N,M:Mi-x*tF-x*x/2*tq,V:-tF-x*tq})};}
+function view2d(){
+  const key=TESTS[test],m=D.amb[key],box=$('v2fig'),svg=box.querySelector('svg');if(!m||!m.cf){$('v2sec').hidden=true;return;}$('v2sec').hidden=false;
+  const g=v2geom(m),view=$('v2view').value,ci=+$('v2combo').value,cn=m.combos[ci],dg=$('v2diag').value,lab=$('v2lab').checked,sc=+$('v2scale').value,tol=0.01;
+  let inP,H,Vv,nrm,plan=false,zf;
+  if(view==='ex'){inP=p=>Math.abs(p[1]-g.c3[1])<tol;H=p=>p[0];Vv=p=>p[2];nrm=[0,1,0];}
+  else if(view==='ey'){inP=p=>Math.abs(p[0]-g.c3[0])<tol;H=p=>p[1];Vv=p=>p[2];nrm=[-1,0,0];}
+  else{plan=true;zf=g.zs[+view.slice(1)];inP=p=>Math.abs(p[2]-zf)<tol;H=p=>p[0];Vv=p=>p[1];nrm=null;}
+  const els=m.elems.filter(e=>e.k!=='wall'||!plan).filter(e=>inP(m.nodes[e.a])&&inP(m.nodes[e.b]));
+  const cols=plan?m.elems.filter(e=>(e.k==='col'||e.k==='spec')&&(Math.abs(m.nodes[e.a][2]-zf)<tol||Math.abs(m.nodes[e.b][2]-zf)<tol)):[];
+  const pts=els.flatMap(e=>[m.nodes[e.a],m.nodes[e.b]]);if(!pts.length){svg.innerHTML='';return;}
+  const hs=pts.map(H),vs=pts.map(Vv),h0=Math.min(...hs),h1=Math.max(...hs),v0=Math.min(...vs),v1=Math.max(...vs);
+  const W=Math.max(320,box.clientWidth||900),pad=plan?56:50,kr=plan&&$('v2keyd').open&&W>700?200:0,sx=(W-2*pad-kr)/Math.max(1e-6,h1-h0),Hh=Math.min(plan?W:1.2*W,(v1-v0)*sx+2*pad+10),k=Math.min(sx,(Hh-2*pad)/Math.max(1e-6,v1-v0));
+  const X=p=>pad+(H(p)-h0)*k,Y=p=>Hh-pad-(Vv(p)-v0)*k;
+  // values
+  const vals=els.map(e=>{const mb=v2memb(m,e,cn,plan?null:nrm);if(!mb)return null;const ns=mb.truss?2:11,xs=[...Array(ns)].map((_,i)=>i/(ns-1)*mb.L);return {e,mb,xs,v:xs.map(x=>{const o=mb.at(x);return dg==='N'?o.N:dg==='V'?o.V:o.M;})};});
+  const vmax=Math.max(1e-9,...vals.filter(Boolean).filter(o=>dg==='N'||!o.mb.truss).flatMap(o=>o.v.map(Math.abs)));
+  const bay=Math.min(...els.map(e=>Math.hypot(X(m.nodes[e.b])-X(m.nodes[e.a]),Y(m.nodes[e.b])-Y(m.nodes[e.a]))).filter(v=>v>4));
+  const amp=0.32*bay*sc/vmax,placed=[];let s='',lbl='',fmt=v=>Math.abs(v)>=100?f0(v):f1(v);
+  // grid lines
+  const xR=pad+(h1-h0)*k,G=gridOf(m),gv=[...new Set(vs.map(v=>+v.toFixed(3)))];
+  const hG=view==='ey'?G.gy.map((v,i)=>[v,G.ny[i]]):G.gx.map((v,i)=>[v,G.nx[i]]);
+  const bub=(x,y,t)=>`<circle cx="${x}" cy="${y}" r="10" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.2"/><text x="${x}" y="${y+3.5}" text-anchor="middle" style="font-weight:600;stroke:none">${t}</text>`;
+  hG.forEach(([h,t])=>{const x=pad+(h-h0)*k;s+=`<line x1="${x}" x2="${x}" y1="24" y2="${Hh-pad+14}" stroke="var(--mute)" stroke-opacity=".5" stroke-dasharray="6 3 1 3"/>`+bub(x,13,t)+`<text class="ax" x="${x}" y="${Hh-6}" text-anchor="middle">${f1(h)}</text>`;});
+  if(plan)G.gy.forEach((v,i)=>{const y=Hh-pad-(v-v0)*k;s+=`<line x1="24" x2="${xR+14}" y1="${y}" y2="${y}" stroke="var(--mute)" stroke-opacity=".5" stroke-dasharray="6 3 1 3"/>`+bub(13,y,G.ny[i])+bub(xR+24,y,G.ny[i]);});
+  else gv.forEach((v,i)=>{const y=Hh-pad-(v-v0)*k;s+=`<text class="ax" x="${xR+10}" y="${y+3}">${i?'L'+i:'base'} · ${f1(v)}</text>`;});
+  // deformed / utilization / diagrams
+  const dsp=n=>{const o=[0,0,0];for(const c in m.cf[cn]){const a=m.disp[c]&&m.disp[c][n];if(a)for(let i=0;i<3;i++)o[i]+=m.cf[cn][c]*a[i];}return o;};
+  const umax=e=>e.r[ci][0];
+  const ucol=u=>u>1?'var(--warn)':u>0.8?'#e08a1e':u>0.5?'#2a9d6a':'var(--st)';
+  els.forEach(e=>{const A=m.nodes[e.a],B=m.nodes[e.b];const st=e.k==='brace'||e.k==='wall'?'stroke-dasharray="5 3"':'';
+    const col=dg==='U'?ucol(umax(e)):'var(--ink)';s+=`<line x1="${X(A).toFixed(1)}" y1="${Y(A).toFixed(1)}" x2="${X(B).toFixed(1)}" y2="${Y(B).toFixed(1)}" stroke="${dg==='D'?'var(--mute)':col}" stroke-width="${dg==='U'?2.6:e.k==='spec'?2.4:1.4}" ${st}/>`;
+    if(dg==='U'&&lab){lbl+=`<text x="${((X(A)+X(B))/2).toFixed(1)}" y="${((Y(A)+Y(B))/2-3).toFixed(1)}" text-anchor="middle">${f2(umax(e))}</text>`;}});
+  if(dg==='D'){const all=els.flatMap(e=>[e.a,e.b]),u=[...new Set(all)].map(n=>({n,d:dsp(n)})),dm=Math.max(1e-9,...u.map(o=>Math.hypot(...o.d)));const a=0.06*Math.max(h1-h0,v1-v0)*1000*sc/dm/1000;
+    const P=n=>{const p=m.nodes[n],d=dsp(n);return [p[0]+d[0]*a,p[1]+d[1]*a,p[2]+d[2]*a];};
+    els.forEach(e=>{s+=`<line x1="${X(P(e.a)).toFixed(1)}" y1="${Y(P(e.a)).toFixed(1)}" x2="${X(P(e.b)).toFixed(1)}" y2="${Y(P(e.b)).toFixed(1)}" stroke="var(--st)" stroke-width="1.8"/>`;});
+    const top=u.reduce((p,q)=>Math.hypot(...q.d)>Math.hypot(...p.d)?q:p);const tp=P(top.n);
+    lbl+=`<circle cx="${X(tp)}" cy="${Y(tp)}" r="3.5" fill="var(--st)"/><text x="${X(tp)+6}" y="${Y(tp)-6}">max ${f1(Math.hypot(...top.d))} mm (ux ${f1(top.d[0])}, uy ${f1(top.d[1])}, uz ${f1(top.d[2])})</text>`;
+    $('v2lg').innerHTML=`<span><i style="background:var(--mute)"></i>undeformed</span><span><i style="background:var(--st)"></i>deformed, ${cn}, magnified ×${f0(a*1000)}</span>`;}
+  else if(dg!=='U'){
+    vals.forEach(o=>{if(!o||(o.mb.truss&&dg!=='N'))return;const A=m.nodes[o.e.a],B=m.nodes[o.e.b],ax=X(A),ay=Y(A),bx=X(B),by=Y(B),L=Math.hypot(bx-ax,by-ay);if(L<2)return;
+      const dx=(bx-ax)/L,dy=(by-ay)/L;let px=-dy,py=dx;if(py<-1e-6||(Math.abs(py)<1e-6&&px<0)){px=-px;py=-py;} // beams: + downward, columns: + to the right
+      const sgn=dg==='M'?1:dg==='N'?-1:1;
+      const P=o.xs.map((x,i)=>{const f=x/o.mb.L;return [ax+(bx-ax)*f+px*o.v[i]*amp*sgn,ay+(by-ay)*f+py*o.v[i]*amp*sgn];});
+      const mx=o.v.reduce((a,b)=>Math.abs(b)>Math.abs(a)?b:a,0);
+      const fill=dg==='N'?(mx>=0?V2.ten:V2.com):(mx>=0?V2.pos:V2.neg);
+      const base=i=>{const f=o.xs[i]/o.mb.L;return [ax+(bx-ax)*f,ay+(by-ay)*f];},cF=v=>dg==='N'?(v>=0?V2.ten:V2.com):(v>=0?V2.pos:V2.neg),pp=a=>a.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+      for(let i=0;i<o.xs.length-1;i++){const v0=o.v[i],v1=o.v[i+1],B0=base(i),B1=base(i+1),Q0=P[i],Q1=P[i+1];
+        if(v0*v1<0){const r=v0/(v0-v1),Z=[B0[0]+(B1[0]-B0[0])*r,B0[1]+(B1[1]-B0[1])*r];s+=`<polygon points="${pp([B0,Q0,Z])}" fill="${cF(v0)}" fill-opacity=".35"/><polygon points="${pp([Z,Q1,B1])}" fill="${cF(v1)}" fill-opacity=".35"/>`;}
+        else s+=`<polygon points="${pp([B0,Q0,Q1,B1])}" fill="${cF(v0+v1)}" fill-opacity=".35"/>`;
+        s+=`<line x1="${Q0[0].toFixed(1)}" y1="${Q0[1].toFixed(1)}" x2="${Q1[0].toFixed(1)}" y2="${Q1[1].toFixed(1)}" stroke="${cF(v0+v1)}" stroke-width="1"/>`;}
+      if(lab&&Math.abs(mx)>0.03*vmax){const pick=dg==='N'?[Math.floor(o.xs.length/2)]:[0,o.v.length-1,o.v.indexOf(mx)];
+        [...new Set(pick)].forEach(i=>{const v=o.v[i];if(Math.abs(v)<0.03*vmax)return;const p=P[i]||P[0];const ins=i===0?.12:i===o.v.length-1?-.12:0;
+          const tx=p[0]+(bx-ax)*ins,ty=p[1]+(by-ay)*ins+(py>0.5?10:-3),tt=fmt(v);if(placed.some(q=>Math.abs(q[0]-tx)<30&&Math.abs(q[1]-ty)<10))return;placed.push([tx,ty,tt]);
+          lbl+=`<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="middle">${tt}</text>`;});}});
+    const unit=dg==='N'?'kN (tension +)':dg==='V'?'kN':'kNm (sagging +)';
+    $('v2lg').innerHTML=dg==='N'?`<span><i style="background:${V2.ten}"></i>tension</span><span><i style="background:${V2.com}"></i>compression</span><span>axial force N, ${unit}, ${cn}</span>`:`<span><i style="background:${V2.pos}"></i>positive</span><span><i style="background:${V2.neg}"></i>negative</span><span>${dg==='M'?'bending moment M':'shear V'}, ${unit}, ${cn}${plan?'; diagrams drawn in plan, bending about the horizontal axis':' ; in the plane of the view'}</span>`;}
+  else $('v2lg').innerHTML=`<span><i style="background:var(--st)"></i>η ≤ 0.5</span><span><i style="background:#2a9d6a"></i>0.5–0.8</span><span><i style="background:#e08a1e"></i>0.8–1.0</span><span><i style="background:var(--warn)"></i>&gt; 1.0</span><span>${cn}</span>`;
+  // supports, columns in plan, C3 marker
+  if(!plan){els.forEach(e=>[e.a,e.b].forEach(n=>{const p=m.nodes[n];if(p[2]<0.001)s+=`<path d="M${X(p)-6},${Y(p)+8} L${X(p)+6},${Y(p)+8} L${X(p)},${Y(p)} Z" fill="none" stroke="var(--ink)"/>`;}));}
+  else cols.forEach(e=>{const p=Math.abs(m.nodes[e.a][2]-zf)<tol?m.nodes[e.a]:m.nodes[e.b];s+=`<rect x="${X(p)-3.5}" y="${Y(p)-3.5}" width="7" height="7" fill="var(--ink)"/>`;});
+  const c3e=els.find(e=>e.k==='spec')||(plan?m.elems.find(e=>e.k==='spec'):null);
+  if(c3e){const p=plan?[g.c3[0],g.c3[1],zf]:m.nodes[c3e.b];s+=`<text x="${X(p)+8}" y="${Y(p)+(plan?-8:16)}" style="fill:var(--warn);font-weight:600">C3</text>`;}
+  svg.setAttribute('viewBox',`0 0 ${W} ${Hh}`);svg.innerHTML=s+lbl;
+  $('v2title').textContent=`${test}: 2D views`;keyPlan(m,G,g,view,plan?zf:null);
+  $('v2note').innerHTML=`Model ${NAMES[key]}, combination ${cn}. Member forces are combined from the unit load cases with the live-load reduction of each member, like the member checks. Moment diagrams are drawn on the side of the member where that sign applies: beams sagging +, plotted below the beam. Columns are drawn in the plane of the view. Braces carry axial force only. The deformed shape uses unreduced live load. Values are at member ends and at the largest value along each member.`;}
+function keyPlan(m,G,g,view,zf){const box=$('v2key');if(!box)return;const sv=box.querySelector('svg');
+  const x1=G.gx[G.gx.length-1],y1=G.gy[G.gy.length-1],H=Math.max(...m.nodes.map(n=>n[2])),c=Math.cos(Math.PI/6),sn=Math.sin(Math.PI/6);
+  const P=(x,y,z)=>[(x-y)*c,-(x+y)*sn-z];const all=[[0,0,0],[x1,0,0],[0,y1,0],[x1,y1,0],[0,0,H],[x1,y1,H],[x1,0,H],[0,y1,H]].map(p=>P(...p));
+  const minX=Math.min(...all.map(p=>p[0])),maxX=Math.max(...all.map(p=>p[0])),minY=Math.min(...all.map(p=>p[1])),maxY=Math.max(...all.map(p=>p[1]));
+  const Wk=170,Hk=Math.round(Math.min(220,Math.max(120,(maxY-minY)/(maxX-minX)*150+40))),sc=Math.min((Wk-36)/(maxX-minX),(Hk-34)/(maxY-minY));
+  const T=(x,y,z)=>{const p=P(x,y,z);return [(18+(p[0]-minX)*sc).toFixed(1),(14+(p[1]-minY)*sc).toFixed(1)];},pl=a=>a.map(p=>T(...p).join(',')).join(' ');
+  let s='';G.gx.forEach(x=>{s+=`<polyline points="${pl([[x,0,0],[x,y1,0]])}" stroke="var(--rule)" fill="none"/>`;});G.gy.forEach(y=>{s+=`<polyline points="${pl([[0,y,0],[x1,y,0]])}" stroke="var(--rule)" fill="none"/>`;});
+  const N=m.N;for(let kk=1;kk<=N;kk++){const z=g.zs[kk];if(z==null)continue;s+=`<polygon points="${pl([[0,0,z],[x1,0,z],[x1,y1,z],[0,y1,z]])}" fill="none" stroke="var(--rule)" stroke-width=".6"/>`;}
+  s+=`<polygon points="${pl([[0,0,0],[x1,0,0],[x1,y1,0],[0,y1,0]])}" fill="none" stroke="var(--mute)"/><polygon points="${pl([[0,0,H],[x1,0,H],[x1,y1,H],[0,y1,H]])}" fill="none" stroke="var(--mute)"/>`;
+  [[0,0],[x1,0],[x1,y1],[0,y1]].forEach(([x,y])=>{s+=`<polyline points="${pl([[x,y,0],[x,y,H]])}" stroke="var(--mute)" fill="none"/>`;});
+  const hp=view==='ex'?[[0,g.c3[1],0],[x1,g.c3[1],0],[x1,g.c3[1],H],[0,g.c3[1],H]]:view==='ey'?[[g.c3[0],0,0],[g.c3[0],y1,0],[g.c3[0],y1,H],[g.c3[0],0,H]]:[[0,0,zf],[x1,0,zf],[x1,y1,zf],[0,y1,zf]];
+  s+=`<polygon points="${pl(hp)}" fill="#e08a1e" fill-opacity=".35" stroke="#e08a1e" stroke-width="1.5"/>`;
+  s+=`<polyline points="${pl([[g.c3[0],g.c3[1],0],[g.c3[0],g.c3[1],g.zs[1]]])}" stroke="var(--warn)" stroke-width="3"/>`;const cp=T(g.c3[0],g.c3[1],g.zs[1]);s+=`<text x="${+cp[0]+5}" y="${cp[1]}" style="fill:var(--warn);font-weight:600">C3</text>`;
+  const b=(p,t)=>{const q=T(...p);return `<circle cx="${q[0]}" cy="${q[1]}" r="6.5" fill="var(--bg)" stroke="var(--ink)"/><text x="${q[0]}" y="${+q[1]+3}" text-anchor="middle" style="font-size:8px;font-weight:600;stroke:none">${t}</text>`;};
+  G.gx.forEach((x,i)=>{s+=b([x,-2.6,0],G.nx[i]);});G.gy.forEach((y,i)=>{s+=b([-2.6,y,0],G.ny[i]);});
+  const o=T(x1+3,-3,0),ox=T(x1+7,-3,0),oy=T(x1+3,1,0);s+=`<line x1="${o[0]}" y1="${o[1]}" x2="${ox[0]}" y2="${ox[1]}" stroke="var(--ink)"/><text x="${ox[0]}" y="${+ox[1]+9}" style="font-size:9px">x</text><line x1="${o[0]}" y1="${o[1]}" x2="${oy[0]}" y2="${oy[1]}" stroke="var(--ink)"/><text x="${+oy[0]+3}" y="${oy[1]}" style="font-size:9px">y</text>`;
+  sv.setAttribute('viewBox',`-6 -6 ${Wk+12} ${Hk+14}`);sv.style.width=Wk+'px';sv.innerHTML=s;}
+// ---------- tables ----------
+function tables(){
+  const key=TESTS[test], m=D.amb[key], ci=+$('combo').value;
+  const kinds={}; m.elems.forEach(e=>{if(e.k==='wall'||(e.k==='clt'&&key==='T01'))return;const u=Math.max(...e.r.slice(0,5).map(r=>r[0]));const k=kinds[e.k]||(kinds[e.k]={n:0,max:0,over:0,s:new Set()});k.n++;k.max=Math.max(k.max,u);if(u>1.0)k.over++;k.s.add(e.s);});
+  const KN={col:'Columns',spec:'Specimen C3',girder:'Girders',beam:'Gridline beams',infill:'Infill beams',brace:'Braces',clt:'CLT strips'};
+  $('mnote').innerHTML=`${NAMES[key]}: ${m.elems.length} members, ${m.nodes.length} nodes. Max over C1–C5 ambient combinations. Wind drift ${f0(1/m.drift)}: h/${f0(1/m.drift)} under 1.0W (NBC limit h/500).`;
+  if(D.braced&&D.braced[key]){const B=D.braced[key],dz=B.design.braces;$('mnote').innerHTML+=` Numerical candidate (not in the test matrix). Braces beside C3, storeys 1–4: ${dz.c0.sec.replace('HSS','HSS ')}${B.site==='Vancouver'?`; sized for Vancouver seismic (V = ${f0(B.design.seismic.V)} kN, Type LD), chevron beams beside C3 ${dz.chevron_beam.sec}. The checks below use the Winnipeg gravity and wind combinations only`:''}. The live specimen check (top left) is a tributary hand estimate and ignores the gravity share the braces pick up; the 3D model gives C3 η = ${f2(B.eta_ambient)} and a fire load P₀ = ${f0(B.P0)} kN, which the fire runs use.`;}
+  $('sumtab').innerHTML='<tr><th>Member group</th><th class="l">Sections</th><th>Count</th><th>Max η</th><th>η &gt; 1</th></tr>'+Object.entries(kinds).map(([k,v])=>`<tr><td>${KN[k]||k}</td><td class="l">${[...v.s].join(', ').replace(/f1\.\d+/,'')}</td><td>${v.n}</td><td class="${v.max>1.005?'bad':''}">${f2(v.max)}</td><td>${v.over}</td></tr>`).join('');
+  const top=m.elems.map((e,i)=>({e,u:e.r[ci][0]})).filter(x=>x.e.k!=='wall').sort((a,b)=>b.u-a.u).slice(0,10);
+  $('toptab').innerHTML=`<tr><th>Member</th><th class="l">Section</th><th class="l">From → to (m)</th><th>N (kN)</th><th>M (kNm)</th><th>η</th></tr>`+top.map(({e,u})=>{const a=m.nodes[e.a],b=m.nodes[e.b];return `<tr><td>${KN[e.k]||e.k}</td><td class="l">${e.s.replace(/f1\.\d+/,'')}</td><td class="l">${a.map(v=>+v.toFixed(1)).join(',')} → ${b.map(v=>+v.toFixed(1)).join(',')}</td><td>${f0(e.r[ci][1])}</td><td>${f1(e.r[ci][2])}</td><td class="${u>1.005?'bad':''}">${f2(u)}</td></tr>`;}).join('');
+  $('c3tab').innerHTML='<tr><th>Combination</th><th>P (kN)</th><th>M (kNm)</th><th>η</th></tr>'+m.combos.map(c=>{const v=m.c3[c];return `<tr><td>${c}</td><td>${f0(v.P)}</td><td>${f1(v.M)}</td><td>${f3(v.u)}</td></tr>`;}).join('')+`<tr><td>K_sub, removed-column analysis</td><td colspan="3">${f2(m.Kc3)} kN/mm</td></tr>`;
+  const a=D.aster;$('astertab').innerHTML='<tr><th>Building</th><th>K OpenSees</th><th>K Aster</th><th>C3 under D, OpenSees</th><th>Aster</th></tr>'+Object.entries(a).map(([k,v])=>`<tr><td>${k}</td><td>${f2(v.K_os)}</td><td>${f2(v.K_aster)}</td><td>${f0(v.P_os)}</td><td>${f0(v.P_aster)}</td></tr>`).join('');
+  const BN={S01:'S0/S1',S2:'S2',T01:'T0/T1',T2:'T2'},pct=(x,y)=>(y/x-1)*100;
+  const panel=(title,unit,ko,ka,fmt)=>{const mx=Math.max(...Object.values(a).flatMap(v=>[v[ko],v[ka]]));
+    return `<div class="abp"><div class="abt">${title} <span>(${unit})</span></div>`+Object.entries(a).map(([k,v])=>{const d=pct(v[ko],v[ka]);
+      return `<div class="abr"><b>${BN[k]||k}</b><div class="abw"><i class="os" style="width:${(v[ko]/mx*100).toFixed(1)}%"></i><em>${fmt(v[ko])}</em><i class="as" style="width:${(v[ka]/mx*100).toFixed(1)}%"></i><em>${fmt(v[ka])}</em></div><span class="abd${Math.abs(d)>2?' warn':''}">${Math.abs(d)<0.05?'0.0':(d>0?'+':'')+d.toFixed(1)}%</span></div>`;}).join('')+'</div>';};
+  $('asterbars').innerHTML='<div class="abl"><span><i class="os"></i>OpenSees</span><span><i class="as"></i>Code_Aster</span><span>difference = Aster ÷ OpenSees − 1</span></div>'
+    +panel('C3 restraint stiffness K_sub','kN/mm','K_os','K_aster',f2)+panel('C3 axial force under dead load','kN','P_os','P_aster',f0);
+  asterGraphs();
+}
+
+// ---------- wiring ----------
+function selectTest(t){test=t;Object.keys(TESTS).forEach(x=>$('t-'+x).setAttribute('aria-pressed',x===t));try{history.replaceState(null,'','#'+t);}catch(e){}
+  resetInputs();inp.conn=CONNDEF[TESTS[t]];drawInputs();
+  const runs=D.fire[t].runs;$('krun').innerHTML=runs.map((r,i)=>`<option value="${i}">${r.K?'K = '+f1(r.K)+' kN/mm':'standard, K = 0'}${r.spring?(r.spring==='nonlinear'?', nonlinear (braces buckle/yield)':', linear'):''}${r.load?', '+r.load:''}</option>`).join('');$('krun').value=runs.length>1?1:0;
+  buildScene();tables();liveUpdate();frame();heatCompare();bracedC3();v2opts();view2d();}
+function setMode(md){mode=md;$('m-design').setAttribute('aria-pressed',md==='design');$('m-fire').setAttribute('aria-pressed',md==='fire');$('designbar').hidden=md!=='design';$('firebar').hidden=md!=='fire';frame();drawCharts();}
+let timer=null;
+$('play').addEventListener('click',()=>{if(timer){clearInterval(timer);timer=null;$('play').textContent='Play';return;}if(mode!=='fire')setMode('fire');$('play').textContent='Pause';
+  timer=setInterval(()=>{const tm=$('time');let v=+tm.value+1;const r=curRun();const end=r.hist[r.hist.length-1].t;if(v>Math.min(180,end)){v=0;}tm.value=v;frameFire();drawCharts();},90);});
+async function boot(){
+  // data/hfp-data.js (a script) lets the page work when opened straight from disk; fetch is the fallback
+  const get=async f=>(window.HFP_DATA&&HFP_DATA[f])?HFP_DATA[f]:(await fetch('data/'+f)).json();
+  const [S01,S2,T01,T2,fire,ks,aster]=await Promise.all(['ambient_S01.json','ambient_S2.json','ambient_T01.json','ambient_T2.json','fire.json','ksweep.json','aster_compare.json'].map(get));
+  D.amb={S01,S2,T01,T2};D.fire=fire;D.fireEN=fire;D.ksweep=ks;D.aster=aster;
+  for(const k of ['S1W','S1E','S1V']){try{D.amb[k]=await get('ambient_'+k+'.json');}catch(e){D.amb[k]=null;}}
+  try{D.fireHT=(window.HFP_DATA&&HFP_DATA['fire_ht.json'])||await (async()=>{const r=await fetch('data/fire_ht.json');if(!r.ok)throw 0;return r.json();})();}catch(e){D.fireHT=null;}
+  if(D.fireHT){const o=$('heatview').options[0];o.disabled=false;o.textContent='2D heat transfer – heat.py (default)';$('heatview').value='ht';D.fire=D.fireHT;}else{$('heatview').value='en';}
+  try{D.heatcmp=(window.HFP_DATA&&HFP_DATA['heat_compare.json'])||await (async()=>{const r=await fetch('data/heat_compare.json');if(!r.ok)throw 0;return r.json();})();}catch(e){D.heatcmp=null;}
+  try{D.braced=(window.HFP_DATA&&HFP_DATA['braced_c3.json'])||await (async()=>{const r=await fetch('data/braced_c3.json');if(!r.ok)throw 0;return r.json();})();}catch(e){D.braced=null;}
+  $('bcheat').addEventListener('change',bracedC3);
+  // numerical candidates S1W/S1E/S1V: own tabs when their models and runs exist
+  for(const k of ['S1W','S1E','S1V']){
+    const ok=D.amb[k]&&D.braced&&D.braced[k];
+    if(!ok){delete TESTS[k];const b=$('t-'+k);if(b)b.remove();continue;}
+    const B=D.braced[k],mk=hm=>({key:k,mat:'steel',P0:B.P0,runs:['linear','nonlinear'].map(sp=>B.runs.find(r=>r.spring===sp&&r.heat===hm)).filter(Boolean).map(r=>Object.assign({ci:5},r))});
+    D.fireEN[k]=mk('en');if(D.fireHT)D.fireHT[k]=mk('ht');
+    D.ksweep[k]={N:[D.amb[k].N],conn:['2'],K:[[D.amb[k].Kc3]]};
+  }
+  if(!TESTS[test])test='S1';
+  $('pcheat').addEventListener('change',paperCompare);
+  if(window.innerWidth<700)$('v2keyd').open=false;
+  $('v2keyd').addEventListener('toggle',view2d);
+  ['v2view','v2combo','v2diag','v2lab','v2scale'].forEach(i=>$(i).addEventListener(i==='v2scale'?'input':'change',view2d));window.addEventListener('resize',()=>{clearTimeout(window._v2t);window._v2t=setTimeout(view2d,150);});
+  $('heatview').addEventListener('change',e=>{D.fire=e.target.value==='ht'&&D.fireHT?D.fireHT:D.fireEN;selectTest(test);});
+  $('loading').hidden=true;$('mainui').hidden=false;
+  $('combo').innerHTML=S01.combos.map((c,i)=>`<option value="${i}"${i===1?' selected':''}>${c}</option>`).join('');
+  init3d();
+  Object.keys(TESTS).forEach(t=>$('t-'+t).addEventListener('click',()=>selectTest(t)));
+  REGIONS.forEach(r=>$('g-'+r).addEventListener('click',()=>{reg=r;['CA','US','EU'].forEach(x=>$('g-'+x).setAttribute('aria-pressed',x===r));const keep={N:inp.N,conn:inp.conn,falloff:inp.falloff};resetInputs();Object.assign(inp,keep);drawInputs();liveUpdate();}));
+  $('reset').addEventListener('click',()=>{resetInputs();inp.conn=CONNDEF[TESTS[test]];drawInputs();liveUpdate();});
+  $('m-design').addEventListener('click',()=>setMode('design'));$('m-fire').addEventListener('click',()=>setMode('fire'));
+  ['combo','color','scale'].forEach(id=>$(id).addEventListener('input',()=>{frame();tables();}));
+  ['time','scale2','krun'].forEach(id=>$(id).addEventListener('input',()=>{frameFire();drawCharts();}));
+  ['smooth','slabs','grid3d'].forEach(id=>$(id).addEventListener('change',()=>{buildScene();frame();}));
+  const ro=new ResizeObserver(()=>drawCharts());['cF','cU','cT'].forEach(i=>ro.observe($(i)));
+  selectTest(test);
+}
+(function(){const set=t=>{document.body.dataset.tab=t;$('tab-planner').setAttribute('aria-pressed',t!=='papers');$('tab-papers').setAttribute('aria-pressed',t==='papers');if(t!=='papers'){dirty=true;window.dispatchEvent(new Event('resize'));}else{try{paperCompare();}catch(e){console.error(e);}}};
+  $('tab-planner').addEventListener('click',()=>set('planner'));$('tab-papers').addEventListener('click',()=>set('papers'));})();
+(function(){let st={};try{st=JSON.parse(localStorage.getItem('hfp-collapsed')||'{}');}catch(e){}
+  document.querySelectorAll('section.band>.wrap>h2').forEach((h,i)=>{const sec=h.closest('section'),k='s'+i;h.classList.add('ctog');h.title='Click to collapse or expand';h.tabIndex=0;h.setAttribute('role','button');
+    if(st[k])sec.classList.add('collapsed');h.setAttribute('aria-expanded',!st[k]);
+    const tog=()=>{const c=sec.classList.toggle('collapsed');h.setAttribute('aria-expanded',!c);st[k]=c;try{localStorage.setItem('hfp-collapsed',JSON.stringify(st));}catch(e){}
+      if(!c){window.dispatchEvent(new Event('resize'));[()=>drawCharts(),()=>heatCompare(),()=>bracedC3(),()=>view2d(),()=>{if(document.body.dataset.tab==='papers')paperCompare();},()=>asterGraphs()].forEach(fn=>{try{fn();}catch(e){}});}};
+    h.addEventListener('click',tog);h.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();}});});})();
+boot().catch(e=>{$('loading').textContent='Could not load the model results ('+e.message+'). Start the tool with run_tool.bat, or check that the data folder sits next to this page.';});
+// ---------- Run models (only via serve.py on your computer; nothing runs unless you press the button) ----------
+(function(){const served=location.protocol.startsWith('http'),btn=$('runbtn'),st=$('runstat'),lg=$('runlog');let poll=null,wasRunning=false;
+  if(!served){btn.disabled=true;$('runwhat').disabled=true;$('runengine').disabled=true;$('runheat').disabled=true;st.textContent='Start with run_tool.bat to run models';return;}
+  $('runengine').addEventListener('change',e=>{$('runwhat').disabled=e.target.value==='aster';});
+  $('runwhat').addEventListener('change',e=>{const x=e.target.value==='export';$('runengine').disabled=x;$('runheat').disabled=x;btn.textContent=x?'Export':'Run models';});
+  const show=s=>{lg.hidden=!s.log.length;lg.textContent=s.log.join('\n');lg.scrollTop=lg.scrollHeight;
+    if(s.running){btn.disabled=true;st.textContent='Running '+s.what+' … '+Math.round((Date.now()/1000-s.started)/60)+' min';}
+    else{btn.disabled=false;st.textContent=(s.ok===true?'Finished. Reloading results…':s.ok===false?'Run failed, see log':'')+(s.python?' · Python '+s.python:'');}
+    if(s.python&&s.python.startsWith('3.13'))st.textContent+=' (openseespy needs 3.12: close this run_tool window and restart it)';};
+  const tick=async()=>{try{const s=await (await fetch('api/status',{cache:'no-store'})).json();show(s);
+      if(wasRunning&&!s.running){clearInterval(poll);poll=null;if(s.ok)setTimeout(()=>location.reload(),1200);}wasRunning=s.running;
+      if(s.running&&!poll)poll=setInterval(tick,2000);}catch(e){btn.disabled=true;st.textContent='Run server not reachable (start run_tool.bat)';}};
+  btn.addEventListener('click',async()=>{const w=$('runwhat').value,en=$('runengine').value,hm=$('runheat').value;
+    const r=await fetch('api/run?what='+w+'&engine='+en+'&heat='+hm,{method:'POST'});const j=await r.json();if(j.error){st.textContent=j.error;return;}
+    wasRunning=true;if(!poll)poll=setInterval(tick,2000);tick();});
+  tick();
+  fetch('exports/index.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(x=>{if(!x)return;const L={zip:'Everything (zip, with figures)',word:'Word report',pdf:'PDF report',latex:'LaTeX report',notebook:'Jupyter notebook',csv:'Summary CSV',comparison_csv:'Cross-case comparison CSV',json:'All results JSON'};
+    $('exportsbox').innerHTML=`Latest export ${x.stamp.replace(/(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)/,'$1-$2-$3 $4:$5')}: `+Object.entries(L).filter(([k])=>x.files[k]).map(([k,n])=>`<a href="${x.files[k]}" download>${n}</a>`).join(' · ')+'. Choose <b>Export results</b> next to Run models to make a new one from the current results.';}).catch(()=>{});})();
+}
+</script>

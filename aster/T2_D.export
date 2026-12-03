@@ -1,0 +1,8 @@
+P time_limit 900
+P memory_limit 4096
+P ncpus 1
+P mpi_nbcpu 1
+F comm T2_D.comm D 1
+F mail T2_D.mail D 20
+F mess T2_D.mess R 6
+F libr T2_D.table R 30
