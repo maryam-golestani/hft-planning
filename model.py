@@ -66,8 +66,20 @@ COMP_I = {('braced', 'W410x46'): 3.03, ('braced', 'W310x33'): 3.83,
           ('mf', 'W410x60'): 2.04, ('mf', 'W310x33'): 3.83}
 
 
+def comp_factor_mf(sec):
+    """I factor of a composite moment-frame girder (same rules as COMP_I: b_e = 1500 mm, 65 mm slab above the ribs,
+    n = 8.9, I_e = I_s + 0.85 (I_t - I_s), I = 0.6 I_e + 0.4 I_s)"""
+    s = SEC[sec]; d = s['d']; Ac = 1500 * 65 / 8.9; yc = d + 76 + 32.5; ys = d / 2
+    yb = (s['A'] * ys + Ac * yc) / (s['A'] + Ac)
+    It = s['Ix'] + s['A'] * (yb - ys) ** 2 + 1500 * 65 ** 3 / 12 / 8.9 + Ac * (yc - yb) ** 2
+    Ie = s['Ix'] + 0.85 * (It - s['Ix'])
+    return (0.6 * Ie + 0.4 * s['Ix']) / s['Ix']
+
+
 def comp_sec(sysn, sec):
     f = COMP_I.get((sysn, sec)) if COMPOSITE else None
+    if f is None and COMPOSITE and sysn == 'mf' and 'd' in SEC.get(sec, {}):
+        f = comp_factor_mf(sec)
     if not f:
         return sec
     name = sec + 'c'
@@ -110,6 +122,11 @@ for _k, _t, _site in (('S1W', 'chevron', 'Winnipeg'), ('S1E', 'chevron', 'Vancou
 for _k, _t, _site in (('W1', 'X_end', 'Winnipeg'), ('W2', 'diag_ten', 'Winnipeg'), ('E1', 'diag', 'Vancouver'), ('E2', 'ebf', 'Vancouver')):
     BUILD[_k] = dict(BUILD['S01'], c3b=_t, site=_site); LOADS[_k] = LOADS['S01']; CONN[_k] = CONN['S01']
 BUILD['S01']['site'] = 'Winnipeg'
+# S2E (2026-12-03, M: "S2 run siesic design too"): the S2 moment frame moved to Vancouver and designed as a
+# CSA S16 Type LD MRF for NBC 2020 seismic loads (numerical case; the physical S2 is unchanged)
+BUILD['S2']['site'] = 'Winnipeg'
+BUILD['S2E'] = dict(BUILD['S2'], site='Vancouver'); LOADS['S2E'] = LOADS['S2']; CONN['S2E'] = CONN['S2']
+MFSEC = {}                         # key -> {group: girder section} for the moment-frame girders (S2E), bare name
 TONLY = ('X_end', 'diag_ten')      # tension-only brace layouts (wind)
 TON_K = {'X_end': 0.5, 'diag_ten': 1.0}   # area factor when C3 pushes up (W2: the pair goes into tension; W1: one diagonal)
 EBF_E = 1000.0                     # link length (mm)
@@ -154,6 +171,7 @@ if _os.path.exists(DESIGN_FILE):
         BRSEC[_k] = {(n[:-1], int(n[-1])): s for n, s in _v['brsec'].items()}
         if _v.get('girder'): GIRDER_C3[_k] = _v['girder']
         if _v.get('links'): LINKSEC[_k] = {int(g): x for g, x in _v['links'].items()}
+        if _v.get('mf'): MFSEC[_k] = {int(g): x for g, x in _v['mf'].items()}
         if _v.get('cols'): COLSEC[_k] = {tuple(int(v) for v in c.split(',')): x for c, x in _v['cols'].items()}
 LAT_FILE = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), 'out', 'lateral_loads.json')
 LAT = {}
@@ -179,8 +197,13 @@ def col_section(key, k, i, j, b):
     """Column section for storey k (1-based) at grid (i, j)."""
     if b['mat'] == 'timber':
         return 'GL297x298'
-    if key == 'S2':
+    if key in ('S2', 'S2E'):
         c3 = (i, j) == (b['nx'] // 2, b['ny'] // 2)
+        ov = COLSEC.get(key, {}).get((i, j, min(2, (k - 1) * 3 // b['N'])))
+        if c3 and k == 1:
+            return 'W310x97'
+        if ov:
+            return ov
         if k == 1:
             return 'W310x97' if c3 else 'W310x118'
         return 'W310x118' if k == 2 else 'W310x97'
@@ -335,7 +358,7 @@ def build(key, N=None, removed=False, conn=None, cases=None, with_loads=True, nl
         q = {'D': (ld['Droof'] if roof else ld['D']) * kPa, 'L': 0.0 if roof else ld['L'] * kPa, 'S': ld['S'] * kPa if roof else 0.0}
         sysn = b['sys']
         if sysn in ('braced', 'mf'):
-            sg0 = 'W410x46' if sysn == 'braced' else 'W410x60'
+            sg0 = 'W410x46' if sysn == 'braced' else MFSEC.get(key, {}).get(min(2, (k - 1) * 3 // N), 'W410x60')
             sg = comp_sec(sysn, sg0)
             if sysn == 'mf' and conn != 1.0:  # conn scales the (composite) girder I for the sweep
                 base = sg

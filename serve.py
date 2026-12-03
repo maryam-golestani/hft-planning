@@ -11,9 +11,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PORT = 8765
 OPENSEES = {  # what -> scripts, in order ('FIRE' expands by section thermal analysis method)
     # lateral.py: NBC 2020 wind / seismic design of the braced buildings (sizes + storey forces), then ambient checks
-    'ambient': [['lateral.py'], ['lateral.py', '--wind-only'], ['ambient.py', 'S01', 'S2', 'T01', 'T2', 'S1W', 'S1E', 'S1V', 'W1', 'W2', 'E1', 'E2'], ['sweep.py']],
+    'ambient': [['lateral.py'], ['lateral.py', '--wind-only'], ['lateral.py', '--mf'], ['ambient.py', 'S01', 'S2', 'T01', 'T2', 'S1W', 'S1E', 'S1V', 'W1', 'W2', 'E1', 'E2', 'S2E'], ['sweep.py']],
     'fire': ['FIRE'],
-    'all': [['lateral.py'], ['lateral.py', '--wind-only'], ['ambient.py', 'S01', 'S2', 'T01', 'T2', 'S1W', 'S1E', 'S1V', 'W1', 'W2', 'E1', 'E2'], ['sweep.py'], 'FIRE'],
+    'all': [['lateral.py'], ['lateral.py', '--wind-only'], ['lateral.py', '--mf'], ['ambient.py', 'S01', 'S2', 'T01', 'T2', 'S1W', 'S1E', 'S1V', 'W1', 'W2', 'E1', 'E2', 'S2E'], ['sweep.py'], 'FIRE'],
     'export': [['export.py']],   # report, notebook, data and zip from the results on disk; runs no model
 }
 ENGINES = ('opensees', 'aster', 'both')

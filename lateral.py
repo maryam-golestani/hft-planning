@@ -40,7 +40,7 @@ out/lateral.json (design summary for the tool).
 import json, math, os, sys
 import openseespy.opensees as ops
 import model
-from model import build, SEC, E_S, H, BRSEC, GIRDER_C3, LINKSEC, COLSEC, HSS, LAT
+from model import build, SEC, E_S, H, BRSEC, GIRDER_C3, LINKSEC, COLSEC, HSS, LAT, MFSEC
 
 FY, PHI, RYFY, RY = 350.0, 0.9, 460.0, 1.1
 G = 9810.0
@@ -158,12 +158,15 @@ def S_of_T(Sa, T):
     return S[Ts[-1]] * Ts[-1] / T
 
 
-def seismic_loads(key, T, Sa, RdRo):
-    b = model.BUILD[key]; N = b['N']; hn = N * H / 1000; Ta = 0.025 * hn
+def seismic_loads(key, T, Sa, RdRo, mf=False, cap=True):
+    """mf: steel moment frame, Ta = 0.085 hn^0.75 and T <= 1.5 Ta; braced: Ta = 0.025 hn, T <= 2 Ta.
+    cap=False: period from the model without the upper limit (deflections)"""
+    b = model.BUILD[key]; N = b['N']; hn = N * H / 1000; Ta = 0.085 * hn ** 0.75 if mf else 0.025 * hn
+    kT = 1.5 if mf else 2.0
     W, _ = floor_weights(key); Wt = sum(W.values())
     out = {}; info = dict(Ta=round(Ta, 3), W=round(Wt))
     for d in ('x', 'y'):
-        Td = min(T[d], 2 * Ta); S = S_of_T(Sa, Td); Mv = 1.0
+        Td = min(T[d], kT * Ta) if cap else T[d]; S = S_of_T(Sa, Td); Mv = 1.0
         V = S * Mv * Wt / RdRo[d]
         Vmin = S_of_T(Sa, 2.0) * Mv * Wt / RdRo[d]; Vmax = max(2 / 3 * max(Sa[0.2], Sa[0.5]), Sa[0.5]) * Wt / RdRo[d]
         V = min(max(V, Vmin), Vmax)
@@ -199,7 +202,7 @@ def run_unit(key, grav=None, lat=None):
     for e in R.elems:
         if e['kind'] == 'brace':
             res[e['tag']] = [ops.basicForce(e['tag'])[0]]
-        elif e['kind'] in ('col', 'spec', 'girder'):
+        elif e['kind'] in ('col', 'spec', 'girder', 'beam'):
             res[e['tag']] = list(ops.eleResponse(e['tag'], 'localForce'))
     corners = [R.grid[(0, 0, k)] for k in range(R.N + 1)], [R.grid[(R.b['nx'] * 2, R.b['ny'], k)] for k in range(R.N + 1)]
     disp = [[ops.nodeDisp(n)[:2] for n in c] for c in corners]
@@ -541,6 +544,145 @@ def lat_tables(key, S):
     return o
 
 
+MFG = ['W410x60', 'W460x74', 'W530x101', 'W610x125', 'W690x170', 'W760x196']
+
+
+def design_mf(key, verbose=True):
+    """S2 (Winnipeg, check as built) and S2E (Vancouver, CSA S16 Type LD MRF, designed):
+    NBC 2020 ELF + wind envelope, drift (2.5 % hs with Rd Ro), girder and column strength, strong-column / weak-beam
+    sum(M'pc) >= sum(M'pb) at every joint in both directions (M'pc = 1.18 phi Mpc (1 - Cf/(phi A Fy)) <= phi Mpc,
+    M'pb = 1.1 Ry Mp), panel-zone shear (X frames, strong-axis joints) reported."""
+    b = model.BUILD[key]; site = b['site']; N = b['N']; sp = SITES[site]; design = key == 'S2E'
+    Rd, Ro = (2.0, 1.3) if design else (1.5, 1.3)
+    sysn = 'Type LD MRF (CSA S16 27.4)' if design else 'moment frame, conventional construction (Rd 1.5, Ro 1.3), check only'
+    RdRo = {'x': Rd * Ro, 'y': Rd * Ro}
+    if design:
+        MFSEC[key] = {g: 'W410x60' for g in range(3)}; COLSEC[key] = {}
+    ic, jc = b['nx'] // 2, b['ny'] // 2
+    for it in range(12):
+        T = modal(key)
+        Fw, winfo = wind_loads(key, T, sp['q50'])
+        Fe, einfo = seismic_loads(key, T, sp['Sa'], RdRo, mf=True)
+        Fd, _ = seismic_loads(key, T, sp['Sa'], RdRo, mf=True, cap=False)       # for drift
+        W, Pf = floor_weights(key)
+        lv = lat_vectors(key, Fw, Fe)
+        units = {c: run_unit(key, grav={c: 1.0}) for c in ('D', 'L', 'S')}
+        for c, vv in lv.items():
+            units[c] = run_unit(key, lat=vv)
+        R = units['D'][0]
+        # P-delta (seismic) and drift
+        U2e = {}; drift = {}
+        for d, c, t in (('x', 'Ex', 'Tx'), ('y', 'Ey', 'Ty')):
+            dr = storey_drift_cen(units, {c: 1.0}, N, 0 if d == 'x' else 1)
+            Vs = [sum(Fe[d][j] for j in range(k, N + 1)) for k in range(1, N + 1)]
+            Cf = [sum(W[j] * 1e3 for j in range(k, N + 1)) for k in range(1, N + 1)]
+            U2e[d] = max(1 + Cf[i] * RdRo[d] * abs(dr[i]) / (Vs[i] * H) for i in range(N))
+            sc = sum(Fd[d].values()) / sum(Fe[d].values())
+            drift[d] = max(storey_drift(units, {c: sc * U2e[d], t: sc * U2e[d]}, N)) * RdRo[d] / H
+        U2w = {}
+        for d, c in (('x', 'W'), ('y', 'Wy')):
+            dr = storey_drift_cen(units, {c: 1.4}, N, 0 if d == 'x' else 1)
+            Vs = [sum(1.4 * Fw[d][j] for j in range(k, N + 1)) for k in range(1, N + 1)]
+            Cf = [sum(Pf[j] * 1e3 for j in range(k, N + 1)) for k in range(1, N + 1)]
+            U2w[d] = max(1 / (1 - Cf[i] * abs(dr[i]) / (Vs[i] * H)) for i in range(N))
+        dW = max(max(storey_drift(units, {'W': 0.75}, N)), max(storey_drift(units, {'Wy': 0.75}, N))) / H
+        g0 = {'D': 1.0, 'L': 0.5, 'S': 0.25}
+        lcs = [('gravity', {'D': 1.25, 'L': 1.5, 'S': 1.0}, {})]
+        for g in ({'D': 1.25, 'L': 0.5}, {'D': 0.9}):
+            for sx in (1, -1):
+                lcs += [('wind', g, {'W': 1.4 * sx * U2w['x']}), ('wind', g, {'Wy': 1.4 * sx * U2w['y']})]
+        for sx in (1, -1):
+            for se in (1, -1):
+                lcs += [('seismic', g0, {'Ex': sx * U2e['x'], 'Tx': se * U2e['x']}), ('seismic', g0, {'Ey': sx * U2e['y'], 'Ty': se * U2e['y']})]
+        def lfc(e, f):
+            lf = [0.0] * 12
+            for c, fc in f.items():
+                m = llr_col(R, e) if (c == 'L' and e['kind'] in ('col', 'spec')) else (0.82 if c == 'L' else 1.0)
+                lf = [a + fc * m * x for a, x in zip(lf, units[c][1][e['tag']])]
+            return lf
+        cols = [e for e in R.elems if e['kind'] in ('col', 'spec')]
+        gird = [e for e in R.elems if e['kind'] in ('girder', 'beam') and e.get('ends')]
+        ugr = {g: 0.0 for g in range(3)}; ucol = {}; Pmax = {}
+        for name, g, lat in lcs:
+            f = dict(g, **lat)
+            for e in gird:
+                k = round(R.nodes[e['n1']][2] / H); gg = min(2, (k - 1) * 3 // N)
+                lf = lfc(e, f); s_ = SEC[SEC[e['sec']].get('bare', e['sec'])]
+                ugr[gg] = max(ugr[gg], max(abs(lf[4]), abs(lf[10])) / (PHI * s_['Zx'] * FY))
+            for e in cols:
+                lf = lfc(e, f); i, j, k = e['grid']; gk = (i, j, min(2, (k - 1) * 3 // N))
+                u = col_util(e, lf)
+                if e['kind'] != 'spec':
+                    ucol[gk] = max(ucol.get(gk, 0), u)
+                else:
+                    ucol['C3'] = max(ucol.get('C3', 0), u)
+                if name == 'seismic':
+                    Pmax[e['grid']] = max(Pmax.get(e['grid'], 0), lf[0])
+        # strong column / weak beam at every joint below the roof
+        colg = {e['grid']: e for e in cols}
+        scwb = {}; worst = {}
+        for (i, j, k), e in colg.items():
+            if k >= N: continue
+            up = colg.get((i, j, k + 1))
+            if not up: continue
+            node = e['n2']
+            for d, Zc, axis in (('x', 'Zx', 0), ('y', 'Zy', 1)):
+                Mpc = 0.0
+                for c_ in (e, up):
+                    s_ = SEC[c_['sec']]; Cy = PHI * s_['A'] * FY; Cf_ = max(0.0, Pmax.get(c_['grid'], 0))
+                    Mpc += min(1.18 * PHI * s_[Zc] * FY * (1 - Cf_ / Cy), PHI * s_[Zc] * FY)
+                Mpb = 0.0
+                for gb in gird:
+                    if node in gb['ends']:
+                        a_, b_ = R.nodes[gb['ends'][0]], R.nodes[gb['ends'][1]]
+                        along = 0 if abs(a_[0] - b_[0]) > 1 else 1
+                        if along == axis:
+                            Mpb += 1.1 * RY * SEC[SEC[gb['sec']].get('bare', gb['sec'])]['Zx'] * FY
+                if Mpb:
+                    r = Mpc / Mpb; gk = (i, j, min(2, (k - 1) * 3 // N))
+                    scwb[(i, j, k, d)] = r
+                    if d == 'x':   # enforced for the strong-axis (X) frames; weak-axis Y joints are reported only
+                        worst[gk] = min(worst.get(gk, 9), r)
+        # panel zone (X frames): Vf = sum 1.1 Ry Mp / db - Vc, resistance 0.55 phi Fy dc w (S16 27.2.4.1 form)
+        pz = {}
+        for (i, j, k), e in colg.items():
+            if k >= N or (i, j, k + 1) not in colg: continue
+            nb = sum(1 for gb in gird if e['n2'] in gb['ends'] and abs(R.nodes[gb['ends'][0]][0] - R.nodes[gb['ends'][1]][0]) > 1)
+            gs = SEC[MFSEC.get(key, {}).get(min(2, (k - 1) * 3 // N), 'W410x60')]; cs = SEC[e['sec']]
+            Vf = nb * 1.1 * RY * gs['Zx'] * FY / gs['d']; Vr = 0.55 * PHI * FY * cs['d'] * cs['w']
+            pz[(i, j, k)] = Vf / Vr
+        info = dict(it=it, T={d: round(v, 3) for d, v in T.items()}, drift={d: round(v, 4) for d, v in drift.items()},
+                    ugir={g: round(v, 3) for g, v in ugr.items()}, ucol=round(max(v for k_, v in ucol.items() if k_ != 'C3'), 3),
+                    scwb=round(min(scwb.values()), 3), mf=dict(MFSEC.get(key, {})))
+        if verbose: print(key, info, flush=True)
+        if not design:
+            break
+        changed = False
+        for g in range(3):   # girders: drift and strength
+            dfail = max(drift.values()) > 0.025
+            if (dfail or ugr[g] > 1.0) and MFSEC[key][g] != MFG[-1]:
+                MFSEC[key][g] = MFG[MFG.index(MFSEC[key][g]) + 1]; changed = True
+        if not changed:   # columns: strength and SCWB (C3 storey 1 stays W310x97)
+            for gk in set(list(worst) + [k_ for k_ in ucol if k_ != 'C3']):
+                if (worst.get(gk, 9) < 1.0 or ucol.get(gk, 0) > 1.0) and not (gk[:2] == (ic, jc) and gk[2] == 0 and False):
+                    cur = COLSEC[key].get(gk) or model.col_section(key, 1 + gk[2] * N // 3 + (1 if gk[2] == 0 else 0), gk[0], gk[1], dict(b))
+                    if cur in COLS and cur != COLS[-1]:
+                        COLSEC[key][gk] = COLS[COLS.index(cur) + 1]; changed = True
+        if not changed:
+            break
+    S = dict(key=key, site=site, layout=None, system=sysn, hazard=sp, T=T, wind=winfo, U2_wind=U2w,
+             wind_drift=dict(max=round(dW, 6), ratio=round(1 / max(dW, 1e-9)), limit='h/500', ok=dW <= 1 / 500),
+             seismic=einfo, U2_seismic=U2e, seismic_drift={d: dict(ratio=round(v, 5), limit=0.025, ok=v <= 0.025) for d, v in drift.items()},
+             girders={str(g): dict(sec=MFSEC.get(key, {}).get(g, 'W410x60'), u=round(ugr[g], 3)) for g in range(3)},
+             col_max=info['ucol'], c3_envelope=round(ucol.get('C3', 0), 3),
+             scwb=dict(min=round(min(scwb.values()), 3), min_x=round(min(v for k_, v in scwb.items() if k_[3] == 'x'), 3),
+                       min_y=round(min(v for k_, v in scwb.items() if k_[3] == 'y'), 3),
+                       c3_joint=round(min(v for k_, v in scwb.items() if k_[:3] == (ic, jc, 1)), 3)),
+             panel_zone=dict(max=round(max(pz.values()), 3), c3=round(pz.get((ic, jc, 1), 0), 3), note='0.55 phi Fy dc w; > 1 needs doubler plates'),
+             col_upsized={f'{i},{j},{g}': v for (i, j, g), v in COLSEC.get(key, {}).items()}, braces={}, iterations=it + 1)
+    return S
+
+
 def wind_only(key):
     """S2, T01, T2 (Winnipeg): NBC 2020 wind both directions + notional loads (no bracing redesign; U2 not applied)"""
     T = modal(key); sp = SITES['Winnipeg']
@@ -552,6 +694,31 @@ def wind_only(key):
 
 def main():
     keys = sys.argv[1:] or list(KEYS_ALL)
+    if '--mf' in keys:     # S2 seismic check (Winnipeg) and S2E design (Vancouver)
+        summ = json.load(open('out/lateral.json')); latf = json.load(open(model.LAT_FILE))
+        d = json.load(open(model.DESIGN_FILE)) if os.path.exists(model.DESIGN_FILE) else {}
+        for key in ('S2', 'S2E'):
+            LAT.pop(key, None)
+            S = design_mf(key)
+            if key == 'S2E':
+                d[key] = dict(brsec={}, girder=None, links=None, mf={str(g): v for g, v in MFSEC[key].items()},
+                              cols={f'{i},{j},{g}': v for (i, j, g), v in COLSEC.get(key, {}).items()} or None)
+                json.dump(d, open(model.DESIGN_FILE, 'w'), indent=1)
+            T = S['T']; sp = SITES[S['site']]; Fw, _ = wind_loads(key, T, sp['q50']); W, Pf = floor_weights(key)
+            RdRo = {dd: S['seismic'][dd]['RdRo'] for dd in ('x', 'y')}
+            Fe, _ = seismic_loads(key, T, sp['Sa'], RdRo, mf=True); U2e = S['U2_seismic']; U2 = S['U2_wind']
+            b = model.BUILD[key]; By, Bx = b['ny'] * b['sy'], b['nx'] * b['sx']
+            tab = {'W': {k: (Fw['x'][k] + 0.005 * Pf[k] * 1e3 / 1.4) * U2['x'] for k in Fw['x']},
+                   'Wy': {k: (Fw['y'][k] + 0.005 * Pf[k] * 1e3 / 1.4) * U2['y'] for k in Fw['y']},
+                   'Ex': {k: f * U2e['x'] for k, f in Fe['x'].items()}, 'Ey': {k: f * U2e['y'] for k, f in Fe['y'].items()},
+                   'Tx': {k: 0.1 * By * f * U2e['x'] for k, f in Fe['x'].items()}, 'Ty': {k: 0.1 * Bx * f * U2e['y'] for k, f in Fe['y'].items()}}
+            latf[key] = {c: {str(k): v for k, v in dd.items()} for c, dd in tab.items()}; LAT[key] = tab
+            S['T'] = {dd: round(v, 3) for dd, v in S['T'].items()}
+            S['U2_wind'] = {dd: round(v, 3) for dd, v in S['U2_wind'].items()}; S['U2_seismic'] = {dd: round(v, 3) for dd, v in U2e.items()}
+            summ[key] = S
+            json.dump(summ, open('out/lateral.json', 'w'), indent=1, default=str); json.dump(latf, open(model.LAT_FILE, 'w'))
+            print(json.dumps(S, default=str)[:2500], flush=True)
+        return
     if '--wind-only' in keys:
         summ = json.load(open('out/lateral.json')); latf = json.load(open(model.LAT_FILE))
         for key in ('S2', 'T01', 'T2'):

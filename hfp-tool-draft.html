@@ -92,6 +92,7 @@ a{color:var(--st)}
 #loading{padding:40px 0;color:var(--mute)}
 @media(max-width:900px){.main,.two{grid-template-columns:minmax(0,1fr)}.view{height:56vh}}
 @media(max-width:600px){.inputs{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}table{font-size:12.5px}th,td{padding:5px 4px}}
+#ovtab th,#ovtab td.l{white-space:normal}#ovtab th{vertical-align:bottom}#ovtab td:nth-child(2){text-align:left}
 </style>
 
 <section class="band"><div class="wrap">
@@ -134,6 +135,13 @@ a{color:var(--st)}
 </div>
 </div>
 </div>
+</div></section>
+
+<section class="band pl" id="ovsec" hidden style="padding-top:0"><div class="wrap">
+<h2>Overview: all cases</h2>
+<div class="bar"><label for="ovheat">Section thermal analysis</label><select id="ovheat"><option value="ht">2D heat transfer – heat.py (default)</option><option value="en">EN simplified (code method)</option></select></div>
+<p class="note" id="ovnote"></p>
+<div class="scroll"><table id="ovtab" style="font-size:12.5px"></table></div>
 </div></section>
 
 <section class="band pp" style="padding-top:0"><div class="wrap">
@@ -328,12 +336,12 @@ a{color:var(--st)}
 {
 const $ = id => document.getElementById(id);
 const f0 = x => (Math.round(x)||0).toLocaleString('en-CA'), f1 = x => (+x).toFixed(1), f2 = x => (+x).toFixed(2), f3 = x => (+x).toFixed(3);
-const TESTS = {S0:'S01',S1:'S01',S1W:'S1W',S1E:'S1E',S1V:'S1V',W1:'W1',W2:'W2',E1:'E1',E2:'E2',S2:'S2',T0:'T01',T1:'T01',T2:'T2'};
-const CAND=['S1W','S1E','S1V','W1','W2','E1','E2'];   // numerical bracing cases (not in the test matrix)
-const CANDLAB={S1W:'chevron, wind, Winnipeg',S1E:'chevron, seismic (Type LD CBF), Vancouver',S1V:'V into C3 top, wind, Winnipeg',W1:'tension-only X braces in the end bays of gridline C, wind, Winnipeg',W2:'tension-only diagonals from C3 top to the adjacent column bases, wind, Winnipeg',E1:'diagonals from C3 top to the adjacent column bases, Type LD CBF, Vancouver',E2:'EBF, shear links beside C3, Vancouver'};
+const TESTS = {S0:'S01',S1:'S01',S1W:'S1W',S1E:'S1E',S1V:'S1V',W1:'W1',W2:'W2',E1:'E1',E2:'E2',S2:'S2',S2E:'S2E',T0:'T01',T1:'T01',T2:'T2'};
+const CAND=['S1W','S1E','S1V','W1','W2','E1','E2','S2E'];   // numerical bracing cases (not in the test matrix)
+const CANDLAB={S1W:'chevron, wind, Winnipeg',S1E:'chevron, seismic (Type LD CBF), Vancouver',S1V:'V into C3 top, wind, Winnipeg',W1:'tension-only X braces in the end bays of gridline C, wind, Winnipeg',W2:'tension-only diagonals from C3 top to the adjacent column bases, wind, Winnipeg',E1:'diagonals from C3 top to the adjacent column bases, Type LD CBF, Vancouver',E2:'EBF, shear links beside C3, Vancouver',S2E:'S2 moment frame in Vancouver, Type LD MRF (seismic design)'};
 const ORIG = ['S0','S1','S2','T0','T1','T2'];   // the test matrix; S1W/S1E/S1V are numerical candidates
-const MAT = {S01:'steel',S1W:'steel',S1E:'steel',S1V:'steel',W1:'steel',W2:'steel',E1:'steel',E2:'steel',S2:'steel',T01:'timber',T2:'timber'};
-const NAMES = {S01:'Braced steel, 12 storeys',S1W:'Braced steel, 12 storeys, chevron wind braces beside C3 (Winnipeg)',S1E:'Braced steel, 12 storeys, chevron seismic braces beside C3 (Vancouver)',S1V:'Braced steel, 12 storeys, V braces into C3 (Winnipeg)',W1:'Braced steel, 12 storeys, tension-only X braces in the end bays of gridline C (Winnipeg)',W2:'Braced steel, 12 storeys, tension-only diagonals from C3 top (Winnipeg)',E1:'Braced steel, 12 storeys, CBF diagonals from C3 top (Vancouver)',E2:'Braced steel, 12 storeys, EBF with links beside C3 (Vancouver)',S2:'Steel moment frame, 6 storeys',T01:'Glulam + CLT + topping, 4 storeys',T2:'Point-supported CLT, 6 storeys'};
+const MAT = {S01:'steel',S1W:'steel',S1E:'steel',S1V:'steel',W1:'steel',W2:'steel',E1:'steel',E2:'steel',S2E:'steel',S2:'steel',T01:'timber',T2:'timber'};
+const NAMES = {S01:'Braced steel, 12 storeys',S1W:'Braced steel, 12 storeys, chevron wind braces beside C3 (Winnipeg)',S1E:'Braced steel, 12 storeys, chevron seismic braces beside C3 (Vancouver)',S1V:'Braced steel, 12 storeys, V braces into C3 (Winnipeg)',W1:'Braced steel, 12 storeys, tension-only X braces in the end bays of gridline C (Winnipeg)',W2:'Braced steel, 12 storeys, tension-only diagonals from C3 top (Winnipeg)',E1:'Braced steel, 12 storeys, CBF diagonals from C3 top (Vancouver)',E2:'Braced steel, 12 storeys, EBF with links beside C3 (Vancouver)',S2:'Steel moment frame, 6 storeys',S2E:'Steel moment frame, 6 storeys, Type LD MRF designed for Vancouver seismic',T01:'Glulam + CLT + topping, 4 storeys',T2:'Point-supported CLT, 6 storeys'};
 const D = {};
 let test = 'S1', mode = 'design', reg = 'CA';
 try { const h = location.hash.slice(1); if (TESTS[h]) test = h; } catch (e) {}
@@ -349,6 +357,7 @@ const BDEF = {
   E1:{N:12,bx:6,by:6,base:3.55,part:1.0,roof:4.05,colw:1.0,mat:'steel'},
   E2:{N:12,bx:6,by:6,base:3.55,part:1.0,roof:4.05,colw:1.0,mat:'steel'},
   S2:{N:6,bx:6,by:6,base:3.65,part:1.0,roof:4.15,colw:1.1,mat:'steel'},
+  S2E:{N:6,bx:6,by:6,base:3.65,part:1.0,roof:4.15,colw:1.1,mat:'steel'},
   T01:{N:4,bx:6,by:6,base:3.26,part:1.0,roof:2.35,colw:0.73,mat:'timber'},
   T2:{N:6,bx:3,by:4,base:2.86,part:1.0,roof:2.56,colw:0.73,mat:'timber'}};
 const RDEF = {CA:{L:2.4,part:'D',pq:1.0},US:{L:2.39,part:'L',pq:0.72},EU:{L:3.0,part:'L',pq:0.8}};
@@ -388,8 +397,8 @@ function live(){
   return {Dk,L0,L,llr,S,rows,gov,fire,fireAt,Rref,At};
 }
 function Klive(){ const s=D.ksweep[TESTS[test]]; let i=s.N.indexOf(inp.N); if(i<0) i=inp.N<s.N[0]?0:s.N.length-1; const j=Math.min(inp.conn,s.conn.length-1); return {K:s.K[i][j],exact:s.N.indexOf(inp.N)>=0}; }
-const CONNLAB={W1:['shear tabs, 2 EI/L'],W2:['shear tabs, 2 EI/L'],E1:['shear tabs, 2 EI/L'],E2:['shear tabs, 2 EI/L'],S1W:['shear tabs, 2 EI/L'],S1E:['shear tabs, 2 EI/L'],S1V:['shear tabs, 2 EI/L'],S01:['0.5 EI/L','1 EI/L','2 EI/L','3 EI/L','5 EI/L'],S2:['bare steel beams','0.75 × composite I','composite (reference)','1.3 × composite I'],T01:['500 kNm/rad','1 000 kNm/rad','2 000 kNm/rad'],T2:['minor direction pinned','both directions continuous']};
-const CONNDEF={W1:0,W2:0,E1:0,E2:0,S1W:0,S1E:0,S1V:0,S01:2,S2:2,T01:0,T2:0};
+const CONNLAB={S2E:['composite girders (seismic design)'],W1:['shear tabs, 2 EI/L'],W2:['shear tabs, 2 EI/L'],E1:['shear tabs, 2 EI/L'],E2:['shear tabs, 2 EI/L'],S1W:['shear tabs, 2 EI/L'],S1E:['shear tabs, 2 EI/L'],S1V:['shear tabs, 2 EI/L'],S01:['0.5 EI/L','1 EI/L','2 EI/L','3 EI/L','5 EI/L'],S2:['bare steel beams','0.75 × composite I','composite (reference)','1.3 × composite I'],T01:['500 kNm/rad','1 000 kNm/rad','2 000 kNm/rad'],T2:['minor direction pinned','both directions continuous']};
+const CONNDEF={S2E:0,W1:0,W2:0,E1:0,E2:0,S1W:0,S1E:0,S1V:0,S01:2,S2:2,T01:0,T2:0};
 
 // ---------- quick 1-DOF fire estimate (JS) ----------
 function iso(t){return 20+345*Math.log10(8*t+1);}
@@ -477,7 +486,7 @@ const PROF={'W310x97':['W',308,305,15.4,9.9],'W310x118':['W',314,307,18.7,11.9],
   'HSS203x203x9.5':['H',203],'HSS178x178x8.0':['H',178],'HSS152x152x8.0':['H',152],'HSS127x127x6.4':['H',127],
   'GL297x298':['R',297,298],'GL265x570':['R',265,570],'CLT175x6000':['R',300,175],'CLT245maj3000':['R',300,245],'CLT245min4000':['R',300,245],'WALL_EQ':['H',90]};
 // slab: top-of-steel/timber at node line; slab from z0 to z0+t (m)
-const SLAB={S01:{z0:0,t:0.14,c:0xb9bcc4},W1:{z0:0,t:0.14,c:0xb9bcc4},W2:{z0:0,t:0.14,c:0xb9bcc4},E1:{z0:0,t:0.14,c:0xb9bcc4},E2:{z0:0,t:0.14,c:0xb9bcc4},S1W:{z0:0,t:0.14,c:0xb9bcc4},S1E:{z0:0,t:0.14,c:0xb9bcc4},S1V:{z0:0,t:0.14,c:0xb9bcc4},S2:{z0:0,t:0.14,c:0xb9bcc4},T01:{z0:0,t:0.235,c:0xd9a35a},T2:{z0:-0.1225,t:0.245,c:0xd9a35a}};
+const SLAB={S2E:{z0:0,t:0.14,c:0xb9bcc4},S01:{z0:0,t:0.14,c:0xb9bcc4},W1:{z0:0,t:0.14,c:0xb9bcc4},W2:{z0:0,t:0.14,c:0xb9bcc4},E1:{z0:0,t:0.14,c:0xb9bcc4},E2:{z0:0,t:0.14,c:0xb9bcc4},S1W:{z0:0,t:0.14,c:0xb9bcc4},S1E:{z0:0,t:0.14,c:0xb9bcc4},S1V:{z0:0,t:0.14,c:0xb9bcc4},S2:{z0:0,t:0.14,c:0xb9bcc4},T01:{z0:0,t:0.235,c:0xd9a35a},T2:{z0:-0.1225,t:0.245,c:0xd9a35a}};
 function profile(sec){const b=sec.replace(/f\d\.\d+$/,'').replace(/c$/,''),hm=b.match(/^HSS(\d+)x/),p=PROF[b]||(hm?['H',+hm[1]]:['H',150]);let P;
   if(p[0]==='W'){const h=p[1]/2000,bf=p[2]/2000,tf=p[3]/1000,w=p[4]/2000;
     P=[[-h,-bf],[-h,bf],[-h+tf,bf],[-h+tf,w],[h-tf,w],[h-tf,bf],[h,bf],[h,-bf],[h-tf,-bf],[h-tf,-w],[-h+tf,-w],[-h+tf,-bf]];return {P,d:p[1]/1000};}
@@ -662,7 +671,7 @@ function asterGraphs(){
 function bracedC3(){
   const B=D.braced;$('bcsec').hidden=!B;if(!B)return;
   const hm=$('bcheat').value,F=hm==='ht'&&D.fireHT?D.fireHT:D.fireEN;
-  const COL={S1:'var(--ink)',S1W:'#7c8bdc',S1E:'#c0262d',S1V:'#e08a1e',W1:'#2a9d6a',W2:'#1d8fb8',E1:'#8a3ffc',E2:'#b5179e'};
+  const COL={S1:'var(--ink)',S1W:'#7c8bdc',S1E:'#c0262d',S1V:'#e08a1e',W1:'#2a9d6a',W2:'#1d8fb8',E1:'#8a3ffc',E2:'#b5179e',S2E:'#d9a400'};
   const s1=F.S1.runs.find(r=>Math.abs(r.K-D.amb.S01.Kc3)<1e-3&&r.load===F.S1.runs[0].load)||F.S1.runs[1];
   const kc=200000*12300/3759/1e3;
   const keys=Object.keys(B);
@@ -693,9 +702,25 @@ function bracedC3(){
     +(hi.length?`Where the bracing connects to C3 (${hi.join(', ')}), C3 sits in a vertical truss: β = ${hi.map(k=>f2(B[k].beta)).join(' / ')}. The restrained expansion drives C3 to its own buckling capacity at about ${hi.map(k=>run(k).t_peak).join(' / ')} min, with an added force at the peak of about ${hi.map(k=>f0(pk(k)-B[k].P0)).join(' / ')} kN, while the restraint only starts to soften at about ${hi.map(k=>f0(knee(k)[1])).join(' / ')} kN. After the peak C3 sheds load to the braced frame. `:'')
     +`The largest peak force is ${f1(Math.max(...keys.map(pk))/1000)} MN (${keys.reduce((a,b)=>pk(b)>pk(a)?b:a)}), which sets the actuator capacity for these cases. Minimum force during the runs: ${keys.map(k=>k+' '+f0(Math.min(...run(k).hist.map(x=>x.F)))).join(', ')} kN.`;
 }
+function thumb(m,t){ // small elevation through C3 along x: columns, beams, braces (dashed; dotted = tension-only), links, C3
+  const sp=m.elems.find(e=>e.k==='spec'),yc=m.nodes[sp.a][1],inP=n=>Math.abs(m.nodes[n][1]-yc)<0.01;
+  const els=m.elems.filter(e=>e.k!=='infill'&&inP(e.a)&&inP(e.b));const xs=els.flatMap(e=>[m.nodes[e.a][0],m.nodes[e.b][0]]),zs=els.flatMap(e=>[m.nodes[e.a][2],m.nodes[e.b][2]]);
+  const x1=Math.max(...xs),z1=Math.max(...zs),sc=Math.min(64/x1,76/z1),W=x1*sc+8,H=z1*sc+8,X=n=>4+m.nodes[n][0]*sc,Y=n=>H-4-m.nodes[n][2]*sc;
+  let s='';els.forEach(e=>{const br=e.k==='brace'||e.k==='wall';const c=e.k==='spec'?'#e05a00':e.lk?'#e08a1e':br?'#c0262d':'var(--ink)';
+    s+=`<line x1="${X(e.a).toFixed(1)}" y1="${Y(e.a).toFixed(1)}" x2="${X(e.b).toFixed(1)}" y2="${Y(e.b).toFixed(1)}" stroke="${c}" stroke-width="${e.k==='spec'||e.lk?2.4:br?1:0.8}"${e.t?' stroke-dasharray="1 2"':br?' stroke-dasharray="3 1.5"':''}/>`;});
+  const tag=t==='S0'?'<div style="font-size:10px;color:var(--mute)">no restraint (K = 0)</div>':'';
+  return `<svg viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" style="width:${Math.round(W)}px;height:${Math.round(H)}px;display:block">${s}</svg>`+tag;}
+function overview(){
+  if(!D.fireEN)return;const hm=$('ovheat').value,F=hm==='ht'&&D.fireHT?D.fireHT:D.fireEN;$('ovsec').hidden=false;
+  const order=['S0','S1','S2','S2E','S1W','S1E','S1V','W1','W2','E1','E2','T0','T1','T2'].filter(t=>TESTS[t]!=null&&F[t]&&D.amb[TESTS[t]]);
+  const rows=order.map(t=>{const x=caseRow(F,t),m=D.amb[TESTS[t]],c3=m.c3,Pd=c3['C2 1.25D+1.5L+1.0S'].P,uA=Math.max(...Object.entries(c3).filter(([n])=>n[0]==='C').map(([,v])=>v.u));
+    const B=D.braced&&D.braced[t];const L=(D.lat||{})[TESTS[t]];const cap=L&&L.capacity&&L.capacity.c3_design;
+    return `<tr><td><b>${t}</b>${ORIG.includes(t)?'':'<br><span style="font-size:11px;color:var(--mute)">numerical</span>'}</td><td>${thumb(m,t)}</td><td class="l" style="max-width:230px;font-size:12.5px">${ORIG.includes(t)?NAMES[TESTS[t]]:(CANDLAB[t]||NAMES[TESTS[t]])}</td><td>${f0(Pd)}</td><td>${f0(x.P0)}</td><td>${f2(B?B.eta_ambient:uA)}${cap?'<br><span style="font-size:11px;color:var(--mute)">cap. '+f2(cap.u)+'</span>':''}</td><td>${f2(x.etaF)}</td><td>${f1(x.K)}</td><td>${f3(x.beta)}</td><td>${f0(x.r.Fmax)}<br><span style="font-size:11px;color:var(--mute)">${f2(x.peak)} P₀ at ${x.tpk??'—'} min</span></td><td>${x.t50??'—'}</td><td>${x.endtxt}</td></tr>`;});
+  $('ovtab').innerHTML='<tr><th>Case</th><th>Elevation through C3</th><th class="l">Building</th><th>C3 factored load C2 (kN)</th><th>Fire load P₀ (kN)</th><th>C3 η amb.</th><th>η fire P₀/R</th><th>K (kN/mm)</th><th>β</th><th>Peak force (kN)</th><th>F &lt; 50% P₀ (min)</th><th>End of run</th></tr>'+rows.join('');
+  $('ovnote').innerHTML=`One row per case, same ISO 834 fire. Elevation on C3's gridline: C3 in orange, braces red dashed (dotted = tension-only), EBF links thick orange. C3 factored load under 1.25D + 1.5L + 1.0S with live-load reduction; P₀ = D + 0.25L + 0.25S (reference fire load). η ambient: worst ULS combination (gravity, wind, seismic); "cap." = C3 under capacity design for the seismic cases. K = substructure axial stiffness at C3 (nonlinear braced cases: initial stiffness), β = K / (EA/L) of the specimen. Steel W310×97 and glulam 297×298 specimens, 3759 mm.`;}
 function latDesign(){
   const L=D.lat;$('latsec').hidden=!L;if(!L)return;
-  const ord=['S01','S1W','S1E','S1V','W1','W2','E1','E2','S2','T01','T2'].filter(k=>L[k]);const nm=k=>k==='S01'?'S0/S1':k==='T01'?'T0/T1':k;
+  const ord=['S01','S1W','S1E','S1V','W1','W2','E1','E2','S2','S2E','T01','T2'].filter(k=>L[k]);const nm=k=>k==='S01'?'S0/S1':k==='T01'?'T0/T1':k;const mfx=S=>S.girders?`<br><span style="font-size:11.5px;color:var(--mute)">girders ${['0','1','2'].map(g=>S.girders[g].sec).join(' / ')} (storeys 1–2 / 3–4 / 5–6); strong column / weak beam min ${f2(S.scwb.min_x)} (X), ${f2(S.scwb.min_y)} (Y, weak axis); panel zone up to ${f1(S.panel_zone.max)}</span>`:'';
   const v=(o,d)=>o&&o[d]!=null?o[d]:null;
   $('lattab').innerHTML='<tr><th>Building</th><th class="l">Site, system</th><th>T<sub>1</sub> x / y (s)</th><th class="l">Wind (q<sub>50</sub> 0.45 kPa)</th><th>Wind drift (SLS)</th><th class="l">Seismic (ELF)</th><th>Seismic drift x / y</th><th>Max η braces</th><th>Max η columns</th><th class="l">Columns upsized</th></tr>'
    +ord.map(k=>{const S=L[k],w=S.wind||{},sz=S.seismic,bz=S.braces||{},bc=S.brace_check||{};
@@ -703,9 +728,9 @@ function latDesign(){
      const wtx=w.x?`${w.x.proc}, C<sub>g</sub> ${f2(w.x.Cg)} / ${f2(w.y.Cg)}, V ${f0(w.x.V)} / ${f0(w.y.V)} kN${S.U2_wind?`, U<sub>2</sub> ${f2(S.U2_wind.x)} / ${f2(S.U2_wind.y)}`:''}`:'—';
      const stx=sz?`S(T) ${f3(sz.x.S)} / ${f3(sz.y.S)} g, V ${f0(sz.x.V)} / ${f0(sz.y.V)} kN (${f1(sz.x.V_W*100)}% W), R<sub>d</sub>R<sub>o</sub> ${sz.x.RdRo}, B ${S.torsion_B?f2(Math.max(S.torsion_B.x,S.torsion_B.y)):'—'}`:(S.site==='Winnipeg'?'not required (Sa(0.2) = 0.08)':'—');
      const up=S.col_upsized?Object.entries(S.col_upsized):[];const ups=up.length?[...new Set(up.map(([,x])=>x))].join(', ')+` (${up.length} groups)`:'—';
-     return `<tr><td>${nm(k)}</td><td class="l">${S.site}, ${S.system||''}</td><td>${S.T?f2(S.T.x)+' / '+f2(S.T.y):'—'}</td><td class="l">${wtx}</td><td>${S.wind_drift?'h/'+S.wind_drift.ratio:(D.amb[k]?'h/'+f0(1/D.amb[k].drift):'—')}</td><td class="l">${stx}</td><td>${S.seismic_drift?f2(S.seismic_drift.x.ratio*100)+'% / '+f2(S.seismic_drift.y.ratio*100)+'%':'—'}</td><td>${bu?f2(bu):'—'}</td><td>${S.col_max!=null?f2(S.col_max):'—'}</td><td class="l">${ups}</td></tr>`;}).join('');
+     return `<tr><td>${nm(k)}</td><td class="l">${S.site}, ${S.system||''}${mfx(S)}</td><td>${S.T?f2(S.T.x)+' / '+f2(S.T.y):'—'}</td><td class="l">${wtx}</td><td>${S.wind_drift?'h/'+S.wind_drift.ratio:(D.amb[k]?'h/'+f0(1/D.amb[k].drift):'—')}</td><td class="l">${stx}</td><td>${S.seismic_drift?f2(S.seismic_drift.x.ratio*100)+'% / '+f2(S.seismic_drift.y.ratio*100)+'%':'—'}</td><td>${bu?f2(bu):'—'}</td><td>${S.col_max!=null?f2(S.col_max):'—'}</td><td class="l">${ups}</td></tr>`;}).join('');
   const V=L.E1||L.E2||L.S1E,hz=V&&V.hazard;
-  $('latnote').innerHTML=`Every building now carries the NBC 2020 wind loads in both directions (Case A ±X, ±Y in the member checks), with notional loads and P-Δ (U<sub>2</sub>). The braced buildings were designed for them (braces sized, overstressed column groups upsized one W310 step at a time); the S0/S1 braces were kept as built and only checked, so the physical test cases did not change. The Vancouver cases (S1E, E1, E2) add NBC 2020 seismic loads. `+(hz?`Vancouver hazard used (site class C): S<sub>a</sub>(0.2) ${hz.Sa['0.2']}, S<sub>a</sub>(0.5) ${hz.Sa['0.5']}, S<sub>a</sub>(1.0) ${hz.Sa['1.0']}, S<sub>a</sub>(2.0) ${hz.Sa['2.0']}, S<sub>a</sub>(5.0) ${hz.Sa['5.0']} g, PGA ${hz.PGA} g, from ${hz.src}.`:'')+` Columns end at η ≤ 1.01 after upsizing; C3 storey 1 keeps the W310×97 and its utilization is reported, not fixed.`;
+  $('latnote').innerHTML=`Every building now carries the NBC 2020 wind loads in both directions (Case A ±X, ±Y in the member checks), with notional loads and P-Δ (U<sub>2</sub>). The braced buildings were designed for them (braces sized, overstressed column groups upsized one W310 step at a time); the S0/S1 braces were kept as built and only checked, so the physical test cases did not change. The Vancouver cases (S1E, E1, E2) add NBC 2020 seismic loads. `+(hz?`Vancouver hazard used (site class C): S<sub>a</sub>(0.2) ${hz.Sa['0.2']}, S<sub>a</sub>(0.5) ${hz.Sa['0.5']}, S<sub>a</sub>(1.0) ${hz.Sa['1.0']}, S<sub>a</sub>(2.0) ${hz.Sa['2.0']}, S<sub>a</sub>(5.0) ${hz.Sa['5.0']} g, PGA ${hz.PGA} g, from ${hz.src}.`:'')+` S2 is checked for Winnipeg seismic (it passes easily: V is about 150 kN against about 950 kN of factored wind), and S2E is the same frame designed as a Type LD MRF for Vancouver. Columns end at η ≤ 1.01 after upsizing; C3 storey 1 keeps the W310×97 and its utilization is reported, not fixed.`;
   $('latasm').innerHTML=`<ul>
 <li><b>Wind (NBC 2020 4.1.7)</b>: q<sub>1/50</sub> = 0.45 kPa (Winnipeg and Vancouver), I<sub>w</sub> 1.0 (ULS), 0.75 (SLS), open terrain. The 12-storey and 6-storey buildings have f<sub>n</sub> < 1 Hz, so the dynamic procedure is used: C<sub>e</sub> = (z/10)<sup>0.28</sup> ≥ 1.0, gust factor C<sub>g</sub> from the background (B), size (s) and energy (F) terms with 1.5% damping. C<sub>p</sub> +0.8 windward, −0.5 leeward. T0/T1 (f<sub>n</sub> > 1 Hz) use the static procedure, C<sub>g</sub> = 2.0.</li>
 <li>Wind load cases in the brace and column design envelope: A full ±X, ±Y; B 75% with ±15% eccentricity (torsion); C 75% in X and Y together, after NBC Commentary I. The member tables and 2D views show Case A (±X, ±Y).</li>
@@ -716,6 +741,7 @@ function latDesign(){
 <li><b>E1, S1E (Type LD CBF)</b>: KL/r ≤ 200, HSS b/t ≤ 375/√F<sub>y</sub>. Columns: the lesser of the brace probable-resistance forces (T<sub>u</sub> = AR<sub>y</sub>F<sub>y</sub>, C'<sub>u</sub> = 0.2AR<sub>y</sub>F<sub>y</sub>) and an analysis with R<sub>d</sub>R<sub>o</sub> = 1.3.</li>
 <li><b>E2 (ductile EBF)</b>: shear links e = 1.0 m ≤ 1.6M<sub>p</sub>/V<sub>p</sub>, V<sub>p</sub> = 0.55wdF<sub>y</sub>, φV<sub>p</sub> ≥ V<sub>f</sub>, link rotation ≤ 0.08 rad. Braces and the beam outside the link designed for 1.3R<sub>y</sub>V<sub>p</sub> (beam with R<sub>y</sub>F<sub>y</sub>, all of the brace's horizontal component as axial). Columns: the lesser of 1.15R<sub>y</sub>V<sub>p</sub> link forces and the R<sub>d</sub>R<sub>o</sub> = 1.3 analysis. Links modelled as Timoshenko beams rigidly connected to C3.</li>
 <li><b>W1, W2 (tension-only)</b>: KL/r ≤ 300. Under gravity the braces go slack (they are installed snug after the dead load). In the lateral cases each diagonal of a pair carries half the area, so the pair's stiffness equals one tension diagonal; the tension diagonal's force is twice the model value. When C3 expands upward in the fire, the W2 diagonals are stretched and work at full area.</li>
+<li><b>S2 and S2E (moment frames)</b>: T<sub>a</sub> = 0.085h<sub>n</sub><sup>0.75</sup>, design period ≤ 1.5T<sub>a</sub> (drift uses the model period without the cap). S2 in Winnipeg is checked as built with R<sub>d</sub> 1.5, R<sub>o</sub> 1.3. S2E in Vancouver is a CSA S16 Type LD MRF (R<sub>d</sub> 2.0, R<sub>o</sub> 1.3), within the height limit at 22.9 m. Its girders and gridline beams were upsized until drift ≤ 2.5% h<sub>s</sub> and strength passed. Upsized girders use the same composite-I rule as S2. Columns were then upsized for strength and strong-column / weak-beam in the X frames (ΣM'<sub>pc</sub> = Σ1.18φM<sub>pc</sub>(1 − C<sub>f</sub>/φC<sub>y</sub>) ≥ Σ1.1R<sub>y</sub>M<sub>p,beam</sub>). The Y frames bend the W310 columns about their weak axis, so strong-column / weak-beam cannot be met there with W shapes. It is reported, not enforced; a real design would use box or HSS columns or one-way frames. Panel-zone shear (1.1R<sub>y</sub>M<sub>p</sub>/d<sub>b</sub> against 0.55φF<sub>y</sub>d<sub>c</sub>w) is reported: values above 1 mean doubler plates. C3 storey 1 stays W310×97, so the joint above it does not meet strong-column / weak-beam.</li>
 <li>Winnipeg seismic: S<sub>a</sub>(0.2) = 0.080, below the NBC threshold, so wind governs and no seismic detailing is needed. The C3 utilization of 1.02 under C2 (gravity) is the same as S1's.</li>
 <li>Section properties of the heavy W310 columns and the link candidates are rounded CISC handbook values.</li></ul>`;}
 function heatCompare(){
@@ -769,8 +795,8 @@ function drawCharts(){
 
 
 // ---------- cross-case comparisons (paper drafts) ----------
-const PCOL={S0:'#7c8bdc',S1:'var(--ink)',S2:'#2a9d6a',S1W:'#9b6bd6',S1E:'#c0262d',S1V:'#e08a1e',W1:'#4bb38a',W2:'#1d8fb8',E1:'#8a3ffc',E2:'#b5179e',T0:'#7c8bdc',T1:'var(--ink)',T2:'#2a9d6a'};
-const FRAME={S0:'standard test (no restraint)',S1:'braced frame, C3 away from bracing',S2:'6-storey moment frame',S1W:'chevron wind braces beside C3',S1E:'chevron seismic braces beside C3',S1V:'V braces into C3 top',W1:'tension-only X braces, end bays (wind)',W2:'tension-only diagonals from C3 top (wind)',E1:'CBF diagonals from C3 top (seismic)',E2:'EBF, links beside C3 (seismic)',T0:'standard test (no restraint)',T1:'4-storey glulam + CLT',T2:'point-supported CLT, 6 storeys'};
+const PCOL={S0:'#7c8bdc',S1:'var(--ink)',S2:'#2a9d6a',S1W:'#9b6bd6',S1E:'#c0262d',S1V:'#e08a1e',W1:'#4bb38a',W2:'#1d8fb8',E1:'#8a3ffc',E2:'#b5179e',S2E:'#d9a400',T0:'#7c8bdc',T1:'var(--ink)',T2:'#2a9d6a'};
+const FRAME={S0:'standard test (no restraint)',S1:'braced frame, C3 away from bracing',S2:'6-storey moment frame',S1W:'chevron wind braces beside C3',S1E:'chevron seismic braces beside C3',S1V:'V braces into C3 top',W1:'tension-only X braces, end bays (wind)',W2:'tension-only diagonals from C3 top (wind)',E1:'CBF diagonals from C3 top (seismic)',E2:'EBF, links beside C3 (seismic)',S2E:'6-storey moment frame, Vancouver seismic design',T0:'standard test (no restraint)',T1:'4-storey glulam + CLT',T2:'point-supported CLT, 6 storeys'};
 function pickRun(F,t){const rs=F[t].runs;if(!ORIG.includes(t))return rs.find(r=>r.spring==='nonlinear')||rs[rs.length-1];
   const alt=rs.find(r=>r.load!==rs[0].load),K=alt?alt.K:rs[Math.min(1,rs.length-1)].K;return rs[rs.findIndex(r=>r.load===rs[0].load&&Math.abs(r.K-K)<1e-6)]||rs[0];}
 function caseRow(F,t){const r=pickRun(F,t),st=MAT[TESTS[t]]==='steel',kc=st?E*A/Ls/1e3:10300*GA/Ls/1e3,P0=r.P0??F[t].P0,a=D.amb[TESTS[t]];
@@ -957,7 +983,7 @@ function tables(){
 function selectTest(t){test=t;Object.keys(TESTS).forEach(x=>$('t-'+x).setAttribute('aria-pressed',x===t));try{history.replaceState(null,'','#'+t);}catch(e){}
   resetInputs();inp.conn=CONNDEF[TESTS[t]];drawInputs();
   const runs=D.fire[t].runs;$('krun').innerHTML=runs.map((r,i)=>`<option value="${i}">${r.K?'K = '+f1(r.K)+' kN/mm':'standard, K = 0'}${r.spring?(r.spring==='nonlinear'?', nonlinear (braces buckle/yield)':', linear'):''}${r.load?', '+r.load:''}</option>`).join('');$('krun').value=runs.length>1?1:0;
-  buildScene();tables();liveUpdate();frame();heatCompare();bracedC3();latDesign();v2opts();view2d();}
+  buildScene();tables();liveUpdate();frame();heatCompare();bracedC3();latDesign();overview();v2opts();view2d();}
 function setMode(md){mode=md;$('m-design').setAttribute('aria-pressed',md==='design');$('m-fire').setAttribute('aria-pressed',md==='fire');$('designbar').hidden=md!=='design';$('firebar').hidden=md!=='fire';frame();drawCharts();}
 let timer=null;
 $('play').addEventListener('click',()=>{if(timer){clearInterval(timer);timer=null;$('play').textContent='Play';return;}if(mode!=='fire')setMode('fire');$('play').textContent='Pause';
@@ -973,7 +999,7 @@ async function boot(){
   try{D.heatcmp=(window.HFP_DATA&&HFP_DATA['heat_compare.json'])||await (async()=>{const r=await fetch('data/heat_compare.json');if(!r.ok)throw 0;return r.json();})();}catch(e){D.heatcmp=null;}
   try{D.braced=(window.HFP_DATA&&HFP_DATA['braced_c3.json'])||await (async()=>{const r=await fetch('data/braced_c3.json');if(!r.ok)throw 0;return r.json();})();}catch(e){D.braced=null;}
   try{D.lat=(window.HFP_DATA&&HFP_DATA['lateral.json'])||await (async()=>{const r=await fetch('data/lateral.json');if(!r.ok)throw 0;return r.json();})();}catch(e){D.lat=null;}
-  $('bcheat').addEventListener('change',bracedC3);
+  $('bcheat').addEventListener('change',bracedC3);$('ovheat').addEventListener('change',overview);
   // numerical candidates S1W/S1E/S1V: own tabs when their models and runs exist
   for(const k of CAND){
     const ok=D.amb[k]&&D.braced&&D.braced[k];

@@ -23,5 +23,9 @@ Python 3.12 with openseespy and numpy; export.py also installs matplotlib, pytho
   Type LD CBF, E2 a ductile EBF with 1.0 m shear links beside C3 (both Vancouver seismic).
 - Vancouver hazard: site class C values from Adams et al. (2019), 12CCEE, Table 2. Replace `SITES['Vancouver']['Sa']` in
   `lateral.py` with the NRCan NBC 2020 tool output for the site (XC) and rerun.
-- Run order: `lateral.py`, `lateral.py --wind-only`, `ambient.py <keys>`, `braced_c3.py --heat=both`, `make_datajs.py`.
+- S2 seismic: `python lateral.py --mf` checks S2 (Winnipeg, Rd 1.5 Ro 1.3) and designs S2E, the same 6-storey frame in Vancouver as a
+  CSA S16 Type LD MRF (drift <= 2.5%, strong column / weak beam enforced in X, reported in Y; panel zones reported).
+- Overview table: one row per case at the top of the tool and in the exports (`overview.csv`, `fig_overview.png`) with an
+  elevation thumbnail, C3 factored load, fire load P0, ambient and fire utilization, K, beta, peak force and fire outcome.
+- Run order: `lateral.py`, `lateral.py --wind-only`, `lateral.py --mf`, `ambient.py <keys>`, `braced_c3.py --heat=both`, `make_datajs.py`.
 - Code_Aster is no longer used for new work (heat.py and OpenSees only).

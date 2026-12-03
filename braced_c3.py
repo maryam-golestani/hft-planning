@@ -13,7 +13,7 @@ import model
 from model import build, solve, c3_stiffness, wind_forces, SEC, E_S, H, BRSEC, GIRDER_C3
 
 FY, PHI, FYE = 350.0, 0.9, 460.0
-KEYS = ('S1W', 'S1E', 'S1V', 'W1', 'W2', 'E1', 'E2')
+KEYS = ('S1W', 'S1E', 'S1V', 'W1', 'W2', 'E1', 'E2', 'S2E')
 REF = {'D': 1.0, 'L': 0.25, 'S': 0.25}          # reference fire load (D + 0.25L + 0.25S)
 
 
@@ -223,7 +223,7 @@ def main():
                          t_end=r['fail']['t'] if r['fail'] else None)
                 runs.append(r)
                 print(' ', hm, kind, 'fail', r['fail'], 'Fmax', round(Fm), 't_peak', r['t_peak'], 't50', r['t50'], 'Fmin', round(r['Fmin']), flush=True)
-        out[key] = dict(key=key, layout=model.BUILD[key]['c3b'], site=model.BUILD[key]['site'], design=d, K=K, beta=K * 1e3 / kc,
+        out[key] = dict(key=key, layout=model.BUILD[key].get('c3b'), site=model.BUILD[key]['site'], design=d, K=K, beta=K * 1e3 / kc,
                         P0=P0, Pc3=Pc, eta_ambient=eta_amb, eta_fire=P0 / Cr, curve=curve, backbone=bb, runs=runs)
         os.makedirs('out', exist_ok=True)
         json.dump(out, open('out/braced_c3.json', 'w'), separators=(',', ':'))
