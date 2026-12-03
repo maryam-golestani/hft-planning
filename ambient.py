@@ -1,9 +1,21 @@
 """Ambient analyses: unit load cases D, L, S, W(+X), NBC 2020 combinations, member checks
 (CSA S16-24 / CSA O86-19, simplified), C3 axial load, drift and the C3 unit-force field.
-Writes out/ambient_<key>.json."""
+Writes out/ambient_<key>.json.
+
+Aligned with the project design guidelines (seismic branch, 2026-12-03):
+  - live-load reduction (NBC 4.1.5.8) is applied in the strength combinations only; the fire combinations use the
+    unreduced L, because the 0.25L / 0.5L fire factors already represent the arbitrary-point-in-time load
+    (reducing it again would stack two reductions);
+  - steel columns are checked to CSA S16-24 13.8 by section class (13.8.2 Class 1/2, 13.8.4 Class 3) with the
+    strong and weak axes taken from the column orientation (s16.beam_column), not with fixed 0.85/0.6 factors on Zx;
+  - steel beams: Class 1/2 plastic, Class 3 elastic moment resistance.
+  Still simplified here: wind in +X only (the full design, designs.py, checks +-X and +-Y, notional loads,
+  P-delta and seismic); moment magnitudes of the unit cases are added, which is conservative.
+For the reference designs (MF*, W1/W2/E1/E2) the member sizes come from designs.py (out/design_<key>.json)."""
 import json, math, sys
 import openseespy.opensees as ops
 from model import *
+import s16
 
 PHI = 0.9; FY = 350.0
 COMBOS = {
@@ -38,7 +50,7 @@ def o86_col(sec, L, KD):
 
 def run_case(key, f, N=None, conn=None):
     R = build(key, N=N, conn=conn, cases=f); solve()
-    disp = {t: ops.nodeDisp(t)[:3] for t in R.grid.values()}
+    disp = {t: ops.nodeDisp(t)[:3] for t in list(R.grid.values()) + list(getattr(R, 'links', {}).values())}
     rot = {e['tag']: ops.nodeDisp(e['n1'])[3:6] + ops.nodeDisp(e['n2'])[3:6] for e in R.elems if e['kind'] not in ('brace', 'wall')}
     forces = {}
     for e in R.elems:
@@ -92,7 +104,7 @@ def analyse(key, N=None, conn=None):
                 v = 0.0
                 for c, fc in f.items():
                     x = unit[c]['forces'][t].get(q, 0.0)
-                    if c == 'L':
+                    if c == 'L' and not cn.startswith('Fire'):
                         x *= e.get('llr', 1.0)
                     v += fc * x
                 return v
@@ -115,8 +127,12 @@ def analyse(key, N=None, conn=None):
                 Mz = sum(abs(fc * unit[c]['forces'][t]['Mz']) for c, fc in f.items())
                 if E_S == SEC[e['sec']]['E']:
                     s = SEC[e['sec']]
-                    Cr = s16_Cr(s['A'], min(s['rx'], s['ry']), e['L'])
-                    u = max(0.0, -Nn) / Cr + 0.85 * My / (PHI * s['Zx'] * FY) + 0.6 * Mz / (PHI * s['Zy'] * FY)
+                    Mx_, My_ = (My, Mz) if e.get('sx', True) else (Mz, My)     # section strong / weak axis
+                    if 'd' in s and 'Cw' in s:
+                        u, _ = s16.beam_column(s, max(0.0, -Nn), Mx_, My_, e['L'], braced=R.b['sys'] == 'braced')
+                    else:
+                        Cr = s16_Cr(s['A'], min(s['rx'], s['ry']), e['L'])
+                        u = max(0.0, -Nn) / Cr + 0.85 * Mx_ / (PHI * s['Zx'] * FY) + 0.6 * My_ / (PHI * s['Zy'] * FY)
                 else:
                     Pr, Mr, PE = o86_col(e['sec'], e['L'], KD)
                     P = max(0.0, -Nn)
@@ -129,7 +145,8 @@ def analyse(key, N=None, conn=None):
             M = max(abs(x) for x in Ms)
             s = SEC[e['sec']]
             if s['E'] == E_S:
-                Mr = PHI * s['Zx'] * FY
+                sb = SEC[s.get('bare', e['sec'])]
+                Mr = s16.Mrx_inplane(sb, s16.w_class(sb)) if 'd' in sb else PHI * s['Zx'] * FY
             elif e['sec'].startswith('GL'):
                 Mr = 0.9 * 25.6 * KD * s['b'] * s['d'] ** 2 / 6 * 0.98
             else:
@@ -142,7 +159,7 @@ def analyse(key, N=None, conn=None):
     drift = max(abs(ux[k] - ux[k - 1]) / H for k in range(1, R.N + 1))
     # C3 unit force field (removed column, +1 kN up at C3 top) for superposition
     Kc3, R2 = c3_stiffness(key, N=N, conn=conn)
-    ufield = {t: ops.nodeDisp(t)[:3] for t in R2.grid.values()}
+    ufield = {t: ops.nodeDisp(t)[:3] for t in list(R2.grid.values()) + list(getattr(R2, 'links', {}).values())}
     def ckey(e, RR):
         a_, b_ = e.get('ends', (e['n1'], e['n2']))
         return (e['kind'] if e['kind'] != 'spec' else 'col', tuple(round(v) for v in RR.nodes[a_]), tuple(round(v) for v in RR.nodes[b_]))
@@ -157,14 +174,15 @@ def analyse(key, N=None, conn=None):
             uforce[ckey(e, R2)] = -lf[0] if e['kind'] in ('col', 'spec') else max(abs(lf[4]), abs(lf[10])) / 1e3
     out.update(c3=c3, Kc3=Kc3, drift=drift, roof_ux=ux[-1], react={c: unit[c]['react'] / 1e3 for c in unit})
     # geometry (m) and topology for the viewer, grid nodes only
-    nid = {t: i for i, t in enumerate(sorted(R.grid.values()))}
+    vis = sorted(R.grid.values()) + sorted(getattr(R, 'links', {}).values())     # grid nodes, then EBF link nodes
+    nid = {t: i for i, t in enumerate(vis)}
     def gnode(t):
         if t in nid: return nid[t]
         # aux spring node: map to its grid node by coordinates
         xyz = R.nodes[t]
         for g in R.grid.values():
             if R.nodes[g] == xyz: return nid[g]
-    out['nodes'] = [[round(v / 1000, 3) for v in R.nodes[t]] for t in sorted(R.grid.values())]
+    out['nodes'] = [[round(v / 1000, 3) for v in R.nodes[t]] for t in vis]
     out['elems'] = []
     for e in R.elems:
         a, b2 = e.get('ends', (e['n1'], e['n2']))
@@ -179,8 +197,11 @@ def analyse(key, N=None, conn=None):
                 d['w'] = {c: round(v, 4) for c, v in e['w'].items() if v}
                 d['EI'] = SEC[e['sec']]['E'] * SEC[e['sec']]['Ix']
         out['elems'].append(d)
-    out['disp'] = {c: [[round(v, 2) for v in unit[c]['disp'][t]] for t in sorted(R.grid.values())] for c in unit}
-    out['ufield'] = [[round(v * 1000, 4) for v in ufield.get(t, (0, 0, 0))] for t in sorted(R.grid.values())]  # mm per MN
+    for c in unit:
+        for t in vis:
+            if t not in unit[c]['disp']: unit[c]['disp'][t] = [0.0, 0.0, 0.0]
+    out['disp'] = {c: [[round(v, 2) for v in unit[c]['disp'][t]] for t in vis] for c in unit}
+    out['ufield'] = [[round(v * 1000, 4) for v in ufield.get(t, (0, 0, 0))] for t in vis]  # mm per MN
     return out
 
 

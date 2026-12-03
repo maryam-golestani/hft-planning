@@ -11,3 +11,30 @@ Planning models for hybrid fire tests (HFT) of the ground-floor column C3: W310x
 Fire exposure is the ISO 834 standard fire in every model; runs differ only in the section thermal analysis (EN simplified code method, or 2D heat transfer with heat.py, verified against Code_Aster).
 
 Python 3.12 with openseespy and numpy; export.py also installs matplotlib, python-docx and reportlab on first use.
+
+## Reference designs (branch `seismic`)
+
+Twelve code-designed buildings (24 × 24 m, 6 m bays, 3.81 m storeys). In each one C3 is kept as the W310×97 specimen:
+
+| Key | System | Site |
+|---|---|---|
+| MF6_WPG, MF12_WPG | moment frame, all beam ends moment-connected (S16 Type MD MRF) | Winnipeg (SC0) |
+| MF6_MTL, MF12_MTL | moment frame, Type MD MRF with RBS | Montreal (SC4) |
+| W1_6, W1_12 | X braces in end bays, tension-only, wind design | Winnipeg |
+| W2_6, W2_12 | diagonals into C3's top, tension-only, wind design | Winnipeg |
+| E1_6, E1_12 | diagonals into C3's top, Type LD CBF | Vancouver |
+| E2_6, E2_12 | Type D EBF, links beside C3 | Vancouver |
+
+Bracing runs on both gridlines through C3, and the same layout is repeated on the perimeter gridlines to resist torsion.
+
+    python designs.py [key ...]      # size members -> out/design_<key>.json
+    python run_designs.py [key ...]  # ambient + K_sub + pushover + EN fire runs (OpenSees only) -> out/designs.json
+    python make_datajs.py            # bundle for hfp-tool-draft.html ("Reference designs" buttons and tab)
+
+`designs.py` checks the following:
+- NBC 2020 combinations with wind and earthquake in ±X/±Y, notional loads and U2;
+- the ESFP with computed periods, accidental torsion and drift limits;
+- CSA S16-24 member checks by section class (`s16.py`);
+- Clause 27 capacity design (CBF 27.5/27.6, EBF 27.7 simplified, MRF 27.2/27.3).
+
+Vancouver spectral values at T ≥ 0.5 s are NBC 2015 placeholders. `ambient.py` now uses unreduced L in the fire combinations and S16 class-based column checks.

@@ -45,6 +45,22 @@ SEC = {  # A, Ix(strong), Iy(weak), J, Zx, Zy, rx, ry
     'WALL_EQ': dict(A=20000.0, r=1e9, E=E_S),
 }
 
+# CISC W shapes and square HSS (data/cisc_shapes.json, from the CISC shape tables); existing entries are kept.
+import json as _js, os as _o
+_CISC = _o.path.join(_o.path.dirname(_o.path.abspath(__file__)), 'data', 'cisc_shapes.json')
+if _o.path.exists(_CISC):
+    for _n, _v in _js.load(open(_CISC)).items():
+        if _n.startswith('W'):
+            SEC.setdefault(_n, dict(A=_v['A'], Ix=_v['Ix'], Iy=_v['Iy'], J=_v['J'], Zx=_v['Zx'], Zy=_v['Zy'], Sx=_v['Sx'],
+                                    Sy=_v['Sy'], rx=_v['rx'], ry=_v['ry'], d=_v['d'], b=_v['b'], t=_v['t'], w=_v['w'],
+                                    Cw=_v['Cw'], m=_v['m'], E=E_S, G=G_S))
+        else:
+            SEC.setdefault(_n, dict(A=_v['A'], r=_v['r'], I=_v['I'], Z=_v['Z'], bt=_v['bt'], b=_v['b'], t=_v['t'], m=_v['m'], E=E_S))
+    for _n in list(SEC):     # geometry for the repo's own W entries (from CISC)
+        if _n.startswith('W') and 'd' not in SEC[_n]:
+            _v = _js.load(open(_CISC)).get(_n)
+            if _v: SEC[_n].update(d=_v['d'], b=_v['b'], t=_v['t'], w=_v['w'], Cw=_v['Cw'], Sy=_v['Sy'], m=_v['m'])
+
 # ---- composite floors (steel buildings) ----
 # 76 mm deck + 65 mm cover (140 mm slab), f'c 25 MPa, Ec = 4500*sqrt(f'c) = 22.5 GPa, n = 8.9.
 # Transformed I with b_e = min(L/4, spacing), concrete above the ribs only; S16 cl. 17.3.2 effective
@@ -56,8 +72,21 @@ COMP_I = {('braced', 'W410x46'): 3.03, ('braced', 'W310x33'): 3.83,
           ('mf', 'W410x60'): 2.04, ('mf', 'W310x33'): 3.83}
 
 
+def comp_factor(sysn, sec):
+    """I_composite / I_steel by the COMP_I rule above (b_e = 1500 mm, 65 mm concrete over 76 mm ribs, n = 8.9);
+    reproduces COMP_I (W410x60 mf 2.04, W410x46 braced 3.03) and is used for sections not listed there."""
+    s = SEC[sec]; As, Is = s['A'], s['Ix']; d = s.get('d') or 2 * math.sqrt(s['Ix'] / s['A']) * 1.2
+    bc, tc = 1500 / 8.9, 65.0; Ac = bc * tc; yc = d + 76 + tc / 2; ys = d / 2
+    yb = (As * ys + Ac * yc) / (As + Ac)
+    It = Is + As * (yb - ys) ** 2 + bc * tc ** 3 / 12 + Ac * (yc - yb) ** 2
+    Ie = Is + 0.85 * (It - Is)
+    return round((0.6 * Ie + 0.4 * Is) / Is if sysn == 'mf' else Ie / Is, 2)
+
+
 def comp_sec(sysn, sec):
     f = COMP_I.get((sysn, sec)) if COMPOSITE else None
+    if COMPOSITE and f is None and SEC.get(sec, {}).get('d'):
+        f = comp_factor(sysn, sec)
     if not f:
         return sec
     name = sec + 'c'
@@ -97,6 +126,43 @@ BRSEC = {}
 GIRDER_C3 = {}   # key -> bare girder section for the chevron beams beside C3 (capacity design), else default
 LINE_C3 = 'c'
 
+# ---- seismic design variants (seismic_design.py, 2026-12-03) ----
+# Filled by seismic_design.py from out/seismic_design_<key>.json; empty for the original buildings, which are unchanged.
+COLSEC = {}    # key -> {(i, j, k): section}, overrides col_section()
+BEAMSEC = {}   # key -> {('X' | 'Y', k): bare section} for moment-frame girders/beams on gridlines
+BRBEAM = {}    # key -> {(line, k): bare section} chevron beams in braced X bays ('px' perimeter, 'c' beside C3)
+ORIENT = {}    # key -> 'checker': column strong axis along X where (i + j) is even, along Y otherwise;
+               #        moment-frame beams are pinned where they meet a column's weak axis
+SITE = {}      # key -> dict(name, q50 (kPa)); roof snow is set in LOADS[key]['S']
+INFILL = {}    # key -> bare section for infill beams (and braced-building Y gridline beams), default W310x33
+GRAVCOL = {}   # key -> set of (i, j): moment-frame columns made gravity-only (all beams pinned to them)
+BRSKIP = {}    # key -> set of brace ids left out of the model (tension-only braces that would be in compression)
+TONLY = set()  # keys whose braces are tension-only (nonlinear brace material carries ~no compression)
+
+# ---- reference designs on the C3 gridlines (seismic branch, 2026-12-03) ----
+# Same layout on the gridlines through C3 (X line j = 2, Y line i = 2, lines 'cx' / 'cy') and, for torsional
+# resistance, on the perimeter gridlines (j = 0, 4 and i = 0, 4, lines 'px' / 'py'):
+#   W1 'xend'  X braces in the end bays, tension-only, wind design, Winnipeg
+#   W2 'c3v'   one diagonal per bay from the outer column base up to C3's top, tension-only, wind, Winnipeg
+#   E1 'c3v'   same geometry, tension-compression, CSA S16 Type LD CBF, Vancouver
+#   E2 'ebf'   diagonals to link nodes at e from C3; links between C3 and the brace points, Type D EBF, Vancouver
+#   MF         moment frame (repo S2 layout: all beam ends moment-connected), Winnipeg and Montreal
+# 6 and 12 storeys each. C3 (ground storey, middle) is the W310x97 specimen in every design.
+for _n in (6, 12):
+    for _s in ('WPG', 'MTL'):
+        BUILD[f'MF{_n}_{_s}'] = dict(N=_n, nx=4, ny=4, sx=6000., sy=6000., sys='mf', mat='steel', site=_s, ref='S2')
+    for _c, _lay, _s in (('W1', 'xend', 'WPG'), ('W2', 'c3v', 'WPG'), ('E1', 'c3v', 'VAN'), ('E2', 'ebf', 'VAN')):
+        BUILD[f'{_c}_{_n}'] = dict(N=_n, nx=4, ny=4, sx=6000., sy=6000., sys='braced', mat='steel', lay=_lay, site=_s,
+                                   ref='S01', e=1000.0)
+for _k, _v in list(BUILD.items()):
+    if _v.get('ref'):
+        LOADS[_k] = dict(LOADS[_v['ref']]); CONN[_k] = CONN[_v['ref']]
+TONLY.update({'W1_6', 'W1_12', 'W2_6', 'W2_12'})
+
+
+def strong_x(key, i, j):
+    return ORIENT.get(key) != 'checker' or (i + j) % 2 == 0
+
 
 # ---------- square HSS (CSA G40.21 350W class C), properties from b and t (rounded-corner area ~0.95 x sharp) ----------
 def hss(b, t):
@@ -125,6 +191,9 @@ if _os.path.exists(DESIGN_FILE):
 
 def brace_line(b, p0, p1):
     (i0, j0), (i1, j1) = p0, p1
+    if b.get('lay'):
+        if j0 == j1: return 'cx' if j0 == b['ny'] // 2 else 'px'
+        return 'cy' if i0 == b['nx'] // 2 else 'py'
     if b.get('c3b') and j0 == j1 == b['ny'] // 2:
         return 'c'
     return 'px' if j0 == j1 else 'py'
@@ -138,6 +207,9 @@ def brace_sec(key, b, p0, p1, k):
 
 def col_section(key, k, i, j, b):
     """Column section for storey k (1-based) at grid (i, j)."""
+    ov = COLSEC.get(key, {}).get((i, j, k))
+    if ov:
+        return ov
     if b['mat'] == 'timber':
         return 'GL297x298'
     if key == 'S2':
@@ -160,6 +232,14 @@ def brace_bays(key, b):
         return [((0, 2), (0, 4)), ((nx, 2), (nx, 4)), ((3, 0), (5, 0)), ((3, ny), (5, ny))]
     if b['sys'] == 'mf':
         return []
+    if b['sys'] == 'braced' and b.get('lay'):
+        ic, jc = nx // 2, ny // 2
+        XL, YL = (0, jc, ny), (0, ic, nx)
+        if b['lay'] == 'xend':
+            return [p for j in XL for p in (((0, j), (1, j)), ((nx - 1, j), (nx, j)))] + \
+                   [p for i in YL for p in (((i, 0), (i, 1)), ((i, ny - 1), (i, ny)))]
+        return [p for j in XL for p in (((ic - 1, j), (ic, j)), ((ic, j), (ic + 1, j)))] + \
+               [p for i in YL for p in (((i, jc - 1), (i, jc)), ((i, jc), (i, jc + 1)))]
     if b['sys'] == 'braced':
         bays = [((1, 0), (2, 0)), ((2, 0), (3, 0)), ((1, ny), (2, ny)), ((2, ny), (3, ny)),
                 ((0, 1), (0, 2)), ((0, 2), (0, 3)), ((nx, 1), (nx, 2)), ((nx, 2), (nx, 3))]
@@ -211,28 +291,36 @@ def build(key, N=None, removed=False, conn=None, cases=None, with_loads=True, nl
             ops.fix(R.grid[(i2, ny // 2, 0)], 1, 1, 1, 1, 1, 1)
     ic, jc = nx // 2, ny // 2
     R.c3 = R.grid[(ic * hx, jc, 1)]; R.c3base = R.grid[(ic * hx, jc, 0)]
+    R.links = {}
+    if b.get('lay') == 'ebf':          # link-end nodes at e from the middle column of each braced gridline
+        ee = b['e']
+        for k in range(1, N + 1):
+            for d, ln, sgn, xyz in [('x', j, sg_, (ic * sx + sg_ * ee, j * sy, k * H)) for j in (0, jc, ny) for sg_ in (-1, 1)] + \
+                                   [('y', i, sg_, (i * sx, jc * sy + sg_ * ee, k * H)) for i in (0, ic, nx) for sg_ in (-1, 1)]:
+                t = newtag(); ops.node(t, *xyz); R.nodes[t] = xyz; R.links[(d, ln, sgn, k)] = t
     # transforms
     ops.geomTransf('Linear', 1, 1.0, 0.0, 0.0)   # columns
     ops.geomTransf('Linear', 2, 0.0, 0.0, 1.0)   # beams
+    ops.geomTransf('Linear', 3, 0.0, 1.0, 0.0)   # columns with strong axis along Y (ORIENT 'checker')
     mtag = [100]
     def emat(k):
         mtag[0] += 1; ops.uniaxialMaterial('Elastic', mtag[0], k); return mtag[0]
     def brace_mat(sec, Lb):
         """nonlinear brace (stress-strain): tension yield at RyFy = 460 MPa; compression peak at the S16 buckling
-        stress with phi = 1 and RyFy, dropping to 30 % of it (post-buckling) over 4x the buckling strain."""
+        stress with phi = 1 and RyFy, dropping to 30 % of it (post-buckling) over 4x the buckling strain.
+        Tension-only braces (TONLY) carry ~1 % of that in compression."""
         s = SEC[sec]; fye = 460.0
         lam = Lb / s['r'] * math.sqrt(fye / (math.pi ** 2 * E_S))
         fcr = fye * (1 + lam ** 2.68) ** (-1 / 1.34)
+        if key in TONLY: fcr = 0.01 * fcr
         mtag[0] += 1; ec, et = fcr / E_S, fye / E_S
         ops.uniaxialMaterial('Hysteretic', mtag[0], fye, et, fye * 1.01, 20 * et, fye * 1.02, 100 * et,
                              -fcr, -ec, -0.3 * fcr, -5 * ec, -0.3 * fcr, -100 * ec, 1.0, 1.0, 0.0, 0.0, 0.0)
         return mtag[0]
-    def elastic(n1, n2, sec, kind, transf, w=None):
+    def elastic(n1, n2, sec, kind, transf, w=None, rel=None):
         s = SEC[sec]; t = newtag()
-        if transf == 1:   # column: strong axis bending about local y (in X-Z plane)
-            ops.element('elasticBeamColumn', t, n1, n2, s['A'], s['E'], s['G'], s['J'], s['Ix'], s['Iy'], 1)
-        else:
-            ops.element('elasticBeamColumn', t, n1, n2, s['A'], s['E'], s['G'], s['J'], s['Ix'], s['Iy'], 2)
+        # transf 1: column, strong-axis bending in the X-Z plane; 3: column, strong axis in Y-Z; 2: beams
+        ops.element('elasticBeamColumn', t, n1, n2, s['A'], s['E'], s['G'], s['J'], s['Ix'], s['Iy'], transf, *(rel or []))
         x1, x2 = R.nodes[n1], R.nodes[n2]
         L = math.dist(x1, x2)
         e = dict(tag=t, kind=kind, sec=sec, n1=n1, n2=n2, L=L, w=w or {})
@@ -247,13 +335,13 @@ def build(key, N=None, removed=False, conn=None, cases=None, with_loads=True, nl
         kv = [big_t, big_t, big_t, big_r, big_r, big_r]; kv[axis] = kth
         R.kspring[et] = tuple(kv)
         R.springs.append(et); return t
-    def beam(p, q, sec, kind, kth, w):
+    def beam(p, q, sec, kind, kth, w, rel=None):
         """beam between registry nodes p,q; kth None = rigid; axis by direction."""
         n1, n2 = R.grid[p], R.grid[q]
         axis = 4 if abs(R.nodes[n1][0] - R.nodes[n2][0]) > 1 else 3
         if kth is not None:
             n1 = spring_end(n1, axis, kth); n2 = spring_end(n2, axis, kth)
-        e = elastic(n1, n2, sec, kind, 2, w); e['ends'] = (R.grid[p], R.grid[q]); return e
+        e = elastic(n1, n2, sec, kind, 2, w, rel); e['ends'] = (R.grid[p], R.grid[q]); return e
     # columns
     for k in range(1, N + 1):
         for i in range(nx + 1):
@@ -261,8 +349,8 @@ def build(key, N=None, removed=False, conn=None, cases=None, with_loads=True, nl
                 if removed and k == 1 and (i, j) == (ic, jc):
                     continue
                 sec = col_section(key, k, i, j, b)
-                e = elastic(R.grid[(i * hx, j, k - 1)], R.grid[(i * hx, j, k)], sec, 'col', 1)
-                e['grid'] = (i, j, k)
+                e = elastic(R.grid[(i * hx, j, k - 1)], R.grid[(i * hx, j, k)], sec, 'col', 1 if strong_x(key, i, j) else 3)
+                e['grid'] = (i, j, k); e['sx'] = strong_x(key, i, j)
                 if (i, j, k) == (ic, jc, 1): e['kind'] = 'spec'
     # floors
     kPa = 1e-3
@@ -280,6 +368,11 @@ def build(key, N=None, removed=False, conn=None, cases=None, with_loads=True, nl
             kgir = None if sysn == 'mf' else conn * E_S * SEC[sg0]['Ix'] / sx  # shear-tab spring on bare steel
             kinf = 1e6
             # girders along X on every gridline j (split at midspan nodes)
+            ybays = {(p0[0], min(p0[1], p1[1])): brace_line(b, p0, p1) for (p0, p1) in brace_bays(key, b) if p0[0] == p1[0]}
+            xbays = {}
+            for (p0, p1) in brace_bays(key, b):
+                if p0[1] == p1[1]:
+                    xbays[(min(p0[0], p1[0]), p0[1])] = brace_line(b, p0, p1)
             for j in range(ny + 1):
                 for i2 in range(nx * 2):
                     p, qn = (i2, j, k), (i2 + 1, j, k)
@@ -288,25 +381,78 @@ def build(key, N=None, removed=False, conn=None, cases=None, with_loads=True, nl
                     n1, n2 = R.grid[p], R.grid[qn]
                     e_k = []
                     a = n1; c = n2
-                    if kgir is not None and i2 % 2 == 0: a = spring_end(n1, 4, kgir)
-                    if kgir is not None and i2 % 2 == 1: c = spring_end(n2, 4, kgir)
+                    lk = b.get('lay') == 'ebf' and j in (0, jc, ny) and i2 in (2 * ic - 1, 2 * ic)
+                    if kgir is not None and i2 % 2 == 0 and not (lk and i2 == 2 * ic): a = spring_end(n1, 4, kgir)
+                    if kgir is not None and i2 % 2 == 1 and not (lk and i2 == 2 * ic - 1): c = spring_end(n2, 4, kgir)
                     sgx = sg
                     if key in GIRDER_C3 and j == ny // 2 and nx - 2 <= i2 < nx + 2:
                         sgx = GIRDER_C3[key]     # capacity-designed chevron beam (bare steel)
-                    e = elastic(a, c, sgx, 'girder', 2, {}); e['ends'] = (n1, n2); e['half'] = True
+                    bay = (i2 // 2, j)
+                    if key in BRBEAM and bay in xbays:
+                        sgx = BRBEAM[key].get((xbays[bay], k), sgx)
+                    if sysn == 'mf' and ('X', k) in BEAMSEC.get(key, {}):
+                        sgx = comp_sec('mf', BEAMSEC[key][('X', k)])
+                    rel = None
+                    if sysn == 'mf':     # pin the end that meets a column's weak axis
+                        ci = i2 // 2 if i2 % 2 == 0 else (i2 + 1) // 2
+                        if not strong_x(key, ci, j) or (ci, j) in GRAVCOL.get(key, ()):
+                            rel = ['-releasey', 1 if i2 % 2 == 0 else 2]
+                    if lk:   # split: link (C3 to link node, rigid at C3) + beam outside the link
+                        ln = R.links[('x', j, -1 if i2 == 2 * ic - 1 else 1, k)]
+                        if i2 == 2 * ic - 1:
+                            e = elastic(a, ln, sgx, 'girder', 2, {}); e['ends'] = (n1, ln)
+                            e2 = elastic(ln, c, sgx, 'link', 2, {}); e2['ends'] = (ln, n2)
+                        else:
+                            e2 = elastic(a, ln, sgx, 'link', 2, {}); e2['ends'] = (n1, ln)
+                            e = elastic(ln, c, sgx, 'girder', 2, {}); e['ends'] = (ln, n2)
+                        for x in (e, e2):
+                            x.update(half=True, bay=bay, gj=j, k=k, line=xbays[bay])
+                        continue
+                    e = elastic(a, c, sgx, 'girder', 2, {}, rel); e['ends'] = (n1, n2); e['half'] = True
+                    e['bay'] = bay; e['gj'] = j; e['k'] = k
+                    if b.get('lay') and bay in xbays: e['line'] = xbays[bay]
             # Y beams every 3 m: gridlines (connect columns) and midlines (pinned infill)
             for i2 in range(nx * 2 + 1):
                 trib = (sx / 2) * (0.5 if i2 in (0, nx * 2) else 1.0)
                 w = {c: q[c] * trib for c in q}
                 on_grid = i2 % 2 == 0
-                sb = sg if (sysn == 'mf' and on_grid) else comp_sec(sysn, 'W310x33')
+                sb = sg if (sysn == 'mf' and on_grid) else comp_sec(sysn, INFILL.get(key, 'W310x33'))
+                if sysn == 'mf' and on_grid and ('Y', k) in BEAMSEC.get(key, {}):
+                    sb = comp_sec('mf', BEAMSEC[key][('Y', k)])
                 for j in range(ny):
+                    rel = None
+                    if b.get('lay') and on_grid and (i2 // 2, j) in ybays:
+                        sby = BRBEAM.get(key, {}).get((ybays[(i2 // 2, j)], k), INFILL.get(key, 'W310x33'))
+                        sby = comp_sec(sysn, sby)
+                        if b['lay'] == 'ebf' and j in (jc - 1, jc):   # split at the link node
+                            kb = conn * E_S * SEC[SEC[sby].get('bare', sby)]['Ix'] / sy
+                            ln = R.links[('y', i2 // 2, -1 if j == jc - 1 else 1, k)]
+                            nfar = R.grid[(i2, j if j == jc - 1 else j + 1, k)]; nc3 = R.grid[(i2, jc, k)]
+                            fs = spring_end(nfar, 3, kb)
+                            if j == jc - 1:
+                                e = elastic(fs, ln, sby, 'beam', 2, w); e['ends'] = (nfar, ln)
+                                e2 = elastic(ln, nc3, sby, 'link', 2, w); e2['ends'] = (ln, nc3)
+                            else:
+                                e2 = elastic(nc3, ln, sby, 'link', 2, w); e2['ends'] = (nc3, ln)
+                                e = elastic(ln, fs, sby, 'beam', 2, w); e['ends'] = (ln, nfar)
+                            for x in (e, e2):
+                                x.update(gi=i2, k=k, jj=j, line=ybays[(i2 // 2, j)])
+                            continue
+                        e = beam((i2, j, k), (i2, j + 1, k), sby, 'beam', conn * E_S * SEC[SEC[sby].get('bare', sby)]['Ix'] / sy, w)
+                        e.update(gi=i2, k=k, jj=j, line=ybays[(i2 // 2, j)])
+                        continue
                     if on_grid:
                         kb = None if sysn == 'mf' else conn * E_S * SEC[SEC[sb].get('bare', sb)]['Ix'] / sy
                         kind = 'beam'
+                        if sysn == 'mf':   # pin ends that meet a column's weak axis
+                            pin = [n for n, jj in ((1, j), (2, j + 1)) if strong_x(key, i2 // 2, jj)
+                                   or (i2 // 2, jj) in GRAVCOL.get(key, ())]
+                            if pin and ORIENT.get(key) == 'checker':
+                                rel = ['-releasey', 3 if len(pin) == 2 else pin[0]]
                     else:
                         kb = kinf; kind = 'infill'
-                    beam((i2, j, k), (i2, j + 1, k), sb, kind, kb, w)
+                    e = beam((i2, j, k), (i2, j + 1, k), sb, kind, kb, w, rel)
+                    e['gi'] = i2; e['k'] = k; e['jj'] = j
         elif sysn == 'glulam':
             for j in range(ny + 1):
                 trib = sy * (0.5 if j in (0, ny) else 1.0)
@@ -335,6 +481,33 @@ def build(key, N=None, removed=False, conn=None, cases=None, with_loads=True, nl
                 sec = brace_sec(key, b, p0, p1, k)
                 # chevron: from bottom corners to midspan node at top (girder midspan exists only in X)
                 (i0, j0), (i1, j1) = p0, p1
+                if b.get('lay'):
+                    ln_ = brace_line(b, p0, p1)
+                    def gnode(i, j, kk):
+                        return R.grid[(i * 2, j, kk)]
+                    if b['lay'] == 'xend':
+                        pairs_ = [(gnode(i0, j0, k - 1), gnode(i1, j1, k)), (gnode(i1, j1, k - 1), gnode(i0, j0, k))]
+                    else:
+                        xdir = j0 == j1
+                        mid = (ic, j0) if xdir else (i0, jc)
+                        outer = p0 if p1 == mid else p1
+                        if b['lay'] == 'c3v':
+                            topn = gnode(mid[0], mid[1], k)
+                        else:
+                            sg_ = -1 if (outer[0] < ic if xdir else outer[1] < jc) else 1
+                            topn = R.links[('x', j0, sg_, k) if xdir else ('y', i0, sg_, k)]
+                        pairs_ = [(gnode(outer[0], outer[1], k - 1), topn)]
+                    for ib, (na, nb) in enumerate(pairs_):
+                        xdir = j0 == j1
+                        bid = (ln_, j0 if xdir else i0, min(i0, i1) if xdir else min(j0, j1), k, ib)
+                        t = newtag()       # consumed even when skipped, so element tags stay the same between runs
+                        if bid in BRSKIP.get(key, ()):
+                            continue
+                        Lb_ = math.dist(R.nodes[na], R.nodes[nb])
+                        mt = brace_mat(sec, Lb_) if nlbr else emat(E_S)
+                        ops.element('truss', t, na, nb, SEC[sec]['A'], mt)
+                        R.elems.append(dict(tag=t, kind='brace', sec=sec, n1=na, n2=nb, L=Lb_, w={}, line=ln_, k=k, bid=bid))
+                    continue
                 if b.get('c3b') == 'V' and brace_line(b, p0, p1) == 'c':   # V: bottom midspan to top corners
                     top = None
                     bots = [(R.grid[(i0 * 2 + 1, j0, k - 1)], R.grid[(i0 * 2, j0, k)]), (R.grid[(i0 * 2 + 1, j0, k - 1)], R.grid[(i1 * 2, j1, k)])]
@@ -351,7 +524,8 @@ def build(key, N=None, removed=False, conn=None, cases=None, with_loads=True, nl
                     pairs = bots
                 for (na, nb) in pairs:
                     t = newtag(); ops.element('truss', t, na, nb, SEC[sec]['A'], mt)
-                    R.elems.append(dict(tag=t, kind='brace', sec=sec, n1=na, n2=nb, L=math.dist(R.nodes[na], R.nodes[nb]), w={}))
+                    R.elems.append(dict(tag=t, kind='brace', sec=sec, n1=na, n2=nb, L=math.dist(R.nodes[na], R.nodes[nb]), w={},
+                                        line=brace_line(b, p0, p1), k=k))
             else:
                 hx_ = 1
                 (i0, j0), (i1, j1) = p0, p1
@@ -363,7 +537,8 @@ def build(key, N=None, removed=False, conn=None, cases=None, with_loads=True, nl
     for k in range(1, N + 1):
         m = newtag(); xyz = (nx * sx / 2, ny * sy / 2 + 1.0, k * H)
         ops.node(m, *xyz); ops.fix(m, 0, 0, 1, 1, 1, 0)
-        slaves = [R.grid[(i2, j, k)] for i2 in range(nx * hx + 1) for j in range(ny + 1)]
+        slaves = [R.grid[(i2, j, k)] for i2 in range(nx * hx + 1) for j in range(ny + 1)] + \
+                 [t for (d, ln, sg_, kk), t in R.links.items() if kk == k]
         ops.rigidDiaphragm(3, m, *slaves); R.masters[k] = m
     # column self-weight (N) at each column top
     R.colw = 1.0 if steel else 0.73  # N/mm
@@ -374,7 +549,7 @@ def build(key, N=None, removed=False, conn=None, cases=None, with_loads=True, nl
 
 def wind_forces(R):
     """NBC 2020 static wind, Winnipeg q50 = 0.45 kPa, Cg = 2.0, Cp net 1.3; returns storey forces (N)."""
-    q = 0.45e-3; Bw = R.b['nx'] * R.b['sx']
+    q = SITE.get(R.key, {}).get('q50', 0.45) * 1e-3; Bw = R.b['nx'] * R.b['sx']
     F = {}
     for k in range(1, R.N + 1):
         z = k * H / 1000.0

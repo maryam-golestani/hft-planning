@@ -26,6 +26,11 @@ p{margin:0 0 10px;max-width:80ch}
 .runbtn:disabled{opacity:.45;cursor:not-allowed}.runstat{font:13px Inter,sans-serif;color:var(--mute)}
 .runlog{max-height:220px;overflow:auto;background:var(--soft);border:1px solid var(--rule);border-radius:9px;padding:10px 12px;font:12px/1.45 ui-monospace,Consolas,monospace;white-space:pre-wrap;margin:10px 0}
 body[data-tab=papers] .pl{display:none!important}body:not([data-tab=papers]) .pp{display:none!important}
+body[data-tab=designs] .pl{display:none!important}body:not([data-tab=designs]) .pd{display:none!important}
+.tlab{font:600 12px Inter,sans-serif;letter-spacing:.03em;text-transform:uppercase;color:var(--mute);margin-right:4px}
+.drow{cursor:pointer}.drow:hover td{background:var(--soft)}.drow.sel td{background:var(--soft);font-weight:600}
+td.bad{color:#c0262d;font-weight:600}td.ok{color:#2a9d6a}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px}
 .toptabs{margin:10px 0 6px}
 .papers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px}
 .pitch{font-size:15px;max-width:90ch;margin:0 0 18px}
@@ -96,10 +101,11 @@ a{color:var(--st)}
 
 <section class="band"><div class="wrap">
 <h1>HFT planning</h1>
-<div class="seg toptabs" role="tablist" aria-label="Section"><button id="tab-planner" aria-pressed="true">Planner</button><button id="tab-papers" aria-pressed="false">Paper drafts</button></div>
+<div class="seg toptabs" role="tablist" aria-label="Section"><button id="tab-planner" aria-pressed="true">Planner</button><button id="tab-papers" aria-pressed="false">Paper drafts</button><button id="tab-designs" aria-pressed="false">Reference designs</button></div>
 <p class="pl" style="margin-top:8px">OpenSees models of the four reference buildings, with member checks under NBC 2020 combinations, the substructure stiffness at the middle ground-floor column (C3), and virtual 1-DOF hybrid fire tests. Code_Aster reproduces the stiffness and dead-load results. Change the inputs on the right to recompute loads, utilization, stiffness and a quick fire estimate.</p>
 <div class="bar pl">
 <div class="seg" role="group" aria-label="Test" id="tests"></div>
+<div id="tests2wrap" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px"><span class="tlab">Reference designs</span><div class="seg" role="group" aria-label="Reference designs" id="tests2"></div></div>
 <div class="seg" role="group" aria-label="View mode"><button id="m-design" aria-pressed="true">Design checks</button><button id="m-fire" aria-pressed="false">Fire test</button></div>
 <div class="runbox"><select id="runengine" aria-label="Model to run" title="Code_Aster checks the building model (C3 stiffness, dead load); the fire runs are OpenSees only"><option value="opensees" selected>OpenSees</option><option value="aster">Code_Aster check</option><option value="both">OpenSees + Code_Aster</option></select><select id="runwhat" aria-label="What to run"><option value="ambient">Ambient models + K sweep</option><option value="fire">Fire runs</option><option value="all" selected>Everything</option><option value="export">Export results (Word, PDF, LaTeX, notebook, CSV, zip)</option></select><select id="runheat" aria-label="Section thermal analysis" title="How the specimen section temperatures are calculated. The fire exposure is the same ISO 834 standard fire in every case. With Code_Aster selected, 2D heat transfer also solves both sections in Code_Aster to check heat.py (adds about 70 min)."><option value="en">Section thermal analysis: EN simplified (code method)</option><option value="ht">Section thermal analysis: 2D heat transfer</option><option value="both" selected>Section thermal analysis: both (2D heat transfer shown by default)</option></select><button id="runbtn" class="runbtn">Run models</button><span id="runstat" class="runstat"></span></div>
 </div>
@@ -263,6 +269,15 @@ a{color:var(--st)}
 <div class="scroll"><table id="bcdes"></table></div>
 </div></section>
 
+<section class="band pd" id="dsec"><div class="wrap">
+<h2>Reference designs: C3 = W310×97 in every building</h2>
+<p class="note">Code designs (NBC 2020 Part 4, CSA S16-24 incl. Clause 27) of the 24 m × 24 m, 6 m bay, 3.81 m storey building in 12 variants. C3 (ground storey, middle column) is kept as the W310×97 specimen; every other member is sized by <code>designs.py</code>. Fire runs: OpenSees 1-DOF hybrid test with EN 1993-1-2 heating of the 1 h board (15.9 mm Type X), fire load D + 0.25L + 0.25S with unreduced L. Click a row for the member sizes and checks; the buttons under "Reference designs" in the Planner open each building in 3D.</p>
+<p class="note" id="dhead"></p>
+<div class="scroll"><table id="dtab"></table></div>
+<div class="dgrid" id="ddet" style="margin-top:16px"></div>
+<p class="note" id="dnotes"></p>
+</div></section>
+
 <section class="band pl" style="background:var(--soft)"><div class="wrap two">
 <div>
 <h2>Member checks</h2>
@@ -324,9 +339,16 @@ const f0 = x => (Math.round(x)||0).toLocaleString('en-CA'), f1 = x => (+x).toFix
 const TESTS = {S0:'S01',S1:'S01',S1W:'S1W',S1E:'S1E',S1V:'S1V',S2:'S2',T0:'T01',T1:'T01',T2:'T2'};
 const ORIG = ['S0','S1','S2','T0','T1','T2'];   // the test matrix; S1W/S1E/S1V are numerical candidates
 const MAT = {S01:'steel',S1W:'steel',S1E:'steel',S1V:'steel',S2:'steel',T01:'timber',T2:'timber'};
+const DKEYS = ['MF6_WPG','MF6_MTL','MF12_WPG','MF12_MTL','W1_6','W1_12','W2_6','W2_12','E1_6','E1_12','E2_6','E2_12'];
+const DSYS = {MF:'moment frame, all beam ends moment-connected', W1:'X braces in the end bays, tension-only (wind)', W2:'diagonals into C3’s top, tension-only (wind)', E1:'diagonals into C3’s top, Type LD CBF', E2:'Type D EBF, links beside C3'};
+const DSITE = {WPG:'Winnipeg', MTL:'Montreal', VAN:'Vancouver'};
+const dN = k => +(k.startsWith('MF') ? k.match(/^MF(\d+)/)[1] : k.match(/_(\d+)$/)[1]);
+const dFam = k => k.startsWith('MF') ? 'MF' : k.slice(0, 2);
+const dSite = k => k.startsWith('MF') ? k.slice(-3) : (k.startsWith('W') ? 'WPG' : 'VAN');
 const NAMES = {S01:'Braced steel, 12 storeys',S1W:'Braced steel, 12 storeys, chevron wind braces beside C3 (Winnipeg)',S1E:'Braced steel, 12 storeys, chevron seismic braces beside C3 (Vancouver)',S1V:'Braced steel, 12 storeys, V braces into C3 (Winnipeg)',S2:'Steel moment frame, 6 storeys',T01:'Glulam + CLT + topping, 4 storeys',T2:'Point-supported CLT, 6 storeys'};
 const D = {};
 let test = 'S1', mode = 'design', reg = 'CA';
+DKEYS.forEach(k => { TESTS[k] = k; MAT[k] = 'steel'; NAMES[k] = `${k}: ${dN(k)} storeys, ${DSYS[dFam(k)]}, ${DSITE[dSite(k)]}`; });
 try { const h = location.hash.slice(1); if (TESTS[h]) test = h; } catch (e) {}
 
 // ---------- live calculator (port of loads.py) ----------
@@ -377,6 +399,8 @@ function live(){
 function Klive(){ const s=D.ksweep[TESTS[test]]; let i=s.N.indexOf(inp.N); if(i<0) i=inp.N<s.N[0]?0:s.N.length-1; const j=Math.min(inp.conn,s.conn.length-1); return {K:s.K[i][j],exact:s.N.indexOf(inp.N)>=0}; }
 const CONNLAB={S1W:['shear tabs, 2 EI/L'],S1E:['shear tabs, 2 EI/L'],S1V:['shear tabs, 2 EI/L'],S01:['0.5 EI/L','1 EI/L','2 EI/L','3 EI/L','5 EI/L'],S2:['bare steel beams','0.75 × composite I','composite (reference)','1.3 × composite I'],T01:['500 kNm/rad','1 000 kNm/rad','2 000 kNm/rad'],T2:['minor direction pinned','both directions continuous']};
 const CONNDEF={S1W:0,S1E:0,S1V:0,S01:2,S2:2,T01:0,T2:0};
+DKEYS.forEach(k => { BDEF[k] = Object.assign({}, BDEF[k.startsWith('MF') ? 'S2' : 'S01'], {N: dN(k)});
+  CONNLAB[k] = [k.startsWith('MF') ? 'moment connections (as designed)' : 'shear tabs, 2 EI/L (as designed)']; CONNDEF[k] = 0; });
 
 // ---------- quick 1-DOF fire estimate (JS) ----------
 function iso(t){return 20+345*Math.log10(8*t+1);}
@@ -401,7 +425,8 @@ function quickFire(P0,K){const out=[],mat=MAT[TESTS[test]];
   return out;}
 
 // ---------- UI: tests, regions, inputs ----------
-$('tests').innerHTML = Object.keys(TESTS).map(t=>`<button id="t-${t}" class="${MAT[TESTS[t]]==='steel'?'st':'tm'}" aria-pressed="${t===test}">${t}</button>`).join('');
+$('tests2').innerHTML = DKEYS.map(t=>`<button id="t-${t}" class="st" aria-pressed="${t===test}" title="${NAMES[t]}">${t.replace('_',' ')}</button>`).join('');
+$('tests').innerHTML = Object.keys(TESTS).filter(t=>!DKEYS.includes(t)).map(t=>`<button id="t-${t}" class="${MAT[TESTS[t]]==='steel'?'st':'tm'}" aria-pressed="${t===test}">${t}</button>`).join('');
 const REGIONS=[]; // Canada only for now (US/EU code kept, add 'CA','US','EU' here to bring them back)
 $('regs').innerHTML = REGIONS.length?REGIONS.map(r=>`<button id="g-${r}" aria-pressed="${r===reg}">${r}</button>`).join(''):'<span style="font:600 13px Inter,sans-serif;padding:0 10px">Canada: NBC 2020, CSA S16, CSA O86</span>';
 const FIELDS=[['N','Storeys',1],['bx','Bay x (m)',0.1],['by','Bay y (m)',0.1],['base','Floor dead excl. partitions (kPa)',0.01],['part','Partitions (kPa)',0.05],['roof','Roof dead (kPa)',0.01],['L','Office live (kPa)',0.05],['S','Roof snow (kPa)',0.01],['alpha','Fire live factor α / ψ',0.05],['colw','Column self-weight (kN/m)',0.05]];
@@ -440,8 +465,8 @@ let renderer, scene, camera, meshes=[], cam={th:-0.75,ph:0.42,r:70,tx:12,ty:12,t
 const COLS = ['#6f8fd6','#4fa3a5','#e3b23c','#e0702e','#c0262d'];
 function rampC(u){const s=[0,0.5,0.75,0.95,1.05];for(let i=s.length-1;i>=0;i--)if(u>=s[i]){if(i===s.length-1)return new THREE.Color(COLS[i]);const f=(u-s[i])/(s[i+1]-s[i]);return new THREE.Color(COLS[i]).lerp(new THREE.Color(COLS[i+1]),f);}return new THREE.Color(COLS[0]);}
 function axC(n,mx){const f=Math.min(1,Math.abs(n)/mx);return n<0?new THREE.Color('#e8e8ee').lerp(new THREE.Color('#1d2bd8'),f):new THREE.Color('#e8e8ee').lerp(new THREE.Color('#c0262d'),f);}
-const TYPEC={col:'#55596a',spec:'#ff6a00',girder:'#1d2bd8',beam:'#4a6cf0',infill:'#9aa3c7',brace:'#c0262d',clt:'#c8964a',wall:'#c0262d'};
-const SIZE={col:0.32,spec:0.6,girder:0.26,beam:0.2,infill:0.12,brace:0.14,clt:0.12,wall:0.1};
+const TYPEC={col:'#55596a',spec:'#ff6a00',girder:'#1d2bd8',beam:'#4a6cf0',infill:'#9aa3c7',brace:'#c0262d',clt:'#c8964a',wall:'#c0262d',link:'#e08a1e'};
+const SIZE={col:0.32,spec:0.6,girder:0.26,beam:0.2,infill:0.12,brace:0.14,clt:0.12,wall:0.1,link:0.3};
 function init3d(){
   const v=$('view'); renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setPixelRatio(Math.min(2,devicePixelRatio)); v.prepend(renderer.domElement);
   scene=new THREE.Scene(); camera=new THREE.PerspectiveCamera(35,1,0.1,1000);
@@ -879,8 +904,9 @@ function keyPlan(m,G,g,view,zf){const box=$('v2key');if(!box)return;const sv=box
 function tables(){
   const key=TESTS[test], m=D.amb[key], ci=+$('combo').value;
   const kinds={}; m.elems.forEach(e=>{if(e.k==='wall'||(e.k==='clt'&&key==='T01'))return;const u=Math.max(...e.r.slice(0,5).map(r=>r[0]));const k=kinds[e.k]||(kinds[e.k]={n:0,max:0,over:0,s:new Set()});k.n++;k.max=Math.max(k.max,u);if(u>1.0)k.over++;k.s.add(e.s);});
-  const KN={col:'Columns',spec:'Specimen C3',girder:'Girders',beam:'Gridline beams',infill:'Infill beams',brace:'Braces',clt:'CLT strips'};
+  const KN={col:'Columns',spec:'Specimen C3',girder:'Girders',beam:'Gridline beams',infill:'Infill beams',brace:'Braces',clt:'CLT strips',link:'EBF links'};
   $('mnote').innerHTML=`${NAMES[key]}: ${m.elems.length} members, ${m.nodes.length} nodes. Max over C1–C5 ambient combinations. Wind drift ${f0(1/m.drift)}: h/${f0(1/m.drift)} under 1.0W (NBC limit h/500).`;
+  if(D.designs&&D.designs[key]){const G=D.designs[key];$('mnote').innerHTML+=` Reference design (${G.system}, ${G.site}, ${G.SC}${G.clause27?', Clause 27':''}). Sized by designs.py: C3 η = ${f3(G.C3.ratio)} (${G.C3.gov.combo||''}); the full checks (±X/±Y wind and earthquake, notional loads, P-Δ, capacity design) are in the Reference designs tab. The table below is the simplified +X-wind check of ambient.py.`;}
   if(D.braced&&D.braced[key]){const B=D.braced[key],dz=B.design.braces;$('mnote').innerHTML+=` Numerical candidate (not in the test matrix). Braces beside C3, storeys 1–4: ${dz.c0.sec.replace('HSS','HSS ')}${B.site==='Vancouver'?`; sized for Vancouver seismic (V = ${f0(B.design.seismic.V)} kN, Type LD), chevron beams beside C3 ${dz.chevron_beam.sec}. The checks below use the Winnipeg gravity and wind combinations only`:''}. The live specimen check (top left) is a tributary hand estimate and ignores the gravity share the braces pick up; the 3D model gives C3 η = ${f2(B.eta_ambient)} and a fire load P₀ = ${f0(B.P0)} kN, which the fire runs use.`;}
   $('sumtab').innerHTML='<tr><th>Member group</th><th class="l">Sections</th><th>Count</th><th>Max η</th><th>η &gt; 1</th></tr>'+Object.entries(kinds).map(([k,v])=>`<tr><td>${KN[k]||k}</td><td class="l">${[...v.s].join(', ').replace(/f1\.\d+/,'')}</td><td>${v.n}</td><td class="${v.max>1.005?'bad':''}">${f2(v.max)}</td><td>${v.over}</td></tr>`).join('');
   const top=m.elems.map((e,i)=>({e,u:e.r[ci][0]})).filter(x=>x.e.k!=='wall').sort((a,b)=>b.u-a.u).slice(0,10);
@@ -895,6 +921,44 @@ function tables(){
     +panel('C3 restraint stiffness K_sub','kN/mm','K_os','K_aster',f2)+panel('C3 axial force under dead load','kN','P_os','P_aster',f0);
   asterGraphs();
 }
+
+// ---------- Reference designs tab ----------
+let dSel=null;
+const DLINE={cx:'X line through C3',cy:'Y line through C3',px:'X perimeter lines',py:'Y perimeter lines'};
+function designsTab(){const G=D.designs;if(!G){$('dhead').textContent='No reference designs yet (run designs.py and run_designs.py, then make_datajs.py).';return;}
+  const ks=DKEYS.filter(k=>G[k]);
+  const fe=(g,sp)=>{const r=(g.fire||[]).find(x=>x.spring===sp);return r?(r.t_end!=null?f0(r.t_end)+' min':'> 180 min'):'–';};
+  const cls=x=>x>1.005?'bad':(x>=0.9?'ok':'');
+  $('dhead').innerHTML=`${ks.length} designs. η = utilization of C3 (W310×97) in its governing check; the target is about 1.0. Fire: time to failure (EN 1363-1 axial criterion) in the hybrid test with linear K<sub>sub</sub>, and for braced buildings with the nonlinear brace restraint.`;
+  $('dtab').innerHTML='<tr><th class="l">Design</th><th class="l">System</th><th class="l">Site</th><th>SC</th><th>T<sub>a</sub> X/Y (s)</th><th>V/W</th><th>Seis. drift</th><th>Wind drift</th><th>C3 η</th><th class="l">C3 governing</th><th>K<sub>sub</sub> (kN/mm)</th><th>P₀ (kN)</th><th>Fire, linear</th><th>Fire, nonlinear</th><th class="l">Status</th></tr>'+
+  ks.map(k=>{const g=G[k],e=g.esfp,dr=g.drift,wd=Math.min(dr.X.wind_h_over||1e9,dr.Y.wind_h_over||1e9),sd=Math.max(dr.X.seis,dr.Y.seis);
+    const st=g.C3.ratio>1.005?'C3 over capacity':(g.converged?'designed':'not converged');
+    return `<tr class="drow${k===dSel?' sel':''}" data-k="${k}"><td class="l"><b>${k.replace('_',' ')}</b><br><span class="note">${g.N} storeys</span></td><td class="l">${g.system}${g.RBS?', RBS':''}</td><td class="l">${g.site}</td><td>${g.SC}</td><td>${f2(e.X.Ta)} / ${f2(e.Y.Ta)}</td><td>${(e.X.Vd/e.X.W*100).toFixed(1)}%</td><td class="${sd>0.025?'bad':''}">${(sd*100).toFixed(2)}%</td><td class="${wd<500?'bad':''}">h/${f0(wd)}</td><td class="${cls(g.C3.ratio)}">${f3(g.C3.ratio)}</td><td class="l">${(g.C3.gov.combo||'').replace(/\s+/g,' ')}</td><td>${f2(g.Kc3)}</td><td>${f0(g.P0)}</td><td>${fe(g,'linear')}</td><td>${fe(g,'nonlinear')}</td><td class="l ${st==='designed'?'ok':'bad'}">${st}</td></tr>`;}).join('');
+  $('dtab').querySelectorAll('.drow').forEach(r=>r.addEventListener('click',()=>{dSel=r.dataset.k;designsTab();}));
+  if(!dSel||!G[dSel])dSel=ks[0];designDetail(dSel);
+  $('dnotes').innerHTML='Assumptions: the bracing drawn on the C3 gridlines is repeated on the perimeter gridlines, which gives the building torsional resistance (bracing on the centre lines only would leave torsion to the gravity framing). W1/W2 are in Winnipeg (SC0, so Clause 27 does not apply) with tension-only braces; the compression diagonal is removed for each load direction. E1/E2 are in Vancouver, using NBC 2015 spectral values for T ≥ 0.5 s as placeholders until the NBC 2020 hazard values are entered. In the Clause 27 checks the W310×97 specimen is taken as Class 2 (flange b/2t = 9.9). Not covered: connections (including link-to-column), splices, diaphragms and collectors, foundations, and dynamic analysis where NBC 4.1.8.7 requires it. Buildings of 7 storeys or more need 2 h fire-resistance ratings (NBC 3.2.2), but the specimen has 1 h.';}
+function designDetail(k){const g=D.designs[k];if(!g)return;const S=g.sections,cap=g.capacity||{};
+  const grp=(o,f)=>{const m={};Object.entries(o||{}).forEach(([a,s])=>{const t=f(a);(m[t]=m[t]||new Set()).add(s);});return Object.entries(m).sort().map(([t,v])=>`<tr><td class="l">${t}</td><td class="l">${[...v].join(', ')}</td></tr>`).join('');};
+  const kOf=a=>a.replace(/[()' ]/g,'').split(',');
+  const tierLab=kk=>{const a=2*Math.floor((kk-1)/2)+1;return `storeys ${a}–${a+1}`;};
+  const colrows=grp(S.col,a=>{const [i,j,kk]=kOf(a).map(Number);const ty=(i===2&&j===2)?(kk===1?'C3 (specimen)':'C3 line'):(i%4===0&&j%4===0)?'corner':(i%4===0||j%4===0)?'edge':'interior';return `${ty}, ${tierLab(kk)}`;});
+  const beamrows=grp(S.beam,a=>{const [d,kk]=kOf(a);return `${d} beams, ${tierLab(+kk)}`;})+grp(S.chev,a=>{const [l,kk]=kOf(a);return `${DLINE[l]||l}, braced-bay beams${dFam(k)==='E2'?' and links':''}, ${tierLab(+kk)}`;});
+  const brrows=grp(S.brace,a=>{const [l,gq]=kOf(a);const N=g.N,lo=Math.floor(+gq*N/3)+1,hi=Math.floor((+gq+1)*N/3);return `${DLINE[l]||l}, storeys ${lo}–${hi}`;});
+  const w=Object.entries(g.worst||{}).map(([t,v])=>`<tr><td class="l">${t}</td><td class="l">${v.sec}</td><td class="${v.ratio>1.005?'bad':''}">${f3(v.ratio)}</td><td class="l">${v.combo||''}</td></tr>`).join('');
+  const ld=Object.entries(g.C3.loads||{}).map(([n,v])=>`<tr><td class="l">${n}</td><td>${f0(v.P)}</td><td>${f3(v.ratio)}</td></tr>`).join('');
+  const gv=g.C3.gov||{};
+  let capt='';
+  if(cap.links){const L=Object.values(cap.links).sort((a,b)=>b.ratio-a.ratio).slice(0,6);capt+=`<h3>EBF links (worst)</h3><div class="scroll"><table><tr><th class="l">Line, storey</th><th class="l">Section</th><th>V<sub>f</sub> (kN)</th><th>φV<sub>p</sub> (kN)</th><th>γ (rad)</th><th>α</th><th>η</th></tr>${L.map(x=>`<tr><td class="l">${DLINE[x.line]||x.line}, ${x.k}</td><td class="l">${x.sec}</td><td>${x.Vf}</td><td>${x.phiVp}</td><td>${x.gamma}</td><td>${x.alpha}</td><td class="${x.ratio>1.005?'bad':''}">${f3(x.ratio)}</td></tr>`).join('')}</table></div>`;}
+  if(cap.columns&&Object.keys(cap.columns).length){const C=Object.entries(cap.columns).filter(([a,x])=>x.ratio!=null).sort((a,b)=>b[1].ratio-a[1].ratio).slice(0,6);capt+=`<h3>Capacity-designed columns (worst)</h3><div class="scroll"><table><tr><th class="l">Grid (i, j, storey)</th><th class="l">Section</th><th>C<sub>f</sub> (kN)</th><th>η</th><th class="l">Case</th></tr>${C.map(([a,x])=>`<tr><td class="l">${a}</td><td class="l">${x.sec||''}</td><td>${x.Cf??''}</td><td class="${x.ratio>1.005?'bad':''}">${f3(x.ratio)}</td><td class="l">${x.case||x.combo||''}</td></tr>`).join('')}</table></div>`;}
+  const fr=(g.fire||[]).map(r=>`<tr><td class="l">${r.spring}</td><td>${f2(r.K)}</td><td>${f0(r.P0)}</td><td>${f0(r.Fmax)}</td><td>${f0(r.t_peak)}</td><td>${r.t_end!=null?f0(r.t_end):'> 180'}</td></tr>`).join('');
+  const fails=(g.fails||[]).map(f=>`${f[0]} (${f2(f[2])})`).join(', ');
+  $('ddet').innerHTML=`<div><h3>${NAMES[k]||k}</h3><p class="note">${g.system} (R<sub>d</sub>R<sub>o</sub> = ${f2(g.RdRo)}), ${g.site}, ${g.SC}${g.clause27?', CSA S16 Clause 27':', Clause 27 not applied (SC0)'}${g.tension_only?', tension-only braces':''}${g.RBS?', reduced beam sections':''}. Model periods: X ${f2(g.periods.X)} s, Y ${f2(g.periods.Y)} s. Design T<sub>a</sub> X ${f2(g.esfp.X.Ta)} s; V = ${f0(g.esfp.X.Vd)} kN (W = ${f0(g.esfp.X.W)} kN). Maximum U₂: seismic ${f2(g.U2.seis)}, wind ${f2(g.U2.wind)}.${g.note_B?' '+g.note_B+'.':''}${fails?' Building-level checks over 1.0: '+fails+'.':''}${g.converged?'':' The sizing did not converge, so the checks marked in red still exceed 1.0.'}</p>
+  <h3>C3 (W310×97)</h3><p class="note">η = ${f3(g.C3.ratio)}: ${gv.combo||''}; C<sub>f</sub> = ${gv.Cf??'–'} kN${gv.Mx!=null?`, M<sub>x</sub> = ${gv.Mx} kNm, M<sub>y</sub> = ${gv.My} kNm`:''}; C<sub>r</sub> = ${g.C3.Cr} kN. Live-load reduction factor: ${f3(g.C3.llr)}.${gv.note?' '+gv.note+'.':''}</p>
+  <div class="scroll"><table><tr><th class="l">C3 axial load</th><th>P (kN)</th><th>P/C<sub>r</sub></th></tr>${ld}</table></div>
+  <h3>Hybrid fire test (OpenSees, EN heating)</h3><div class="scroll"><table><tr><th class="l">Restraint</th><th>K (kN/mm)</th><th>P₀ (kN)</th><th>F<sub>max</sub> (kN)</th><th>t at F<sub>max</sub> (min)</th><th>Failure (min)</th></tr>${fr}</table></div></div>
+  <div><h3>Most utilized member of each type</h3><div class="scroll"><table><tr><th class="l">Type</th><th class="l">Section</th><th>η</th><th class="l">Governing</th></tr>${w}</table></div>
+  <h3>Columns</h3><div class="scroll"><table>${colrows}</table></div>
+  <h3>Beams</h3><div class="scroll"><table>${beamrows}</table></div>${brrows?`<h3>Braces</h3><div class="scroll"><table>${brrows}</table></div>`:''}${capt}</div>`;}
 
 // ---------- wiring ----------
 function selectTest(t){test=t;Object.keys(TESTS).forEach(x=>$('t-'+x).setAttribute('aria-pressed',x===t));try{history.replaceState(null,'','#'+t);}catch(e){}
@@ -924,6 +988,19 @@ async function boot(){
     D.fireEN[k]=mk('en');if(D.fireHT)D.fireHT[k]=mk('ht');
     D.ksweep[k]={N:[D.amb[k].N],conn:['2'],K:[[D.amb[k].Kc3]]};
   }
+  // reference designs (designs.py + run_designs.py): own buttons when their models and runs exist
+  try{D.designs=(window.HFP_DATA&&HFP_DATA['designs.json'])||await (async()=>{const r=await fetch('data/designs.json');if(!r.ok)throw 0;return r.json();})();}catch(e){D.designs=null;}
+  for(const k of DKEYS){
+    let ok=D.designs&&D.designs[k]&&D.designs[k].fire;
+    if(ok){try{D.amb[k]=await get('ambient_'+k+'.json');}catch(e){ok=false;}}
+    if(!ok){delete TESTS[k];const b=$('t-'+k);if(b)b.remove();continue;}
+    const G=D.designs[k],fr={key:k,mat:'steel',P0:G.P0,runs:G.fire.map(r=>Object.assign({ci:5,load:'D+0.25L+0.25S'},r))};
+    D.fireEN[k]=fr;if(D.fireHT)D.fireHT[k]=fr;
+    D.ksweep[k]={N:[G.N],conn:['design'],K:[[G.Kc3]]};
+    SLAB[k]=SLAB.S01;PCOL[k]='#7c8bdc';FRAME[k]=NAMES[k];
+  }
+  if(!DKEYS.some(k=>TESTS[k]))$('tests2wrap').hidden=true;
+  designsTab();
   if(!TESTS[test])test='S1';
   $('pcheat').addEventListener('change',paperCompare);
   if(window.innerWidth<700)$('v2keyd').open=false;
@@ -943,8 +1020,9 @@ async function boot(){
   const ro=new ResizeObserver(()=>drawCharts());['cF','cU','cT'].forEach(i=>ro.observe($(i)));
   selectTest(test);
 }
-(function(){const set=t=>{document.body.dataset.tab=t;$('tab-planner').setAttribute('aria-pressed',t!=='papers');$('tab-papers').setAttribute('aria-pressed',t==='papers');if(t!=='papers'){dirty=true;window.dispatchEvent(new Event('resize'));}else{try{paperCompare();}catch(e){console.error(e);}}};
-  $('tab-planner').addEventListener('click',()=>set('planner'));$('tab-papers').addEventListener('click',()=>set('papers'));})();
+const setTab=t=>{document.body.dataset.tab=t;$('tab-planner').setAttribute('aria-pressed',t==='planner');$('tab-papers').setAttribute('aria-pressed',t==='papers');$('tab-designs').setAttribute('aria-pressed',t==='designs');
+  if(t==='planner'){dirty=true;window.dispatchEvent(new Event('resize'));}else if(t==='papers'){try{paperCompare();}catch(e){console.error(e);}}else{try{designsTab();}catch(e){console.error(e);}}};
+(function(){$('tab-planner').addEventListener('click',()=>setTab('planner'));$('tab-papers').addEventListener('click',()=>setTab('papers'));$('tab-designs').addEventListener('click',()=>setTab('designs'));})();
 (function(){let st={};try{st=JSON.parse(localStorage.getItem('hfp-collapsed')||'{}');}catch(e){}
   document.querySelectorAll('section.band>.wrap>h2').forEach((h,i)=>{const sec=h.closest('section'),k='s'+i;h.classList.add('ctog');h.title='Click to collapse or expand';h.tabIndex=0;h.setAttribute('role','button');
     if(st[k])sec.classList.add('collapsed');h.setAttribute('aria-expanded',!st[k]);

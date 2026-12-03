@@ -6,7 +6,9 @@ import json, os, shutil
 here = os.path.dirname(os.path.abspath(__file__))
 src, dst = os.path.join(here, 'out'), os.path.join(here, 'data')
 os.makedirs(dst, exist_ok=True)
-fs = ['ambient_S1W.json', 'ambient_S1E.json', 'ambient_S1V.json', 'ambient_S01.json', 'ambient_S2.json', 'ambient_T01.json', 'ambient_T2.json', 'fire.json', 'ksweep.json', 'aster_compare.json', 'fire_ht.json', 'heat.json', 'heat_compare.json', 'braced_c3.json']
+fs = ['ambient_S1W.json', 'ambient_S1E.json', 'ambient_S1V.json', 'ambient_S01.json', 'ambient_S2.json', 'ambient_T01.json', 'ambient_T2.json', 'fire.json', 'ksweep.json', 'aster_compare.json', 'fire_ht.json', 'heat.json', 'heat_compare.json', 'braced_c3.json',
+      'designs.json'] + [f'ambient_{k}.json' for k in ('MF6_WPG', 'MF6_MTL', 'MF12_WPG', 'MF12_MTL', 'W1_6', 'W1_12',
+                                                       'W2_6', 'W2_12', 'E1_6', 'E1_12', 'E2_6', 'E2_12')]
 data = {}
 for f in fs:
     if not os.path.exists(os.path.join(src, f)) and not os.path.exists(os.path.join(dst, f)):
