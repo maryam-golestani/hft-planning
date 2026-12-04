@@ -50,7 +50,7 @@ DESC = {'S0': 'Steel 12-st braced, standard test',
         'S2': 'Steel 6-st moment frame, hybrid (Winnipeg)',
         'S2E': 'Steel 6-st moment frame, seismic design (Vancouver)',
         'T0': 'Glulam 4-st, CLT floors, standard test', 'T1': 'Glulam 4-st, CLT floors, hybrid',
-        'T2': 'Glulam 6-st point-supported CLT, hybrid'}
+        'T2': 'Glulam 11-st point-supported CLT, hybrid (NBC 2020 EMTC: 2 h columns, normally 2 layers of Type X; the test keeps 1 layer)'}
 ORDER = ['S0', 'W1', 'W2', 'S1E', 'E2', 'S2', 'S2E', 'T0', 'T1', 'T2']
 OVDEF = [["Case / Scenario", "Short code used in files, and the descriptive name. \"physical\" = in the test matrix (S0, W1, S2, T0, T1, T2); \"numerical\" = modelled only."], ["Elevation through C3", "Frame on the gridline through C3: C3 in orange, braces red dashed (dotted = tension-only), EBF links thick orange."], ["C3 ambient factored load, 1.25D+1.5L (kN)", "Axial force in C3 (the ground-floor specimen column) under the ULS gravity combination 1.25D + 1.5L + 1.0S (dead, live and companion snow), with live-load reduction, from the ambient OpenSees model. This is the load C3 is designed for."], ["Fire load P₀ (kN)", "Axial force in C3 when the fire starts, under D + 0.25L + 0.25S (the reference fire load). The actuator holds this load at t = 0."], ["C3 η amb.", "Ambient utilization of C3: factored load / factored resistance (CSA S16 or O86), worst of all ULS combinations (gravity, wind, seismic). \"cap.\" = the same under capacity-design forces in the seismic cases. 1.0 = fully used."], ["η fire P₀/R", "Fire load ratio: P₀ divided by the column's ambient factored resistance R. It is the load level at the start of the fire test."], ["K_NS (kN/mm)", "Axial stiffness of the numerical substructure, i.e. the rest of the building, at the top of C3: the force needed to push C3's top up by 1 mm with C3 removed. In the hybrid test the actuator force follows F = P₀ + K_NS·u, where u is the upward movement of C3&#x27;s top. For the braced cases it is the initial slope of the nonlinear pushover."], ["K_NS/K_PS", "Stiffness ratio: K_NS of the numerical substructure divided by K_PS = EA/L of the physical specimen (W310×97: 654 kN/mm; glulam 297×298: 243 kN/mm). 0 is a standard test (free to expand); a larger ratio means the building holds the column back harder."], ["Peak force (kN)", "Highest C3 force during the hybrid run. The small text gives it as a multiple of P₀ and the time it occurs. Steel expands against the restraint, so its force rises above P₀; glulam hardly expands, so its peak stays at P₀."], ["F < 50% P₀ (min)", "Time at which the C3 force drops below half of P₀, i.e. the column has shed more than half its load to the building. \"—\" = it never drops that far."], ["End of run", "Time at which the column fails (the analysis stops converging because the column buckles, or the EN 1363-1 axial deformation criterion is reached), or \"> 180 min\" if it lasts the full 180 min ISO 834 fire."], ["C3 eta amb. (governing combination)", "The governing ULS combination for C3, i.e. the one that gives the highest utilization (the design envelope), is listed in the C3 axial loads table."]]
 CNAME = {'1': 'Dead only', '2': 'Gravity (live)', '3': 'Gravity (snow)', '4': 'Wind', '5': 'Wind, min. dead', '6': 'Seismic'}
@@ -264,7 +264,7 @@ FRAME = {'S0': 'standard test (no restraint)', 'S1': 'braced frame, C3 away from
          'S1W': 'chevron wind braces beside C3', 'S1E': 'chevron seismic braces beside C3', 'S1V': 'V braces into C3 top',
          'W1': 'tension-only X braces, end bays (wind)', 'W2': 'tension-only diagonals from C3 top (wind)',
          'E1': 'CBF diagonals from C3 top (seismic)', 'E2': 'EBF, links beside C3 (seismic)', 'S2E': '6-storey moment frame, Vancouver seismic design',
-         'T0': 'standard test (no restraint)', 'T1': '4-storey glulam + CLT', 'T2': 'point-supported CLT, 6 storeys'}
+         'T0': 'standard test (no restraint)', 'T1': '4-storey glulam + CLT', 'T2': 'point-supported CLT, 11 storeys'}
 PCOL = {'S0': '#7c8bdc', 'S1': 'k', 'S2': '#2a9d6a', 'S1W': '#9b6bd6', 'S1E': '#c0262d', 'S1V': '#e08a1e', 'W1': '#4bb38a', 'W2': '#1d8fb8', 'E1': '#8a3ffc', 'E2': '#b5179e', 'S2E': '#d9a400', 'T0': '#7c8bdc', 'T1': 'k', 'T2': '#2a9d6a'}
 HM = 'ht' if HT else 'en'
 
@@ -313,9 +313,9 @@ P3 = (f"With {LAB} section temperatures, the encapsulated glulam column under co
       f"Because glulam barely expands, the frame never pushes back: the hybrid force stays at P0 (peak {t1['peak']:.2f} P0) until the residual section can no "
       f"longer carry it. In the 4-storey building (T1, K_NS/K_PS = {t1['beta']:.3f}) the frame then takes over part of the load and the run ends at {t1['endtxt']}"
       + (f", {t1['end'] - t0['end']:g} min later than the standard test." if t1['end'] and t0['end'] else '.')
-      + f" In the 6-storey point-supported CLT building (T2, K_NS/K_PS = {t2['beta']:.3f}, eta fire = {f2(t2['etaF'])}) the force falls below 50% P0 at {nv(t2['t50'])} min and the run ends at {t2['endtxt']}."
+      + f" In the 11-storey point-supported CLT building (T2, K_NS/K_PS = {t2['beta']:.3f}, eta fire = {f2(t2['etaF'])}) the force falls below 50% P0 at {nv(t2['t50'])} min and the run ends at {t2['endtxt']}."
       " The reserve a standard test hides is set by K_NS/K_PS, not by any load increase, which is the opposite of steel.")
-PAIRS = [('S0', 'T0', 'standard test, eta about 1.0'), ('W1', 'T1', 'hybrid, eta about 1.0'), ('S2', 'T2', 'hybrid, eta about 0.5')]
+PAIRS = [('S0', 'T0', 'standard test, eta about 1.0'), ('W1', 'T1', 'hybrid, eta about 1.0'), ('S2', 'T2', 'hybrid, moment frame vs point-supported CLT')]
 PHEAD = ['Pair', 'eta design S / T', 'eta fire S / T', 'K_NS/K_PS S / T', 'Peak F/P0 S / T', 'F<50% P0 (min)', 'End S / T']
 PROWS = [[f'{a} / {b} ({n})', f"{f2(R[a]['etaD'])} / {f2(R[b]['etaD'])}", f"{f2(R[a]['etaF'])} / {f2(R[b]['etaF'])}", f"{R[a]['beta']:.3f} / {R[b]['beta']:.3f}",
           f"{R[a]['peak']:.2f} / {R[b]['peak']:.2f}", f"{nv(R[a]['t50'])} / {nv(R[b]['t50'])}", f"{R[a]['endtxt']} / {R[b]['endtxt']}"] for a, b, n in PAIRS]
@@ -354,6 +354,8 @@ hz = V_.get('hazard', {})
 PL = ("All buildings carry NBC 2020 wind loads in both directions (q1/50 = 0.45 kPa, dynamic procedure where fn < 1 Hz, Case A in the member checks and Cases A, B "
       "(75 % with 15 % eccentricity) and C (75 % in X and Y) in the brace and column design), with notional loads (0.005 x factored gravity) and P-delta (U2). "
       "The braced cases on gridline C were designed for them; the perimeter braces of the 12-storey building were only checked. "
+      "T2 is 11 storeys (C3 eta about 0.96; 12 storeys gives 1.10 and 45.7 m, above the 42 m EMTC limit) with 7-ply CLT shear walls on all four sides (2 x 18 m + 2 x 16 m). "
+      + (lambda w: f"Factored wind shear {w['v_kN_per_m']['x']} / {w['v_kN_per_m']['y']} kN/m of wall, chord {w['chord_comp_kN']} kN compression and {w['chord_tens_kN']} kN tension per 3 m strip; connections and hold-downs not designed." if w else '')(LATD.get('T2', {}).get('walls')) + " "
       + (f"The Vancouver cases (S1E, E2) also carry NBC 2020 seismic loads by the equivalent static force procedure, site class C hazard Sa(0.2) {hz['Sa']['0.2']}, "
          f"Sa(0.5) {hz['Sa']['0.5']}, Sa(1.0) {hz['Sa']['1.0']}, Sa(2.0) {hz['Sa']['2.0']} g ({hz['src']}), Mv = 1, IE = 1, accidental torsion 0.10 Dn, with the lowest RdRo of the systems in each "
          "direction (the perimeter chevrons are Type LD, so E2 also uses 2.6 in X). S1E is a Type LD CBF (chevrons) and E2 a ductile EBF with 1.0 m shear links beside C3; "

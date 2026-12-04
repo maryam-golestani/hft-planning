@@ -4,7 +4,7 @@ Buildings
   S01  braced steel, composite deck (composite beam I, see COMP_I), 12 storeys, 4x4 bays of 6 m (tests S0, S1)
   S2   steel moment frame, 6 storeys (user's OpenSees reference building)
   T01  glulam girders + 5-ply CLT + 60 mm topping, 4 storeys (tests T0, T1)
-  T2   point-supported 7-ply CLT on 3 x 4 m grid, 6 storeys
+  T2   point-supported 7-ply CLT on 3 x 4 m grid, 12 storeys (M 2026-12-04: C3 eta about 1.0)
 
 build(key, N=None, removed=False, conn=None) builds the model in OpenSees and
 returns a registry (nodes, elements, C3 tags) used by analyses and exporters.
@@ -53,6 +53,11 @@ SEC = {  # A, Ix(strong), Iy(weak), J, Zx, Zy, rx, ry
     'CLT245maj3000': dict(A=245*3000*0.57, Ix=8.72e8*3, Iy=1e12, J=1e9, E=11700.0, G=500.0, w=3000, Mr_per_m=154e6),
     'CLT245min4000': dict(A=245*4000*0.43, Ix=3.54e8*4, Iy=1e12, J=1e9, E=9000.0, G=500.0, w=4000, Mr_per_m=40e6),
     'WALL_EQ': dict(A=20000.0, r=1e9, E=E_S),
+    # 12-storey T2 (M 2026-12-04): CLT shear walls, 7-ply 245 mm. In-plane shear stiffness of panel + connections as equivalent
+    # steel diagonals (area per storey third; assumed, drift is far below h/500 and C3's load and K_NS do not depend on it); the wall's vertical stiffness as
+    # 'wallv' strips at each wall-line node: 3 longitudinal layers (105 mm) x 3000 mm tributary width, E0 = 11700 MPa.
+    'WALL_T2_0': dict(A=6000.0, r=1e9, E=E_S), 'WALL_T2_1': dict(A=4500.0, r=1e9, E=E_S), 'WALL_T2_2': dict(A=3000.0, r=1e9, E=E_S),
+    'CLTW_V': dict(A=105 * 3000.0, Ix=105 * 3000.0 ** 3 / 12, Iy=3000 * 105.0 ** 3 / 12, J=1e9, E=11700.0, G=500.0),
 }
 
 # ---- composite floors (steel buildings) ----
@@ -99,7 +104,7 @@ BUILD = {
     'S01': dict(N=12, nx=4, ny=4, sx=6000., sy=6000., sys='braced', mat='steel'),
     'S2':  dict(N=6, nx=4, ny=4, sx=6000., sy=6000., sys='mf', mat='steel'),
     'T01': dict(N=4, nx=4, ny=4, sx=6000., sy=6000., sys='glulam', mat='timber'),
-    'T2':  dict(N=6, nx=8, ny=6, sx=3000., sy=4000., sys='clt', mat='timber'),
+    'T2':  dict(N=11, nx=8, ny=6, sx=3000., sy=4000., sys='clt', mat='timber'),
 }
 # default connection parameter (central case) per building
 CONN = {'S01': 2.0, 'S2': 1.0, 'T01': 5e8, 'T2': 'lower'}
@@ -221,6 +226,9 @@ def col_section(key, k, i, j, b):
 def brace_bays(key, b):
     """Perimeter bays with braces / CLT walls: list of ((i0,j0),(i1,j1))."""
     nx, ny = b['nx'], b['ny']
+    if key == 'T2' and b['N'] > 6:   # 12 storeys: long CLT walls on all four sides (18 m along X, 16 m along Y), corners left open
+        return ([((i, 0), (i + 1, 0)) for i in range(1, nx - 1)] + [((i, ny), (i + 1, ny)) for i in range(1, nx - 1)]
+                + [((0, j), (0, j + 1)) for j in range(1, ny - 1)] + [((nx, j), (nx, j + 1)) for j in range(1, ny - 1)])
     if key == 'T2':
         return [((0, 2), (0, 4)), ((nx, 2), (nx, 4)), ((3, 0), (5, 0)), ((3, ny), (5, ny))]
     if b['sys'] == 'mf':
@@ -342,12 +350,15 @@ def build(key, N=None, removed=False, conn=None, cases=None, with_loads=True, nl
             n1 = spring_end(n1, axis, kth); n2 = spring_end(n2, axis, kth)
         e = elastic(n1, n2, sec, kind, 2, w); e['ends'] = (R.grid[p], R.grid[q]); return e
     # columns
+    WALLN = {p for bay in brace_bays(key, b) for p in bay} if key == 'T2' else set()
     for k in range(1, N + 1):
         for i in range(nx + 1):
             for j in range(ny + 1):
                 if removed and k == 1 and (i, j) == (ic, jc):
                     continue
                 sec = col_section(key, k, i, j, b)
+                if key == 'T2' and N > 6 and (i, j) in WALLN:   # node on a CLT wall line: the wall panel carries the axial force
+                    e = elastic(R.grid[(i * hx, j, k - 1)], R.grid[(i * hx, j, k)], 'CLTW_V', 'wallv', 1); e['grid'] = (i, j, k); continue
                 e = elastic(R.grid[(i * hx, j, k - 1)], R.grid[(i * hx, j, k)], sec, 'col', 1)
                 e['grid'] = (i, j, k)
                 if (i, j, k) == (ic, jc, 1): e['kind'] = 'spec'
@@ -445,9 +456,10 @@ def build(key, N=None, removed=False, conn=None, cases=None, with_loads=True, nl
         for k in range(1, N + 1):
             if b['mat'] != 'steel':
                 mt = emat(E_S)
+                wsec = f'WALL_T2_{min(2, (k - 1) * 3 // N)}' if (key == 'T2' and N > 6) else 'WALL_EQ'
                 for (na, nb) in [(R.grid[(i0, j0, k - 1)], R.grid[(i1, j1, k)]), (R.grid[(i1, j1, k - 1)], R.grid[(i0, j0, k)])]:
-                    t = newtag(); ops.element('truss', t, na, nb, SEC['WALL_EQ']['A'], mt)
-                    R.elems.append(dict(tag=t, kind='wall', sec='WALL_EQ', n1=na, n2=nb, L=math.dist(R.nodes[na], R.nodes[nb]), w={}))
+                    t = newtag(); ops.element('truss', t, na, nb, SEC[wsec]['A'], mt)
+                    R.elems.append(dict(tag=t, kind='wall', sec=wsec, n1=na, n2=nb, L=math.dist(R.nodes[na], R.nodes[nb]), w={}))
                 continue
             sec = brace_sec(key, b, p0, p1, k)
             ten = False
@@ -529,7 +541,7 @@ def apply_loads(R, f):
                 ops.eleLoad('-ele', e['tag'], '-type', '-beamUniform', 0.0, wz)
     if f.get('D'):
         for e in R.elems:
-            if e['kind'] in ('col', 'spec'):
+            if e['kind'] in ('col', 'spec', 'wallv'):
                 ops.load(e['n2'], 0, 0, -f['D'] * R.colw * e['L'], 0, 0, 0)
     lat = LAT.get(R.key, {})
     for c in LATCASES:

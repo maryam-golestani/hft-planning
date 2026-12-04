@@ -688,8 +688,9 @@ def wind_only(key):
     T = modal(key); sp = SITES['Winnipeg']
     Fw, info = wind_loads(key, T, sp['q50']); W, Pf = floor_weights(key)
     tab = {'W': {k: Fw['x'][k] + 0.005 * Pf[k] * 1e3 / 1.4 for k in Fw['x']}, 'Wy': {k: Fw['y'][k] + 0.005 * Pf[k] * 1e3 / 1.4 for k in Fw['y']}}
-    return tab, dict(key=key, site='Winnipeg', T={d: round(v, 3) for d, v in T.items()}, wind=info, hazard=sp,
-                     system='existing lateral system, wind loads only (checks in the member tables)')
+    sysd = ('CLT shear walls (7-ply, 245 mm), 2 x 18 m + 2 x 16 m on the perimeter' if key == 'T2' and model.BUILD['T2']['N'] > 6
+            else 'existing lateral system, wind loads only (checks in the member tables)')
+    return tab, dict(key=key, site='Winnipeg', T={d: round(v, 3) for d, v in T.items()}, wind=info, hazard=sp, system=sysd)
 
 
 def main():
@@ -718,6 +719,23 @@ def main():
             summ[key] = S
             json.dump(summ, open('out/lateral.json', 'w'), indent=1, default=str); json.dump(latf, open(model.LAT_FILE, 'w'))
             print(json.dumps(S, default=str)[:2500], flush=True)
+        return
+    if '--t2-walls' in keys:   # 11-storey T2 CLT shear-wall check from out/ambient_T2.json (run ambient.py T2 first)
+        summ = json.load(open('out/lateral.json')); o = json.load(open('out/ambient_T2.json')); cb = o['combos']; b = model.BUILD['T2']
+        Lx, Ly = (b['nx'] - 2) * b['sx'], (b['ny'] - 2) * b['sy']   # wall lengths (mm), two walls per direction
+        V = {d: 1.4 * summ['T2']['wind'][d]['V'] for d in ('x', 'y')}
+        wv = [e for e in o['elems'] if e['k'] == 'wallv']; jl = [cb.index(c) for c in cb if c[:2] in ('C4', 'C5')]
+        Nmin = min(e['r'][j][1] for e in wv for j in jl); Nmax = max(e['r'][j][1] for e in wv for j in jl)
+        strip = model.SEC['CLTW_V']['A']
+        summ['T2']['walls'] = dict(
+            layout='7-ply CLT 245 mm shear walls on all four sides: 2 x 18 m along X (y = 0, 24 m), 2 x 16 m along Y (x = 0, 24 m), corners open',
+            Vf_kN={d: round(v) for d, v in V.items()}, v_kN_per_m=dict(x=round(V['x'] / (2 * Lx / 1e3), 1), y=round(V['y'] / (2 * Ly / 1e3), 1)),
+            chord_comp_kN=round(-Nmin), chord_tens_kN=round(max(0.0, Nmax)), comp_stress_MPa=round(-Nmin * 1e3 / strip, 1),
+            drift=f"1/{round(1 / o['drift'])} (SLS wind, limit 1/500)",
+            note='Factored wind 1.4W incl. notional loads. Chord forces per 3 m vertical wall strip (3 longitudinal layers, 105 mm). '
+                 'Panel shear stiffness incl. connections modelled with equivalent diagonals (assumed); C3 load and K_NS do not depend on it. '
+                 'Shear connections (brackets/screws) and hold-downs for the tension chord not designed.')
+        print(summ['T2']['walls']); json.dump(summ, open('out/lateral.json', 'w'), indent=1, default=str)
         return
     if '--wind-only' in keys:
         summ = json.load(open('out/lateral.json')); latf = json.load(open(model.LAT_FILE))

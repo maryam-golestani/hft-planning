@@ -310,8 +310,10 @@ def timber_hybrid(P0, K, tmax=180.0, dt=1.0, fc=25.2, E=10300.):
 
 
 if __name__ == '__main__':
+    ONLY = None   # --only=T2,T1: rerun these cases and merge into the existing output file
     for a in sys.argv[1:]:
         if a.startswith('--heat='): HEAT = a.split('=', 1)[1]
+        if a.startswith('--only='): ONLY = a.split('=', 1)[1].split(',')
     assert HEAT in ('en', 'ht'), 'use --heat=en or --heat=ht'
     print('heating:', 'EN simplified' if HEAT == 'en' else '2D heat transfer (heat.py)', file=sys.stderr)
     amb = {k: json.load(open(f'out/ambient_{k}.json')) for k in ('S01', 'S2', 'T01', 'T2')}
@@ -321,7 +323,9 @@ if __name__ == '__main__':
         return [row[0], amb[key]['Kc3'], row[-1]]
     tests = [('S0', 'S01', 'steel', [0.0]), ('S1', 'S01', 'steel', Kset('S01')), ('S2', 'S2', 'steel', Kset('S2')),
              ('T0', 'T01', 'timber', [0.0]), ('T1', 'T01', 'timber', [0.216, amb['T01']['Kc3'], Kset('T01')[2]]), ('T2', 'T2', 'timber', Kset('T2'))]
-    out = {}
+    FN = 'out/fire.json' if HEAT == 'en' else 'out/fire_ht.json'
+    out = json.load(open(FN)) if ONLY else {}
+    if ONLY: tests = [x for x in tests if x[0] in ONLY]
     REF = 'Fire D+0.25L+0.25S'; ALT = ['Fire D+0.5L+0.25S', 'Fire D+L+0.25S']
     combos = amb['S01']['combos']
     for tid, key, mat, Ks in tests:
@@ -343,6 +347,6 @@ if __name__ == '__main__':
             h = r['hist']; Fmax = max(x['F'] for x in h)
             print(tid, r['load'], 'P0', round(P0r), 'K', round(K, 2), 'fail', r['fail'], 'Fmax', Fmax, 't_peak', r['t_peak'], 't50', r['t50'], 'last', h[-1], file=sys.stderr)
         out[tid] = dict(key=key, mat=mat, P0=P0, runs=runs)
-    out['steel_T'] = steel_T_hist()
+    if not ONLY: out['steel_T'] = steel_T_hist()
     out['heat'] = HEAT
-    json.dump(out, open('out/fire.json' if HEAT == 'en' else 'out/fire_ht.json', 'w'), separators=(',', ':'))
+    json.dump(out, open(FN, 'w'), separators=(',', ':'))

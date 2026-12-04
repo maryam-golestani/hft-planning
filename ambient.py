@@ -127,6 +127,8 @@ def analyse(key, N=None, conn=None):
             elif k == 'girder':
                 e['llr'] = 0.82
             Nn = comb('N')
+            if k == 'wallv':   # CLT wall vertical strip: force reported, checked in lateral.py (not a glulam column)
+                res[t][cn] = (0.0, round(Nn / 1e3, 1), 0.0); continue
             if k in ('brace', 'wall'):
                 if k == 'wall':
                     u = 0.0
