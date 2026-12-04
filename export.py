@@ -95,8 +95,11 @@ for t in CASES:
                             end_reason=r['fail']['why'] if r.get('fail') else 'no failure by 180 min',
                             Fmin_kN=round(min(x['F'] for x in r['hist']))))
         with open(os.path.join(DAT, f'history_{t}_{hm}.csv'), 'w', newline='') as f:
-            w = csv.writer(f); keys = [k for k in r['hist'][0].keys()]; w.writerow(keys)
-            for x in r['hist']: w.writerow([x.get(k) for k in keys])
+            w = csv.writer(f); keys = [k for k in r['hist'][0].keys()]
+            w.writerow([{'kt': 'K_PS_kN_per_mm', 'kns': 'K_NS_kN_per_mm'}.get(k, k) for k in keys] + ['K_NS_over_K_PS'])
+            for x in r['hist']:
+                kn = x.get('kns', r.get('K', 0.0)); kp = x.get('kt')
+                w.writerow([x.get(k) for k in keys] + ['' if kp is None else ('inf' if kp <= 0 else round(kn / kp, 4))])
 with open(os.path.join(DAT, 'summary.csv'), 'w', newline='') as f:
     w = csv.DictWriter(f, fieldnames=list(summary[0].keys())); w.writeheader(); w.writerows(summary)
 if HC:
@@ -146,6 +149,33 @@ for i, t in enumerate(CASES):
 for j in range(n, rows * cols): axs[j // cols][j % cols].axis('off')
 axs[0][0].legend(fontsize=8)
 save(fig, 'fig_force_per_case.png', 'C3 axial force per case under the ISO 834 fire: EN simplified (code method) vs 2D heat transfer (heat.py), with the buckling resistance N_b,fi(t) (EN 1993-1-2 / EN 1995-1-2, dash-dot). Reference load D+0.25L+0.25S; braced cases (W1, W2, S1E, E2) and S2E with nonlinear restraint. Dashed: 50% of P0.')
+
+# K_NS/K_PS during the hybrid tests (stability of the hybrid loop): K_PS = specimen axial tangent, K_NS = substructure tangent
+HYB = [t for t in CASES if t not in ('S0', 'T0')]
+def kratio(r):
+    return [(x['t'], (x.get('kns', r.get('K', 0.0)) / x['kt']) if x['kt'] > 0 else float('inf'), x.get('kns', r.get('K', 0.0)), x['kt']) for x in r['hist'] if x.get('kt') is not None]
+cols_ = 3; rows_ = (len(HYB) + cols_ - 1) // cols_
+fig, axs = plt.subplots(rows_, cols_, figsize=(10, 2.5 * rows_), squeeze=False)
+KHEAD = ['Case', 'Section thermal analysis', 'K_NS at start (kN/mm)', 'K_PS at start (kN/mm)', 'K_NS/K_PS at start', 'ratio >= 0.5 (min)', 'ratio >= 1 (min)', 'K_PS <= 0, loss of stability (min)']
+KROWS = []
+for i, t in enumerate(HYB):
+    ax = axs[i // cols_][i % cols_]
+    for hm, c in (('en', C_EN), ('ht', C_HT)):
+        r = run_of(t, hm)
+        if not r or r['hist'][0].get('kt') is None: continue
+        k = kratio(r); ax.semilogy([a for a, b, *_ in k], [min(b, 100) for a, b, *_ in k], color=c, lw=1.5, label=TA[hm])
+        ts = (r.get('crit') or {}).get('stability')
+        if ts is not None: ax.axvline(ts, color=c, lw=0.9, ls=':')
+        first = lambda v: next((a for a, b, *_ in k if b >= v), None)
+        fk = lambda v: '—' if v is None else f'{v:g}'
+        KROWS.append([t, TA[hm], f'{k[0][2]:.1f}', f'{k[0][3]:.0f}', f'{k[0][1]:.3f}', fk(first(0.5)), fk(first(1.0)), fk(ts)])
+    ax.axhline(1, color='0.5', lw=0.8, ls='--'); ax.set_xlim(0, 180); ax.set_ylim(1e-3, 100)
+    ax.set_title(t, fontsize=10, loc='left'); ax.set_xlabel('time (min)'); ax.set_ylabel('K_NS / K_PS')
+for j in range(len(HYB), rows_ * cols_): axs[j // cols_][j % cols_].axis('off')
+axs[0][0].legend(fontsize=7)
+save(fig, 'fig_k_ratio.png', 'Stiffness ratio K_NS/K_PS during each hybrid test (log scale, clipped at 100): K_PS is the specimen axial tangent stiffness (model tangent condensed to the top of C3, minus the substructure), K_NS the substructure tangent (backbone slope for the nonlinear restraint). Dotted vertical lines: K_PS reaches zero (loss of stability), where the ratio goes to infinity. Dashed: ratio = 1.')
+with open(os.path.join(DAT, 'k_ratio_summary.csv'), 'w', newline='') as f:
+    w_ = csv.writer(f); w_.writerow(KHEAD); [w_.writerow(r) for r in KROWS]
 
 fig, ax = plt.subplots(figsize=(8, 0.45 * len(CASES) + 1))
 y = list(range(len(CASES)))[::-1]
@@ -495,6 +525,12 @@ if ASM:
                       'Common to all cases (snow 1.72 kPa Winnipeg roof, office live 2.4 kPa) and per-case values from the model files. ' + ATXT, None))
     PAPERS.insert(5, ('Design assumptions: member sections', A2, [[plain(r[hi[h]]) for h in A2] for r in ASM['rows']],
                       'Sections per case as modelled. Column groups upsized in the lateral design are listed in the lateral design table.', None))
+PAPERS.insert(3, ('Hybrid stability: K_NS/K_PS during the test', KHEAD, KROWS,
+                  "K_PS is the specimen's current axial tangent stiffness (the model tangent condensed to the top of C3, minus the substructure) and K_NS the "
+                  "substructure tangent (constant for a linear spring, the pushover backbone slope for the nonlinear braced and S2E cases). The ratio grows as the "
+                  "column heats and becomes infinite when K_PS reaches zero (loss of stability); it is the quantity to check against the stability limit of the "
+                  "hybrid control loop. Reference load D+0.25L+0.25S, same runs as the failure table. Full time histories in data/history_<case>_<analysis>.csv "
+                  "(columns K_PS_kN_per_mm, K_NS_kN_per_mm, K_NS_over_K_PS).", 'fig_k_ratio.png'))
 PAPERS.append(('Lateral design basis (NBC 2020 wind and seismic)', LHEAD, LROWS, PL, 'fig_lateral.png'))
 with open(os.path.join(DAT, 'cross_case_comparison.csv'), 'w', newline='') as f:
     w = csv.writer(f); w.writerow(['section_thermal_analysis'] + CHEAD)

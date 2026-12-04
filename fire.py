@@ -239,7 +239,7 @@ def steel_hybrid(P0, K, tmax=180.0, dt=1.0, fy=350.0, spring=None, layers=1, **t
         latmax = max(abs(ops.nodeDisp(i + 1, 1)) for i in range(NEL + 1))
         ks = K * 1000.0 if spring is None else ops.eleResponse(200, 'material', '1', 'tangent')[0]
         kt = spec_tangent(top, ks)
-        return dict(t=round(t, 2), Tg=round(Tg, 1), T=round(Ts, 1), F=round(Fs, 1), u=round(u - u0, 3), w=round(latmax, 2), kt=round(kt, 2), Nb=round(steel_Nb(Ts), 1))
+        return dict(t=round(t, 2), Tg=round(Tg, 1), T=round(Ts, 1), F=round(Fs, 1), u=round(u - u0, 3), w=round(latmax, 2), kt=round(kt, 2), kns=round(ks / 1e3, 2), Nb=round(steel_Nb(Ts), 1))
     rec.append(state(0, 20, 20))
     crit = dict(contraction=None, rate=None, stability=None, nonconvergence=None, buckling=None)
     for (t, Tg, Ts) in hist[1:]:
@@ -311,7 +311,7 @@ def timber_hybrid(P0, K, tmax=180.0, dt=1.0, fc=25.2, E=10300.):
         if u0 is None: u0 = u
         F = Q / 1e3 + K * u
         latmax = max(abs(ops.nodeDisp(i + 1, 1)) for i in range(NEL + 1))
-        s = dict(t=round(t, 2), Tg=round(iso834(t) if t > 0 else 20, 1), dc=round(cap['dc'], 1), F=round(F, 1), u=round(u - u0, 3), w=round(latmax, 2), Pfi=round(cap['Pfi'], 1), Nb=round(cap['Pfi'], 1), kt=round(kt, 2))
+        s = dict(t=round(t, 2), Tg=round(iso834(t) if t > 0 else 20, 1), dc=round(cap['dc'], 1), F=round(F, 1), u=round(u - u0, 3), w=round(latmax, 2), Pfi=round(cap['Pfi'], 1), Nb=round(cap['Pfi'], 1), kt=round(kt, 2), kns=round(K, 2))
         rec.append(s); _crit(rec, crit, dt, kt)
         t += dt
     fail = _fail(crit)

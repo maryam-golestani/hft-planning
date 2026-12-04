@@ -149,6 +149,10 @@ a{color:var(--st)}
 <h3 style="margin:18px 0 4px">Failure time by criterion (min)</h3>
 <p class="note" id="ovfnote"></p>
 <div class="scroll"><table id="ovfail" style="font-size:12.5px"></table></div>
+<h3 style="margin:18px 0 4px">Hybrid stability: K<sub>NS</sub>/K<sub>PS</sub> during the test</h3>
+<p class="note">K<sub>PS</sub> = the specimen's current axial tangent stiffness (model tangent condensed to the top of C3, minus the substructure); K<sub>NS</sub> = the substructure's current tangent (constant for a linear spring, the pushover backbone slope for the nonlinear braced and S2E cases). The ratio grows as the column heats and goes to infinity when K<sub>PS</sub> reaches zero (loss of stability). It is the quantity to check against the stability limit of the hybrid control loop. Same run as the tables above.</p>
+<div class="charts" id="krcharts"></div>
+<div class="scroll"><table id="krtab" style="font-size:12.5px"></table></div>
 <h3 style="margin:18px 0 4px">1 h and 2 h FRR check: standard test conditions, unrestrained</h3>
 <p class="note" id="frrnote"></p>
 <div class="scroll"><table id="frrtab" style="font-size:12.5px"></table></div>
@@ -263,6 +267,7 @@ a{color:var(--st)}
 <div><div class="fig" id="cF"><svg></svg></div><div class="lg" id="lF"></div></div>
 <div><div class="fig" id="cU"><svg></svg></div><div class="lg" id="lU"></div></div>
 <div><div class="fig" id="cT"><svg></svg></div><div class="lg" id="lT"></div></div>
+<div><div class="fig" id="cK"><svg></svg></div><div class="lg" id="lK"></div></div>
 </div>
 <p class="note" id="histnote"></p>
 <div class="scroll"><table id="firetab"></table></div>
@@ -787,6 +792,14 @@ function overview(){
    +order.map(t=>{const x=caseRow(F,t),q=failTimes(x.r,x.P0);if(!q.has)return `<tr><td><b>${t}</b></td><td colspan="7" class="l">rerun the fire models to get the separate criteria</td></tr>`;
      return `<tr><td><b>${t}</b></td><td>${ft(q.back)}</td><td>${ft(q.t50)}</td><td>${ft(q.contr)}</td><td>${ft(q.rate)}</td><td>${ft(q.stab)}${q.nc!=null&&q.nc!==q.stab?' <span style="font-size:11px;color:var(--mute)">(n.c. '+q.nc+')</span>':''}</td><td>${ft(q.buck)}</td><td><b>${ft(q.first)}</b></td></tr>`;}).join('');
   frrTable();
+  { const hy=order.filter(t=>F[t]&&!['S0','T0'].includes(t));const rr=t=>pickRun(F,t);
+    const kr=r=>r.hist.filter(h=>h.kt!=null).map(h=>({t:h.t,v:h.kt>0?(h.kns??r.K??0)/h.kt:Infinity,kps:h.kt,kns:h.kns??r.K}));
+    let tb='<tr><th>Case</th><th>K<sub>NS</sub> at start (kN/mm)</th><th>K<sub>PS</sub> at start (kN/mm)</th><th>K<sub>NS</sub>/K<sub>PS</sub> at start</th><th>Ratio ≥ 0.5 (min)</th><th>Ratio ≥ 1 (min)</th><th>K<sub>PS</sub> ≤ 0, loss of stability (min)</th></tr>',ch='';
+    hy.forEach(t=>{const r=rr(t);if(!r||!r.hist[0]||r.hist[0].kt==null)return;const k=kr(r),f=x=>{const h=k.find(q=>q.v>=x);return h?h.t:'—';},ts=r.crit&&r.crit.stability;
+      tb+=`<tr><td>${t}</td><td>${f1(k[0].kns)}</td><td>${f0(k[0].kps)}</td><td>${f3(k[0].v)}</td><td>${f(0.5)}</td><td>${f(1)}</td><td>${ts??'—'}</td></tr>`;
+      ch+=`<div><div class="fig" id="kr_${t}" style="height:190px"><svg></svg></div><div class="lg"><span><b>${t}</b>${ts!=null?` · K<sub>PS</sub> → 0 at ${ts} min (dashed line)`:''}</span></div></div>`;});
+    $('krtab').innerHTML=tb;$('krcharts').innerHTML=ch;
+    hy.forEach(t=>{const r=rr(t);if(!$('kr_'+t))return;const k=kr(r);chart('kr_'+t,[{pts:k.map(q=>[q.t,Math.min(q.v,3)]),c:PCOL[t]||'var(--ink)'},{pts:[[0,1],[180,1]],c:'var(--mute)',d:'4 3',w:1}],'time (min)','K_NS/K_PS (clipped at 3)',r.crit&&r.crit.stability);}); }
   $('ovfnote').innerHTML=`Each criterion is checked on the same run (reference load, selected section thermal analysis), which now continues past the EN 1363-1 limits until the analysis stops converging or 180 min. "—" = not reached within the run. h = 3759 mm, so the EN 1363-1 limits are 37.6 mm and 11.3 mm/min. "no rise" = the force never rises above P₀ (standard tests and glulam), so the back-to-P₀ criterion does not apply; use the other criteria there.`;
   $('ovnote').innerHTML=`One row per scenario, all under the same ISO 834 standard fire. Protection on C3: two layers of 15.9 mm Type X in the 12-storey steel buildings (S0, W1, W2, S1E, E2), one layer in S2, S2E and all glulam cases. Hover a column header or see the definitions below the table.`;}
 function latDesign(){
@@ -856,6 +869,16 @@ function drawCharts(){
   chart('cU',runs.map(({r,c})=>({pts:r.hist.map(h=>[h.t,h.u]),c})),'time (min)','C3 axial displacement (mm, + up)',tnow);
   if(mat==='steel') chart('cT',[{pts:D.fire.steel_T.map(x=>[x[0],x[1]]),c:'var(--warn)'},{pts:D.fire.steel_T.map(x=>[x[0],x[2]]),c:'var(--st)'},{pts:LV?steelT(inp.falloff).map(x=>[x[0],x[2]]):[],c:'var(--tm)',d:'5 4'}],'time (min)','temperature (°C)',tnow);
   else chart('cT',[{pts:runs[0].r.hist.map(h=>[h.t,h.dc]),c:'var(--tm)'},{pts:runs[0].r.hist.map(h=>[h.t,h.Pfi/10]),c:'var(--mute)',d:'2 3'}],'time (min)',mat==='steel'?'':'char depth (mm); P_fi ÷ 10 (kN)',tnow);
+  // stiffness ratio K_NS/K_PS (K_PS = specimen axial tangent, K_NS = substructure tangent), clipped at 5; dot = K_PS <= 0
+  const kr=r=>r.hist.filter(h=>h.kt!=null).map(h=>[h.t,h.kt>0?Math.min(5,(h.kns??r.K??0)/h.kt):5]);
+  const hy=runs.filter(({r})=>(r.K||0)>0);
+  chart('cK',[...hy.map(({r,c})=>({pts:kr(r),c})),{pts:[[0,1],[180,1]],c:'var(--mute)',d:'4 3',w:1}],'time (min)','K_NS / K_PS (clipped at 5)',tnow);
+  { const svg=$('cK').querySelector('svg'),box=$('cK'),W=box.clientWidth,H=box.clientHeight,m={l:52,r:12,t:12,b:36};
+    const all=[...hy.flatMap(({r})=>kr(r)),[0,1]],ymx=Math.max(...all.map(p=>p[1]))*1.08||1,ymn=Math.min(0,...all.map(p=>p[1]));
+    const X=x=>m.l+x/180*(W-m.l-m.r),Y=y=>H-m.b-(y-ymn)/(ymx-ymn)*(H-m.t-m.b);
+    svg.innerHTML+=hy.map(({r,c})=>{const ts=r.crit&&r.crit.stability;if(ts==null)return '';const h=r.hist.find(x=>x.t>=ts)||r.hist[r.hist.length-1];
+      return `<circle cx="${X(ts)}" cy="${Y(kr({...r,hist:[h]})[0][1])}" r="5" fill="none" stroke="${c}" stroke-width="2"/><text x="${X(ts)-4}" y="${m.t+12}" text-anchor="end" style="fill:${c}">K_PS → 0 at ${ts} min</text>`;}).join(''); }
+  $('lK').innerHTML=hy.length?hy.map(({r,c})=>`<span><i style="background:${c}"></i>K<sub>NS</sub>/K<sub>PS</sub>, ${r.K?`K = ${f1(r.K)} kN/mm`:''}${r.spring?', '+r.spring:''}${r.load?', '+r.load:''}</span>`).join('')+'<span><i style="background:var(--mute)"></i>ratio = 1</span><span>circle: loss of stability (K<sub>PS</sub> ≤ 0)</span>':'<span>Standard test: no substructure (K<sub>NS</sub> = 0)</span>';
   const lab=r=>(r.K?`K = ${f1(r.K)} kN/mm`:'standard (K = 0)')+(r.spring?(r.spring==='nonlinear'?', nonlinear restraint':', linear restraint'):'')+(r.load?', '+r.load:'');
   $('lF').innerHTML=runs.map(({r,c})=>`<span><i style="background:${c}"></i>OpenSees, ${lab(r)}</span>`).join('')+`<span><i style="background:var(--tm)"></i>quick estimate, live inputs</span><span><i style="background:var(--mute)"></i>fire resistance (quick)</span><span><i style="background:${NBC}"></i>buckling resistance N<sub>b,fi</sub>(t) (EN 1993-1-2 / EN 1995-1-2)</span>`;
   $('lU').innerHTML=runs.map(({r,c})=>`<span><i style="background:${c}"></i>${lab(r)}</span>`).join('');
