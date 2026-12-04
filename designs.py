@@ -54,10 +54,17 @@ SITES = {
 SYS = {'MF': dict(name='Type MD MRF', Rd=3.5, Ro=1.5, kind='mrf', Tcoef=0.085, cap=1.5),
        'W': dict(name='Type LD CBF, tension-only', Rd=2.0, Ro=1.3, kind='cbf', Tcoef=0.025, cap=2.0, tonly=True),
        'E1': dict(name='Type LD CBF', Rd=2.0, Ro=1.3, kind='cbf', Tcoef=0.025, cap=2.0),
-       'E2': dict(name='Type D EBF', Rd=4.0, Ro=1.5, kind='ebf', Tcoef=0.025, cap=2.0)}
+       'E2': dict(name='Type D EBF', Rd=4.0, Ro=1.5, kind='ebf', Tcoef=0.025, cap=2.0),
+       # Masoud's layouts (model.MASOUD): wind-designed tension-compression braces in Winnipeg, and his E2, where the
+       # gridline-C EBF acts with the perimeter LD CBF braces in X, so NBC 4.1.8.9(4) limits RdRo to the CBF value
+       'CBF': dict(name='Type LD CBF', Rd=2.0, Ro=1.3, kind='cbf', Tcoef=0.025, cap=2.0),
+       'ME2': dict(name='Type D EBF (gridline C) + Type LD CBF (perimeter), RdRo of the CBF (NBC 4.1.8.9(4))',
+                   Rd=2.0, Ro=1.3, kind='ebf', Tcoef=0.025, cap=2.0)}
 
 
 def fam(v):
+    f = model.BUILD.get(v, {}).get('fam')
+    if f: return f
     return 'MF' if v.startswith('MF') else 'W' if v.startswith('W') else v[:2]
 
 
@@ -77,6 +84,7 @@ IE = 1.0
 # Reduced beam section (RBS, CISC "Moment Connections for Seismic Applications") for the Montreal moment-frame beams:
 # flange cut c = 0.25 bf, a = 0.625 bf, b = 0.75 d -> Z_RBS = Zx - 2 c tf (d - tf), hinge at x = a + b/2 from the column face.
 RBS = {k: True for k in VARIANTS if k.startswith('MF') and k.endswith('MTL')}
+RBS['M_S2E'] = True          # Masoud's S2 moved to Vancouver: same treatment as the Montreal moment frames
 
 
 def rbs(s):
@@ -218,7 +226,7 @@ def run_units(v, W, E):
             ops.load(R.masters[k], *vec)
         solve(); F[name] = extract(R); D[name] = node_disp(R); C[name] = corner_disp(R); return R
     model.BRSKIP[v] = set()
-    R0 = build(v, cases={}); allb = {e['bid']: e['tag'] for e in R0.elems if e['kind'] == 'brace'}
+    R0 = build(v, cases={}); allb = {e['bid']: e['tag'] for e in R0.elems if e['kind'] == 'brace' and model.ton_line(v, e['line'])}
     if tonly: model.BRSKIP[v] = set(allb)
     for c in ('D', 'L', 'S'):
         R = build(v, cases={c: 1.0}); solve(); F[c] = extract(R); D[c] = node_disp(R); C[c] = corner_disp(R)
@@ -446,12 +454,12 @@ def check_all(v, sec, verbose=False):
         if e['kind'] != 'brace': continue
         t = e['tag']; s = SEC[e['sec']]
         Cr = s16.Cr_hss(s, e['L']); Tr = PHI * s['A'] * FY
-        if tonly:     # tension-only: compression braces are out of the model; L/r <= 300
+        if tonly and model.ton_line(v, e['line']):     # tension-only: compression braces are out of the model; L/r <= 300
             r = max(MF[ci][t][0] / Tr for ci in MF)
             lim = [] if e['L'] / s['r'] <= 300 else ['L/r > 300']
         else:
             r = max(max((-MF[ci][t][0]) / Cr, MF[ci][t][0] / Tr) for ci in MF)
-            if c27 and sy['kind'] == 'cbf':
+            if c27 and (sy['kind'] == 'cbf' or (sy['kind'] == 'ebf' and model.BUILD[v].get('lay') == 'm' and e['line'] != 'cx')):
                 lim = s16.hss_brace_limits(s, e['L'], sc4)
             else:      # EBF braces (27.7.15) and non-Clause-27 braces: KL/r <= 200
                 lim = [] if e['L'] / s['r'] <= 200 else ['KL/r > 200']
@@ -464,6 +472,9 @@ def check_all(v, sec, verbose=False):
         cap = mrf_capacity(v, R, F, E, G5, MF, CB, mem, llr, W)
     if c27 and sy['kind'] == 'ebf':
         cap = ebf_capacity(v, R, F, D, E, G5, mem)
+        if model.BUILD[v].get('lay') == 'm':     # Masoud's E2: the perimeter braces are an LD CBF
+            cb_ = cbf_capacity(v, R, F, E, G5, MF, CB, mem, llr, lines=('px', 'py'))
+            cap['columns'].update(cb_['columns']); cap['chevron'] = cb_['chevron']
     if c27:
         # 27.1.4 gravity columns: Class 3 minimum; drift compatibility: gravity + RdRo x E moments
         for t, e in cols.items():
@@ -530,11 +541,11 @@ def brace_prob(s, L):
     return Tp, min(Tp, 1.2 * Crp), min(0.2 * Tp, Crp)
 
 
-def cbf_capacity(v, R, F, E, G5, MF, CB, mem, llr):
-    """braced-bay columns and chevron beams for probable brace forces."""
+def cbf_capacity(v, R, F, E, G5, MF, CB, mem, llr, lines=None):
+    """braced-bay columns and chevron beams for probable brace forces (lines: only the braces of these lines)."""
     b = R.b; N = R.N
     node_g = {t: g for g, t in R.grid.items()}
-    braces = [e for e in R.elems if e['kind'] == 'brace']
+    braces = [e for e in R.elems if e['kind'] == 'brace' and (lines is None or e['line'] in lines)]
     cols = col_info(R)
     colmap = {e['grid']: t for t, e in cols.items()}
     out = dict(columns={}, chevron={})
@@ -565,6 +576,7 @@ def cbf_capacity(v, R, F, E, G5, MF, CB, mem, llr):
                             unb[(i2, j, k)] = unb.get((i2, j, k), 0.0) - Fz
                 # chevron unbalanced load -> half to each column of the bay (beam simply supported)
                 for (i2, j, k), Pv in unb.items():
+                    if k == 0: continue          # V braces of storey 1 meet at the foundation
                     for ic in ((i2 - 1) // 2, (i2 + 1) // 2):
                         down[(ic, j, k)] = down.get((ic, j, k), 0.0) + Pv / 2
                     if scen == "C'prob":
@@ -680,8 +692,10 @@ def ebf_capacity(v, R, F, D, E, G5, mem):
         if r > mem[t]['ratio']:
             mem[t]['ratio'] = round(r, 3); mem[t]['gov'] = dict(combo='27.7 link', Vf=round(Vf / 1e3), gamma=round(gam, 4))
     # braces and beams outside the links of the same line and storey
+    llines = {x['line'] for x in links}
     for x in R.elems:
         if x['kind'] not in ('brace', 'girder', 'beam') or not x.get('line') or not x.get('k'): continue
+        if x['line'] not in llines: continue
         t = x['tag']; ln, k = x['line'], x['k']; d = 'X' if ln in ('cx', 'px') else 'Y'
         a = max(alpha.get((ln, k, 1), E['RdRo']), alpha.get((ln, k, -1), E['RdRo']))
         if x['kind'] == 'brace':

@@ -106,6 +106,7 @@ a{color:var(--st)}
 <div class="bar pl">
 <div class="seg" role="group" aria-label="Test" id="tests"></div>
 <div id="tests2wrap" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px"><span class="tlab">Reference designs</span><div class="seg" role="group" aria-label="Reference designs" id="tests2"></div></div>
+<div id="tests3wrap" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px"><span class="tlab" title="Masoud's layouts (masoud-adelzadeh/hft-planning), sized by our designs.py">Masoud's layouts, our design</span><div class="seg" role="group" aria-label="Masoud's layouts, our design" id="tests3"></div></div>
 <div class="seg" role="group" aria-label="View mode"><button id="m-design" aria-pressed="true">Design checks</button><button id="m-fire" aria-pressed="false">Fire test</button></div>
 <div class="runbox"><select id="runengine" aria-label="Model to run" title="Code_Aster checks the building model (C3 stiffness, dead load); the fire runs are OpenSees only"><option value="opensees" selected>OpenSees</option><option value="aster">Code_Aster check</option><option value="both">OpenSees + Code_Aster</option></select><select id="runwhat" aria-label="What to run"><option value="ambient">Ambient models + K sweep</option><option value="fire">Fire runs</option><option value="all" selected>Everything</option><option value="export">Export results (Word, PDF, LaTeX, notebook, CSV, zip)</option></select><select id="runheat" aria-label="Section thermal analysis" title="How the specimen section temperatures are calculated. The fire exposure is the same ISO 834 standard fire in every case. With Code_Aster selected, 2D heat transfer also solves both sections in Code_Aster to check heat.py (adds about 70 min)."><option value="en">Section thermal analysis: EN simplified (code method)</option><option value="ht">Section thermal analysis: 2D heat transfer</option><option value="both" selected>Section thermal analysis: both (2D heat transfer shown by default)</option></select><button id="runbtn" class="runbtn">Run models</button><span id="runstat" class="runstat"></span></div>
 </div>
@@ -271,10 +272,13 @@ a{color:var(--st)}
 
 <section class="band pd" id="dsec"><div class="wrap">
 <h2>Reference designs: C3 = W310×97 in every building</h2>
-<p class="note">Code designs (NBC 2020 Part 4, CSA S16-24 incl. Clause 27) of the 24 m × 24 m, 6 m bay, 3.81 m storey building in 12 variants. C3 (ground storey, middle column) is kept as the W310×97 specimen; every other member is sized by <code>designs.py</code>. Fire runs: OpenSees 1-DOF hybrid test with EN 1993-1-2 heating of the 1 h board (15.9 mm Type X), fire load D + 0.25L + 0.25S with unreduced L. Click a row for the member sizes and checks; the buttons under "Reference designs" in the Planner open each building in 3D.</p>
+<p class="note">Code designs (NBC 2020 Part 4, CSA S16-24 incl. Clause 27) of the 24 m × 24 m, 6 m bay, 3.81 m storey building in 12 variants, plus Masoud's 10 layouts (rebuilt from masoud-adelzadeh/hft-planning and sized by the same code). C3 (ground storey, middle column) is kept as the W310×97 specimen; every other member is sized by <code>designs.py</code>. Fire runs: OpenSees 1-DOF hybrid test with EN 1993-1-2 heating of the 1 h board (15.9 mm Type X), fire load D + 0.25L + 0.25S with unreduced L. Click a row for the member sizes and checks; the buttons under "Reference designs" in the Planner open each building in 3D.</p>
 <p class="note" id="dhead"></p>
 <div class="scroll"><table id="dtab"></table></div>
 <div class="dgrid" id="ddet" style="margin-top:16px"></div>
+<h3 style="margin-top:22px">Masoud's layouts: his design vs ours</h3>
+<p class="note" id="mchead"></p>
+<div class="scroll"><table id="mctab"></table></div>
 <p class="note" id="dnotes"></p>
 </div></section>
 
@@ -339,16 +343,25 @@ const f0 = x => (Math.round(x)||0).toLocaleString('en-CA'), f1 = x => (+x).toFix
 const TESTS = {S0:'S01',S1:'S01',S1W:'S1W',S1E:'S1E',S1V:'S1V',S2:'S2',T0:'T01',T1:'T01',T2:'T2'};
 const ORIG = ['S0','S1','S2','T0','T1','T2'];   // the test matrix; S1W/S1E/S1V are numerical candidates
 const MAT = {S01:'steel',S1W:'steel',S1E:'steel',S1V:'steel',S2:'steel',T01:'timber',T2:'timber'};
-const DKEYS = ['MF6_WPG','MF6_MTL','MF12_WPG','MF12_MTL','W1_6','W1_12','W2_6','W2_12','E1_6','E1_12','E2_6','E2_12'];
+const OKEYS = ['MF6_WPG','MF6_MTL','MF12_WPG','MF12_MTL','W1_6','W1_12','W2_6','W2_12','E1_6','E1_12','E2_6','E2_12'];
+// Masoud's layouts (masoud-adelzadeh/hft-planning), rebuilt in model.py (MASOUD) and sized by our designs.py
+const MKEYS = ['M_S01','M_S1W','M_S1E','M_S1V','M_W1','M_W2','M_E1','M_E2','M_S2','M_S2E'];
+const MLAB = {M_S01:'base building (S0/S1): perimeter bracing only', M_S1W:'chevron braces beside C3, wind', M_S1E:'chevron braces beside C3, Type LD CBF', M_S1V:'V braces into C3’s top, wind',
+  M_W1:'tension-only X braces in the end bays of gridline C, wind', M_W2:'tension-only diagonals into C3’s top, wind', M_E1:'diagonals into C3’s top, Type LD CBF',
+  M_E2:'EBF links beside C3 on gridline C', M_S2:'moment frame (S2)', M_S2E:'moment frame (S2) moved to Vancouver'};
+const MSITE = {M_S01:'WPG',M_S1W:'WPG',M_S1E:'VAN',M_S1V:'WPG',M_W1:'WPG',M_W2:'WPG',M_E1:'VAN',M_E2:'VAN',M_S2:'WPG',M_S2E:'VAN'};
+const isM = k => k.startsWith('M_');
+const dLab = k => isM(k) ? k.slice(2) + ' (Masoud)' : k.replace('_', ' ');
+const DKEYS = OKEYS.concat(MKEYS);
 const DSYS = {MF:'moment frame, all beam ends moment-connected', W1:'X braces in the end bays, tension-only (wind)', W2:'diagonals into C3’s top, tension-only (wind)', E1:'diagonals into C3’s top, Type LD CBF', E2:'Type D EBF, links beside C3'};
 const DSITE = {WPG:'Winnipeg', MTL:'Montreal', VAN:'Vancouver'};
-const dN = k => +(k.startsWith('MF') ? k.match(/^MF(\d+)/)[1] : k.match(/_(\d+)$/)[1]);
-const dFam = k => k.startsWith('MF') ? 'MF' : k.slice(0, 2);
-const dSite = k => k.startsWith('MF') ? k.slice(-3) : (k.startsWith('W') ? 'WPG' : 'VAN');
+const dN = k => isM(k) ? (k.startsWith('M_S2') ? 6 : 12) : +(k.startsWith('MF') ? k.match(/^MF(\d+)/)[1] : k.match(/_(\d+)$/)[1]);
+const dFam = k => isM(k) ? k : k.startsWith('MF') ? 'MF' : k.slice(0, 2);
+const dSite = k => isM(k) ? MSITE[k] : k.startsWith('MF') ? k.slice(-3) : (k.startsWith('W') ? 'WPG' : 'VAN');
 const NAMES = {S01:'Braced steel, 12 storeys',S1W:'Braced steel, 12 storeys, chevron wind braces beside C3 (Winnipeg)',S1E:'Braced steel, 12 storeys, chevron seismic braces beside C3 (Vancouver)',S1V:'Braced steel, 12 storeys, V braces into C3 (Winnipeg)',S2:'Steel moment frame, 6 storeys',T01:'Glulam + CLT + topping, 4 storeys',T2:'Point-supported CLT, 6 storeys'};
 const D = {};
 let test = 'S1', mode = 'design', reg = 'CA';
-DKEYS.forEach(k => { TESTS[k] = k; MAT[k] = 'steel'; NAMES[k] = `${k}: ${dN(k)} storeys, ${DSYS[dFam(k)]}, ${DSITE[dSite(k)]}`; });
+DKEYS.forEach(k => { TESTS[k] = k; MAT[k] = 'steel'; NAMES[k] = isM(k) ? `${dLab(k)}: his layout, sized by designs.py. ${dN(k)} storeys, ${MLAB[k]}, ${DSITE[dSite(k)]}` : `${k}: ${dN(k)} storeys, ${DSYS[dFam(k)]}, ${DSITE[dSite(k)]}`; });
 try { const h = location.hash.slice(1); if (TESTS[h]) test = h; } catch (e) {}
 
 // ---------- live calculator (port of loads.py) ----------
@@ -399,8 +412,8 @@ function live(){
 function Klive(){ const s=D.ksweep[TESTS[test]]; let i=s.N.indexOf(inp.N); if(i<0) i=inp.N<s.N[0]?0:s.N.length-1; const j=Math.min(inp.conn,s.conn.length-1); return {K:s.K[i][j],exact:s.N.indexOf(inp.N)>=0}; }
 const CONNLAB={S1W:['shear tabs, 2 EI/L'],S1E:['shear tabs, 2 EI/L'],S1V:['shear tabs, 2 EI/L'],S01:['0.5 EI/L','1 EI/L','2 EI/L','3 EI/L','5 EI/L'],S2:['bare steel beams','0.75 × composite I','composite (reference)','1.3 × composite I'],T01:['500 kNm/rad','1 000 kNm/rad','2 000 kNm/rad'],T2:['minor direction pinned','both directions continuous']};
 const CONNDEF={S1W:0,S1E:0,S1V:0,S01:2,S2:2,T01:0,T2:0};
-DKEYS.forEach(k => { BDEF[k] = Object.assign({}, BDEF[k.startsWith('MF') ? 'S2' : 'S01'], {N: dN(k)});
-  CONNLAB[k] = [k.startsWith('MF') ? 'moment connections (as designed)' : 'shear tabs, 2 EI/L (as designed)']; CONNDEF[k] = 0; });
+DKEYS.forEach(k => { const mf = k.startsWith('MF') || k.startsWith('M_S2'); BDEF[k] = Object.assign({}, BDEF[mf ? 'S2' : 'S01'], {N: dN(k)});
+  CONNLAB[k] = [mf ? 'moment connections (as designed)' : 'shear tabs, 2 EI/L (as designed)']; CONNDEF[k] = 0; });
 
 // ---------- quick 1-DOF fire estimate (JS) ----------
 function iso(t){return 20+345*Math.log10(8*t+1);}
@@ -425,7 +438,8 @@ function quickFire(P0,K){const out=[],mat=MAT[TESTS[test]];
   return out;}
 
 // ---------- UI: tests, regions, inputs ----------
-$('tests2').innerHTML = DKEYS.map(t=>`<button id="t-${t}" class="st" aria-pressed="${t===test}" title="${NAMES[t]}">${t.replace('_',' ')}</button>`).join('');
+$('tests2').innerHTML = OKEYS.map(t=>`<button id="t-${t}" class="st" aria-pressed="${t===test}" title="${NAMES[t]}">${t.replace('_',' ')}</button>`).join('');
+$('tests3').innerHTML = MKEYS.map(t=>`<button id="t-${t}" class="st" aria-pressed="${t===test}" title="${NAMES[t]}">${t.slice(2)}</button>`).join('');
 $('tests').innerHTML = Object.keys(TESTS).filter(t=>!DKEYS.includes(t)).map(t=>`<button id="t-${t}" class="${MAT[TESTS[t]]==='steel'?'st':'tm'}" aria-pressed="${t===test}">${t}</button>`).join('');
 const REGIONS=[]; // Canada only for now (US/EU code kept, add 'CA','US','EU' here to bring them back)
 $('regs').innerHTML = REGIONS.length?REGIONS.map(r=>`<button id="g-${r}" aria-pressed="${r===reg}">${r}</button>`).join(''):'<span style="font:600 13px Inter,sans-serif;padding:0 10px">Canada: NBC 2020, CSA S16, CSA O86</span>';
@@ -933,16 +947,34 @@ function designsTab(){const G=D.designs;if(!G){$('dhead').textContent='No refere
   $('dtab').innerHTML='<tr><th class="l">Design</th><th class="l">System</th><th class="l">Site</th><th>SC</th><th>T<sub>a</sub> X/Y (s)</th><th>V/W</th><th>Seis. drift</th><th>Wind drift</th><th>C3 η</th><th class="l">C3 governing</th><th>K<sub>sub</sub> (kN/mm)</th><th>P₀ (kN)</th><th>Fire, linear</th><th>Fire, nonlinear</th><th class="l">Status</th></tr>'+
   ks.map(k=>{const g=G[k],e=g.esfp,dr=g.drift,wd=Math.min(dr.X.wind_h_over||1e9,dr.Y.wind_h_over||1e9),sd=Math.max(dr.X.seis,dr.Y.seis);
     const st=g.C3.ratio>1.005?'C3 over capacity':(g.converged?'designed':'not converged');
-    return `<tr class="drow${k===dSel?' sel':''}" data-k="${k}"><td class="l"><b>${k.replace('_',' ')}</b><br><span class="note">${g.N} storeys</span></td><td class="l">${g.system}${g.RBS?', RBS':''}</td><td class="l">${g.site}</td><td>${g.SC}</td><td>${f2(e.X.Ta)} / ${f2(e.Y.Ta)}</td><td>${(e.X.Vd/e.X.W*100).toFixed(1)}%</td><td class="${sd>0.025?'bad':''}">${(sd*100).toFixed(2)}%</td><td class="${wd<500?'bad':''}">h/${f0(wd)}</td><td class="${cls(g.C3.ratio)}">${f3(g.C3.ratio)}</td><td class="l">${(g.C3.gov.combo||'').replace(/\s+/g,' ')}</td><td>${f2(g.Kc3)}</td><td>${f0(g.P0)}</td><td>${fe(g,'linear')}</td><td>${fe(g,'nonlinear')}</td><td class="l ${st==='designed'?'ok':'bad'}">${st}</td></tr>`;}).join('');
+    return `<tr class="drow${k===dSel?' sel':''}" data-k="${k}"><td class="l"><b>${dLab(k)}</b><br><span class="note">${g.N} storeys${isM(k)?', '+MLAB[k]:''}</span></td><td class="l">${g.system}${g.RBS?', RBS':''}</td><td class="l">${g.site}</td><td>${g.SC}</td><td>${f2(e.X.Ta)} / ${f2(e.Y.Ta)}</td><td>${(e.X.Vd/e.X.W*100).toFixed(1)}%</td><td class="${sd>0.025?'bad':''}">${(sd*100).toFixed(2)}%</td><td class="${wd<500?'bad':''}">h/${f0(wd)}</td><td class="${cls(g.C3.ratio)}">${f3(g.C3.ratio)}</td><td class="l">${(g.C3.gov.combo||'').replace(/\s+/g,' ')}</td><td>${f2(g.Kc3)}</td><td>${f0(g.P0)}</td><td>${fe(g,'linear')}</td><td>${fe(g,'nonlinear')}</td><td class="l ${st==='designed'?'ok':'bad'}">${st}</td></tr>`;}).join('');
   $('dtab').querySelectorAll('.drow').forEach(r=>r.addEventListener('click',()=>{dSel=r.dataset.k;designsTab();}));
   if(!dSel||!G[dSel])dSel=ks[0];designDetail(dSel);
-  $('dnotes').innerHTML='Assumptions: the bracing drawn on the C3 gridlines is repeated on the perimeter gridlines, which gives the building torsional resistance (bracing on the centre lines only would leave torsion to the gravity framing). W1/W2 are in Winnipeg (SC0, so Clause 27 does not apply) with tension-only braces; the compression diagonal is removed for each load direction. E1/E2 are in Vancouver, using NBC 2015 spectral values for T ≥ 0.5 s as placeholders until the NBC 2020 hazard values are entered. In the Clause 27 checks the W310×97 specimen is taken as Class 2 (flange b/2t = 9.9). Not covered: connections (including link-to-column), splices, diaphragms and collectors, foundations, and dynamic analysis where NBC 4.1.8.7 requires it. Buildings of 7 storeys or more need 2 h fire-resistance ratings (NBC 3.2.2), but the specimen has 1 h.';}
+  masoudCompare();
+  $('dnotes').innerHTML='Assumptions: the bracing drawn on the C3 gridlines is repeated on the perimeter gridlines, which gives the building torsional resistance (bracing on the centre lines only would leave torsion to the gravity framing). W1/W2 are in Winnipeg (SC0, so Clause 27 does not apply) with tension-only braces; the compression diagonal is removed for each load direction. E1/E2 are in Vancouver, using NBC 2015 spectral values for T ≥ 0.5 s as placeholders until the NBC 2020 hazard values are entered. In the Clause 27 checks the W310×97 specimen is taken as Class 2 (flange b/2t = 9.9). Not covered: connections (including link-to-column), splices, diaphragms and collectors, foundations, and dynamic analysis where NBC 4.1.8.7 requires it. Buildings of 7 storeys or more need 2 h fire-resistance ratings (NBC 3.2.2), but the specimen has 1 h. Masoud’s layouts (M_…): his S01 perimeter bracing is kept (chevrons in the middle X bays, X braces in the middle Y bays), only his gridline-C braces are tension-only in W1/W2, his E2 uses the CBF R<sub>d</sub>R<sub>o</sub> because the EBF and the perimeter CBF share the X direction (NBC 4.1.8.9(4)), and his S2E is designed as our Type MD MRF with RBS (his was Type LD).';}
+function masoudCompare(){const G=D.designs||{},Mz=D.masoud;const ks=MKEYS.filter(k=>G[k]);
+  if(!ks.length){$('mchead').textContent='Not run yet.';$('mctab').innerHTML='';return;}
+  const kc=200000*12300/3810/1e3;   // EA/L of the W310x97 specimen (kN/mm)
+  const ft=t=>t===undefined?'–':(t==null?'> 180':f0(t));
+  const fo=(g,sp)=>{const r=(g.fire||[]).find(x=>x.spring===sp);return r?ft(r.t_end):'–';};
+  const two=(a,b,c='')=>`<td>${a}</td><td class="${c}">${b}</td>`;
+  const src=Mz&&Mz._source?` (his commit ${Mz._source.commit})`:'';
+  $('mchead').innerHTML=`Same geometry and site, two designs. <b>His</b>: results from masoud-adelzadeh/hft-planning${src}, sized by his braced_c3.py / lateral.py. <b>Ours</b>: sized here by designs.py (all NBC 2020 combinations in ±X/±Y, notional loads, P-Δ, Clause 27 capacity design in Vancouver). C3 η (axial) is P/C<sub>r</sub> under 1.25D+1.5L+1.0S, the number his tool shows; C3 η (full) is our governing check with moments. Fire: failure time (min) with EN heating, fire load P₀; "> 180" means no failure by 180 min. Click a row for our member sizes.`;
+  $('mctab').innerHTML='<tr><th class="l" rowspan="2">Case</th><th class="l" rowspan="2">Site</th><th colspan="2">K<sub>sub</sub> (kN/mm)</th><th colspan="2">β = K/k<sub>c</sub></th><th colspan="2">P₀ (kN)</th><th colspan="2">C3 η (axial)</th><th rowspan="2">C3 η (full), ours</th><th colspan="2">Fire, linear</th><th colspan="2">Fire, nonlinear</th><th colspan="2" class="l">Gridline C braces, storeys 1–4</th></tr><tr><th>his</th><th>ours</th><th>his</th><th>ours</th><th>his</th><th>ours</th><th>his</th><th>ours</th><th>his</th><th>ours</th><th>his</th><th>ours</th><th class="l">his</th><th class="l">ours</th></tr>'+
+  ks.map(k=>{const g=G[k],m=(Mz&&Mz[k])||{},ax=(g.C3.loads||{})['1.25D+1.5L+1.0S']||{},br=(g.sections.brace||{})["('cx', 0)"]||'–',hb=(m.braces||{}).c0||'–',mf=k.startsWith('M_S2');
+    const hf=m.fire||{},cls=x=>x>1.005?'bad':'';
+    return `<tr class="mcrow${k===dSel?' sel':''}" data-k="${k}"><td class="l"><b>${k.slice(2)}</b><br><span class="note">${MLAB[k]}</span></td><td class="l">${g.site}</td>`+
+      two(m.K!=null?f1(m.K):'–',f1(g.Kc3))+two(m.beta!=null?f3(m.beta):'–',f3(g.Kc3/kc))+two(m.P0!=null?f0(m.P0):'–',f0(g.P0))+
+      `<td class="${cls(m.eta)}">${m.eta!=null?f3(m.eta):'–'}</td><td class="${cls(ax.ratio)}">${ax.ratio!=null?f3(ax.ratio):'–'}</td><td class="${cls(g.C3.ratio)}">${f3(g.C3.ratio)}</td>`+
+      two(ft(hf.linear),fo(g,'linear'))+two(mf?'–':ft(hf.nonlinear),mf?'–':fo(g,'nonlinear'))+
+      `<td class="l">${mf?'–':hb}</td><td class="l">${mf?'–':br}${g.converged?'':' <span class="bad">(sizing not converged)</span>'}</td></tr>`;}).join('');
+  $('mctab').querySelectorAll('.mcrow').forEach(r=>r.addEventListener('click',()=>{dSel=r.dataset.k;designsTab();$('ddet').scrollIntoView({behavior:'smooth',block:'start'});}));}
 function designDetail(k){const g=D.designs[k];if(!g)return;const S=g.sections,cap=g.capacity||{};
   const grp=(o,f)=>{const m={};Object.entries(o||{}).forEach(([a,s])=>{const t=f(a);(m[t]=m[t]||new Set()).add(s);});return Object.entries(m).sort().map(([t,v])=>`<tr><td class="l">${t}</td><td class="l">${[...v].join(', ')}</td></tr>`).join('');};
   const kOf=a=>a.replace(/[()' ]/g,'').split(',');
   const tierLab=kk=>{const a=2*Math.floor((kk-1)/2)+1;return `storeys ${a}–${a+1}`;};
   const colrows=grp(S.col,a=>{const [i,j,kk]=kOf(a).map(Number);const ty=(i===2&&j===2)?(kk===1?'C3 (specimen)':'C3 line'):(i%4===0&&j%4===0)?'corner':(i%4===0||j%4===0)?'edge':'interior';return `${ty}, ${tierLab(kk)}`;});
-  const beamrows=grp(S.beam,a=>{const [d,kk]=kOf(a);return `${d} beams, ${tierLab(+kk)}`;})+grp(S.chev,a=>{const [l,kk]=kOf(a);return `${DLINE[l]||l}, braced-bay beams${dFam(k)==='E2'?' and links':''}, ${tierLab(+kk)}`;});
+  const beamrows=grp(S.beam,a=>{const [d,kk]=kOf(a);return `${d} beams, ${tierLab(+kk)}`;})+grp(S.chev,a=>{const [l,kk]=kOf(a);return `${DLINE[l]||l}, braced-bay beams${dFam(k)==='E2'||k==='M_E2'?' and links':''}, ${tierLab(+kk)}`;});
   const brrows=grp(S.brace,a=>{const [l,gq]=kOf(a);const N=g.N,lo=Math.floor(+gq*N/3)+1,hi=Math.floor((+gq+1)*N/3);return `${DLINE[l]||l}, storeys ${lo}–${hi}`;});
   const w=Object.entries(g.worst||{}).map(([t,v])=>`<tr><td class="l">${t}</td><td class="l">${v.sec}</td><td class="${v.ratio>1.005?'bad':''}">${f3(v.ratio)}</td><td class="l">${v.combo||''}</td></tr>`).join('');
   const ld=Object.entries(g.C3.loads||{}).map(([n,v])=>`<tr><td class="l">${n}</td><td>${f0(v.P)}</td><td>${f3(v.ratio)}</td></tr>`).join('');
@@ -999,7 +1031,9 @@ async function boot(){
     D.ksweep[k]={N:[G.N],conn:['design'],K:[[G.Kc3]]};
     SLAB[k]=SLAB.S01;PCOL[k]='#7c8bdc';FRAME[k]=NAMES[k];
   }
-  if(!DKEYS.some(k=>TESTS[k]))$('tests2wrap').hidden=true;
+  if(!OKEYS.some(k=>TESTS[k]))$('tests2wrap').hidden=true;
+  if(!MKEYS.some(k=>TESTS[k]))$('tests3wrap').hidden=true;
+  try{D.masoud=(window.HFP_DATA&&HFP_DATA['masoud_results.json'])||await (async()=>{const r=await fetch('data/masoud_results.json');if(!r.ok)throw 0;return r.json();})();}catch(e){D.masoud=null;}
   designsTab();
   if(!TESTS[test])test='S1';
   $('pcheat').addEventListener('change',paperCompare);

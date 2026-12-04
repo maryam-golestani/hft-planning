@@ -154,10 +154,37 @@ for _n in (6, 12):
     for _c, _lay, _s in (('W1', 'xend', 'WPG'), ('W2', 'c3v', 'WPG'), ('E1', 'c3v', 'VAN'), ('E2', 'ebf', 'VAN')):
         BUILD[f'{_c}_{_n}'] = dict(N=_n, nx=4, ny=4, sx=6000., sy=6000., sys='braced', mat='steel', lay=_lay, site=_s,
                                    ref='S01', e=1000.0)
+# ---- Masoud's layouts (masoud-adelzadeh/hft-planning, main, 2026-12-03), rebuilt here and designed by designs.py ----
+# His S01 perimeter bracing is kept: chevrons in the two middle X bays of gridlines j = 0 and 4 (line 'px'), X braces in
+# the two middle Y bays of gridlines i = 0 and 4 ('py'). Bracing on C3's X gridline (j = 2, line 'cx'), every storey:
+#   M_S01  his base building (S0/S1): perimeter bracing only, nothing on gridline C, wind, Winnipeg
+#   M_S1W  chevrons in the two bays beside C3, wind, Winnipeg         M_S1E  same, seismic (Type LD CBF), Vancouver
+#   M_S1V  V braces in the two bays beside C3 (C3's top tied to the storey-1 braces), wind, Winnipeg
+#   M_W1   X braces in the two end bays, tension-only, wind, Winnipeg
+#   M_W2   one diagonal per bay from the outer column base up to C3's top, tension-only, wind, Winnipeg
+#   M_E1   same diagonals, tension-compression Type LD CBF, Vancouver
+#   M_E2   EBF: links (e = 1.0 m) in the gridline-C beam beside C3, braces from the outer column bases, Vancouver
+#   M_S2 / M_S2E  his S2 moment frame, 6 storeys, Winnipeg / Vancouver
+# Only the 'cx' braces of M_W1 / M_W2 are tension-only (as in his model); his perimeter braces carry compression.
+MASOUD = {'M_S01': ('none', 'WPG', 'CBF'), 'M_S1W': ('chevron', 'WPG', 'CBF'), 'M_S1E': ('chevron', 'VAN', 'E1'), 'M_S1V': ('V', 'WPG', 'CBF'),
+          'M_W1': ('X_end', 'WPG', 'W'), 'M_W2': ('diag_ten', 'WPG', 'W'), 'M_E1': ('diag', 'VAN', 'E1'),
+          'M_E2': ('ebf', 'VAN', 'ME2'), 'M_S2': (None, 'WPG', 'MF'), 'M_S2E': (None, 'VAN', 'MF')}
+for _k, (_t, _s, _f) in MASOUD.items():
+    if _t is None:
+        BUILD[_k] = dict(N=6, nx=4, ny=4, sx=6000., sy=6000., sys='mf', mat='steel', site=_s, ref='S2', fam=_f, masoud=_k[2:])
+    else:
+        BUILD[_k] = dict(N=12, nx=4, ny=4, sx=6000., sy=6000., sys='braced', mat='steel', lay='m', c3b=_t, site=_s,
+                         ref='S01', e=1000.0, fam=_f, masoud=_k[2:])
+TONLY_LINES = {'M_W1': {'cx'}, 'M_W2': {'cx'}}   # keys whose tension-only braces are on some lines only
 for _k, _v in list(BUILD.items()):
     if _v.get('ref'):
         LOADS[_k] = dict(LOADS[_v['ref']]); CONN[_k] = CONN[_v['ref']]
-TONLY.update({'W1_6', 'W1_12', 'W2_6', 'W2_12'})
+TONLY.update({'W1_6', 'W1_12', 'W2_6', 'W2_12', 'M_W1', 'M_W2'})
+
+
+def ton_line(key, line):
+    """True if braces of this line are tension-only in building key"""
+    return key in TONLY and (key not in TONLY_LINES or line in TONLY_LINES[key])
 
 
 def strong_x(key, i, j):
@@ -191,6 +218,9 @@ if _os.path.exists(DESIGN_FILE):
 
 def brace_line(b, p0, p1):
     (i0, j0), (i1, j1) = p0, p1
+    if b.get('lay') == 'm':
+        if j0 == j1: return 'cx' if j0 == b['ny'] // 2 else 'px'
+        return 'py'
     if b.get('lay'):
         if j0 == j1: return 'cx' if j0 == b['ny'] // 2 else 'px'
         return 'cy' if i0 == b['nx'] // 2 else 'py'
@@ -232,6 +262,15 @@ def brace_bays(key, b):
         return [((0, 2), (0, 4)), ((nx, 2), (nx, 4)), ((3, 0), (5, 0)), ((3, ny), (5, ny))]
     if b['sys'] == 'mf':
         return []
+    if b['sys'] == 'braced' and b.get('lay') == 'm':
+        ic, jc = nx // 2, ny // 2
+        bays = [((1, 0), (2, 0)), ((2, 0), (3, 0)), ((1, ny), (2, ny)), ((2, ny), (3, ny)),
+                ((0, 1), (0, 2)), ((0, 2), (0, 3)), ((nx, 1), (nx, 2)), ((nx, 2), (nx, 3))]
+        if b['c3b'] == 'none':
+            return bays
+        if b['c3b'] == 'X_end':
+            return bays + [((0, jc), (1, jc)), ((nx - 1, jc), (nx, jc))]
+        return bays + [((ic - 1, jc), (ic, jc)), ((ic, jc), (ic + 1, jc))]
     if b['sys'] == 'braced' and b.get('lay'):
         ic, jc = nx // 2, ny // 2
         XL, YL = (0, jc, ny), (0, ic, nx)
@@ -298,6 +337,11 @@ def build(key, N=None, removed=False, conn=None, cases=None, with_loads=True, nl
             for d, ln, sgn, xyz in [('x', j, sg_, (ic * sx + sg_ * ee, j * sy, k * H)) for j in (0, jc, ny) for sg_ in (-1, 1)] + \
                                    [('y', i, sg_, (i * sx, jc * sy + sg_ * ee, k * H)) for i in (0, ic, nx) for sg_ in (-1, 1)]:
                 t = newtag(); ops.node(t, *xyz); R.nodes[t] = xyz; R.links[(d, ln, sgn, k)] = t
+    if b.get('lay') == 'm' and b.get('c3b') == 'ebf':    # Masoud's E2: link-end nodes on gridline C only
+        for k in range(1, N + 1):
+            for sg_ in (-1, 1):
+                xyz = (ic * sx + sg_ * b['e'], jc * sy, k * H)
+                t = newtag(); ops.node(t, *xyz); R.nodes[t] = xyz; R.links[('x', jc, sg_, k)] = t
     # transforms
     ops.geomTransf('Linear', 1, 1.0, 0.0, 0.0)   # columns
     ops.geomTransf('Linear', 2, 0.0, 0.0, 1.0)   # beams
@@ -305,14 +349,14 @@ def build(key, N=None, removed=False, conn=None, cases=None, with_loads=True, nl
     mtag = [100]
     def emat(k):
         mtag[0] += 1; ops.uniaxialMaterial('Elastic', mtag[0], k); return mtag[0]
-    def brace_mat(sec, Lb):
+    def brace_mat(sec, Lb, line=None):
         """nonlinear brace (stress-strain): tension yield at RyFy = 460 MPa; compression peak at the S16 buckling
         stress with phi = 1 and RyFy, dropping to 30 % of it (post-buckling) over 4x the buckling strain.
         Tension-only braces (TONLY) carry ~1 % of that in compression."""
         s = SEC[sec]; fye = 460.0
         lam = Lb / s['r'] * math.sqrt(fye / (math.pi ** 2 * E_S))
         fcr = fye * (1 + lam ** 2.68) ** (-1 / 1.34)
-        if key in TONLY: fcr = 0.01 * fcr
+        if key in TONLY and (line is None or ton_line(key, line)): fcr = 0.01 * fcr
         mtag[0] += 1; ec, et = fcr / E_S, fye / E_S
         ops.uniaxialMaterial('Hysteretic', mtag[0], fye, et, fye * 1.01, 20 * et, fye * 1.02, 100 * et,
                              -fcr, -ec, -0.3 * fcr, -5 * ec, -0.3 * fcr, -100 * ec, 1.0, 1.0, 0.0, 0.0, 0.0)
@@ -381,7 +425,8 @@ def build(key, N=None, removed=False, conn=None, cases=None, with_loads=True, nl
                     n1, n2 = R.grid[p], R.grid[qn]
                     e_k = []
                     a = n1; c = n2
-                    lk = b.get('lay') == 'ebf' and j in (0, jc, ny) and i2 in (2 * ic - 1, 2 * ic)
+                    lk = (b.get('lay') == 'ebf' and j in (0, jc, ny) or b.get('lay') == 'm' and b.get('c3b') == 'ebf'
+                          and j == jc) and i2 in (2 * ic - 1, 2 * ic)
                     if kgir is not None and i2 % 2 == 0 and not (lk and i2 == 2 * ic): a = spring_end(n1, 4, kgir)
                     if kgir is not None and i2 % 2 == 1 and not (lk and i2 == 2 * ic - 1): c = spring_end(n2, 4, kgir)
                     sgx = sg
@@ -485,7 +530,21 @@ def build(key, N=None, removed=False, conn=None, cases=None, with_loads=True, nl
                     ln_ = brace_line(b, p0, p1)
                     def gnode(i, j, kk):
                         return R.grid[(i * 2, j, kk)]
-                    if b['lay'] == 'xend':
+                    if b['lay'] == 'm':      # Masoud's layouts
+                        c3b = b['c3b']; G_ = gnode
+                        if ln_ == 'py' or (ln_ == 'cx' and c3b == 'X_end'):
+                            pairs_ = [(G_(i0, j0, k - 1), G_(i1, j1, k)), (G_(i1, j1, k - 1), G_(i0, j0, k))]
+                        elif ln_ == 'px' or c3b == 'chevron':
+                            top = R.grid[(i0 * 2 + 1, j0, k)]
+                            pairs_ = [(G_(i0, j0, k - 1), top), (G_(i1, j1, k - 1), top)]
+                        elif c3b == 'V':
+                            bot = R.grid[(i0 * 2 + 1, j0, k - 1)]
+                            pairs_ = [(bot, G_(i0, j0, k)), (bot, G_(i1, j1, k))]
+                        else:                # diagonals into C3's top (diag, diag_ten) or into the link ends (ebf)
+                            io = i0 if i1 == ic else i1
+                            topn = G_(ic, jc, k) if c3b != 'ebf' else R.links[('x', jc, -1 if io < ic else 1, k)]
+                            pairs_ = [(G_(io, j0, k - 1), topn)]
+                    elif b['lay'] == 'xend':
                         pairs_ = [(gnode(i0, j0, k - 1), gnode(i1, j1, k)), (gnode(i1, j1, k - 1), gnode(i0, j0, k))]
                     else:
                         xdir = j0 == j1
@@ -504,7 +563,7 @@ def build(key, N=None, removed=False, conn=None, cases=None, with_loads=True, nl
                         if bid in BRSKIP.get(key, ()):
                             continue
                         Lb_ = math.dist(R.nodes[na], R.nodes[nb])
-                        mt = brace_mat(sec, Lb_) if nlbr else emat(E_S)
+                        mt = brace_mat(sec, Lb_, ln_) if nlbr else emat(E_S)
                         ops.element('truss', t, na, nb, SEC[sec]['A'], mt)
                         R.elems.append(dict(tag=t, kind='brace', sec=sec, n1=na, n2=nb, L=Lb_, w={}, line=ln_, k=k, bid=bid))
                     continue

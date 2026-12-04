@@ -37,4 +37,27 @@ Bracing runs on both gridlines through C3, and the same layout is repeated on th
 - CSA S16-24 member checks by section class (`s16.py`);
 - Clause 27 capacity design (CBF 27.5/27.6, EBF 27.7 simplified, MRF 27.2/27.3).
 
+### Masoud's layouts, designed with our code
+
+His buildings from [masoud-adelzadeh/hft-planning](https://github.com/masoud-adelzadeh/hft-planning) are rebuilt in `model.py` (`MASOUD`, keys `M_<his name>`) and sized by `designs.py`, so they can be compared with his own designs:
+
+| Key | His layout | Site |
+|---|---|---|
+| M_S01 | his base building (S0/S1): perimeter bracing only | Winnipeg |
+| M_S1W, M_S1E | chevrons in the two bays beside C3 on gridline C (wind / Type LD CBF) | Winnipeg / Vancouver |
+| M_S1V | V braces beside C3, wind | Winnipeg |
+| M_W1 | tension-only X braces in the end bays of gridline C, wind | Winnipeg |
+| M_W2, M_E1 | one diagonal per bay into C3's top (tension-only wind / Type LD CBF) | Winnipeg / Vancouver |
+| M_E2 | EBF links beside C3 on gridline C | Vancouver |
+| M_S2, M_S2E | his S2 moment frame, 6 storeys | Winnipeg / Vancouver |
+
+His S01 perimeter bracing is kept in every braced case. His timber buildings (T01, T2) are not included, because `designs.py` sizes steel only: chevrons in the two middle bays of the X perimeter lines, X braces in the two middle bays of the Y perimeter lines. Only his gridline-C braces are tension-only in M_W1/M_W2. In M_E2 the EBF works together with the perimeter CBF in X, so RdRo is the CBF value (NBC 4.1.8.9(4)). M_S2E is designed as our Type MD MRF with RBS (his S2E was Type LD).
+
+    python designs.py M_S01 M_S1W M_S1E M_S1V M_W1 M_W2 M_E1 M_E2 M_S2 M_S2E
+    python run_designs.py M_S01 M_S1W M_S1E M_S1V M_W1 M_W2 M_E1 M_E2 M_S2 M_S2E
+    python masoud_results.py PATH_TO_HIS_CLONE   # his K_sub, P0, C3 utilization, fire times -> out/masoud_results.json
+    python make_datajs.py
+
+The tool shows them under "Masoud's layouts, our design" in the Planner, and in a his-vs-ours table on the Reference designs tab.
+
 Vancouver spectral values at T ≥ 0.5 s are NBC 2015 placeholders. `ambient.py` now uses unreduced L in the fire combinations and S16 class-based column checks.
