@@ -50,8 +50,15 @@ SITES = {
     # Climate NBC 2020 Table C-2 (Vancouver, 40 m): Ss 1.8, Sr 0.2, q50 0.45.
     'VAN': dict(name='Vancouver', SA={0.2: 0.848, 0.5: 0.751, 1.0: 0.425, 2.0: 0.257, 5.0: 0.080, 10.0: 0.029},
                 S=0.8 * 1.8 + 0.2, q50=0.45, sc='SC4', clause27=True),
+    # Vancouver, Masoud's hazard set (his lateral.py, S2E): Adams et al. (2019) 12CCEE Table 2, site class C,
+    # 6th-generation values prepared for NBC 2020 (to be confirmed with the NRCan NBC 2020 hazard tool for the site)
+    'VAN20': dict(name='Vancouver', SA={0.2: 1.10, 0.5: 0.82, 1.0: 0.47, 2.0: 0.28, 5.0: 0.075, 10.0: 0.032},
+                  S=0.8 * 1.8 + 0.2, q50=0.45, sc='SC4', clause27=True),
 }
 SYS = {'MF': dict(name='Type MD MRF', Rd=3.5, Ro=1.5, kind='mrf', Tcoef=0.085, cap=1.5),
+       # Type LD MRF (S16 27.4): 30 m limit in SC4; strong-column per 27.2.3.3 with Rsh = 1.0 (27.4.2.2);
+       # panel zone per 27.2.4.2 (27.4.3); columns Class 1, or Class 2 with the strong-column check
+       'MFLD': dict(name='Type LD MRF', Rd=2.0, Ro=1.3, kind='mrf', Tcoef=0.085, cap=1.5, ld=True),
        'W': dict(name='Type LD CBF, tension-only', Rd=2.0, Ro=1.3, kind='cbf', Tcoef=0.025, cap=2.0, tonly=True),
        'E1': dict(name='Type LD CBF', Rd=2.0, Ro=1.3, kind='cbf', Tcoef=0.025, cap=2.0),
        'E2': dict(name='Type D EBF', Rd=4.0, Ro=1.5, kind='ebf', Tcoef=0.025, cap=2.0),
@@ -68,7 +75,7 @@ def fam(v):
     return 'MF' if v.startswith('MF') else 'W' if v.startswith('W') else v[:2]
 
 
-VARIANTS = {k: ('S2' if fam(k) == 'MF' else 'S01', b['site']) for k, b in model.BUILD.items() if b.get('site')}
+VARIANTS = {k: ('S2' if fam(k) in ('MF', 'MFLD') else 'S01', b['site']) for k, b in model.BUILD.items() if b.get('site')}
 SYSTEMS = {}
 
 
@@ -84,7 +91,8 @@ IE = 1.0
 # Reduced beam section (RBS, CISC "Moment Connections for Seismic Applications") for the Montreal moment-frame beams:
 # flange cut c = 0.25 bf, a = 0.625 bf, b = 0.75 d -> Z_RBS = Zx - 2 c tf (d - tf), hinge at x = a + b/2 from the column face.
 RBS = {k: True for k in VARIANTS if k.startswith('MF') and k.endswith('MTL')}
-RBS['M_S2E'] = True          # Masoud's S2 moved to Vancouver: same treatment as the Montreal moment frames
+RBS['M_S2E'] = True
+RBS['MFV_MD'] = RBS['MFV_LD'] = True   # 6-storey Vancouver moment frames on Masoud's hazard set          # Masoud's S2 moved to Vancouver: same treatment as the Montreal moment frames
 
 
 def rbs(s):
@@ -752,6 +760,7 @@ def ebf_capacity(v, R, F, D, E, G5, mem):
 
 # ---------------- MRF capacity design (27.3 -> 27.2) ----------------
 def mrf_capacity(v, R, F, E, G5, MF, CB, mem, llr, W):
+    Rsh = 1.0 if sysof(v).get('ld') else 1.1          # LD: Mb,prob with Rsh = 1.0 (S16 27.4.2.2)
     """Type MD MRF capacity design (27.3 -> 27.2). Every unreleased beam end is a moment connection, to the column
     flange (strong axis) or to the web (weak axis). Columns in moment frames in both directions are checked with the
     projected beam capacities about both axes acting together (NBC 4.1.8.15(7), concurrent yielding)."""
@@ -786,9 +795,9 @@ def mrf_capacity(v, R, F, E, G5, MF, CB, mem, llr, W):
         for e in bl:
             s = SEC[SEC[e['sec']].get('bare', e['sec'])]
             if RBS.get(v):
-                rb = rbs(s); Mbp = 1.1 * RYFY_W * rb['Z']; xh = rb['x']
+                rb = rbs(s); Mbp = Rsh * RYFY_W * rb['Z']; xh = rb['x']
             else:
-                Mbp = 1.1 * RYFY_W * s['Zx']; xh = s['d'] / 2
+                Mbp = Rsh * RYFY_W * s['Zx']; xh = s['d'] / 2
             span = b['sx'] if d == 'X' else b['sy']
             if d == 'X':
                 bi = e['bay'][0]; ii = bi + 1 if bi == i else bi; far = rigid(ii, j, 'X')
@@ -847,6 +856,8 @@ def mrf_capacity(v, R, F, E, G5, MF, CB, mem, llr, W):
         My = max(M[False][0], M[False][1]) if M[False][2] else max(abs(g[3]), abs(g[4])) if e['sx'] else max(abs(g[1]), abs(g[2]))
         cls = 2 if e['kind'] == 'spec' else None
         r, det = s16.beam_column(s, Cf, Mx, My, H, braced=False, cls=cls)
+        if sysof(v).get('ld'):      # 27.4 does not invoke 27.2.3.2: LD columns are checked for the elastic combinations
+            r = 0.0                 # (RdRo = 2.6) plus the strong-column rule of 27.2.3.3 (scwb below)
         c = s16.w_class(s, Cf)
         if c > 2 and e['kind'] != 'spec': r = max(r, 1.01); det['note'] = 'Class %d column (27.2.3.1 needs 1/2)' % c
         rec = dict(Cf=round(Cf / 1e3), Mx=round(Mx / 1e6), My=round(My / 1e6), ratio=round(r, 3), det=det)
@@ -858,7 +869,7 @@ def mrf_capacity(v, R, F, E, G5, MF, CB, mem, llr, W):
             if top and top.get('scwb') and top['scwb'] > mem[t].get('scwb', 0): mem[t]['scwb'] = top['scwb']
             if top and top['doubler_mm'] > mem[t].get('doubler_mm', 0): mem[t]['doubler_mm'] = top['doubler_mm']
         mem[t]['cap'] = True
-        if k == 1:
+        if k == 1 and not sysof(v).get('ld'):        # base-hinge axial limits: MD/D only (not in 27.4)
             Pg = -G5[t][0]; AFy = s['A'] * FY
             ext = i in (0, b['nx']) or j in (0, b['ny'])
             Pmax = max(-MF[ci][t][0] for ci, cb in enumerate(CB) if cb['kind'] == 'seis')
