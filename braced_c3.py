@@ -216,7 +216,7 @@ def main():
         for hm in heats:
             fire.HEAT = hm; fire._HT.clear()
             for kind in ('linear', 'nonlinear'):
-                r = fire.steel_hybrid(P0, K, spring=(bb if kind == 'nonlinear' else None))
+                r = fire.steel_hybrid(P0, K, spring=(bb if kind == 'nonlinear' else None), layers=(1 if key == 'S2E' else fire.LAYERS12))
                 h = r['hist']; Fm = max(x['F'] for x in h)
                 r.update(K=K, load='D+0.25L+0.25S', P0=P0, spring=kind, heat=hm, Fmax=Fm, t_peak=h[[x['F'] for x in h].index(Fm)]['t'],
                          t50=next((x['t'] for x in h if x['F'] < 0.5 * P0), None), Fmin=min(x['F'] for x in h),

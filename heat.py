@@ -59,8 +59,10 @@ def cavity(T, gap=0.1):
 
 
 def build(spec, dx):
-    """material id grid on the quarter section (origin at section centre). ids: 0 none(gas), 1 steel, 2 gypsum, 3 timber, 4 cavity"""
-    hp = 0.0159
+    """material id grid on the quarter section (origin at section centre). ids: 0 none(gas), 1 steel, 2 gypsum, 3 timber, 4 cavity
+    spec 'steel2': W310x97 in two layers of 15.9 mm Type X (12-storey steel cases, M 2026-12-04)"""
+    hp = 0.0159 * (2 if spec == 'steel2' else 1)
+    spec = 'steel' if spec == 'steel2' else spec
     if spec == 'steel':
         d, b, tf, tw = 0.308, 0.305, 0.0154, 0.0099
         W, H = b / 2 + hp, d / 2 + hp
@@ -100,6 +102,7 @@ def run(spec, tmax=180.0, dx=None, dt=2.0, tf_board=None, gas=iso834):
     Properties and radiation are lagged one step (dt = 2 s)."""
     dx = dx or 0.0159 / 6   # six cells through the gypsum board
     m, nx, ny, X, Y = build(spec, dx)
+    spec = 'steel' if spec == 'steel2' else spec
     if tf_board is None:
         tf_board = 40.0 if spec == 'glulam' else 1e9
     T = np.full((nx, ny), 20.0)
@@ -164,11 +167,11 @@ def run(spec, tmax=180.0, dx=None, dt=2.0, tf_board=None, gas=iso834):
 if __name__ == '__main__':
     os.makedirs('out', exist_ok=True)
     res = {}
-    for spec in ('steel', 'glulam'):
+    for spec in ('steel', 'steel2', 'glulam'):
         r = run(spec)
         res[spec] = r
-        if spec == 'steel':
-            print('steel', [(x['t'], x['T']) for x in r if x['t'] in (30, 60, 90, 120)], flush=True)
+        if spec != 'glulam':
+            print(spec, [(x['t'], x['T']) for x in r if x['t'] in (30, 60, 90, 120)], flush=True)
         else:
             print('glulam', [(x['t'], x['dc']) for x in r if x['t'] in (30, 60, 90, 120)], flush=True)
     json.dump(res, open('out/heat.json', 'w'), separators=(',', ':'))

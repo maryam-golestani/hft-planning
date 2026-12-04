@@ -55,3 +55,6 @@ Office L = 2.4 kPa on all suspended floors (no corridor / first-storey 4.8 kPa z
 
 ## Design assumptions tab (2026-12-04)
 `python assumptions.py` writes `out/assumptions.json` (per-case table: location, storeys/grid, floor and lateral systems, sections, loads, wind, earthquake, C3 governing combination, K_NS; plus common sections: materials, itemized dead loads, live/snow, wind, seismic, combinations, fire, analysis assumptions). Run `make_datajs.py` after. Shown in the tool's "Design assumptions" tab and in the exports (two tables + text, `design_assumptions.csv`). PDF tables now wrap their cells.
+
+## Two layers of Type X on C3 in the 12-storey steel buildings (2026-12-04)
+M: S0 (and the S1 reference), W1, W2, S1E, E2 now have 2 x 15.9 mm Type X (31.8 mm); S2, S2E and glulam keep one layer. heat.py spec 'steel2' (heat.json key), EN method d_p = 31.8 mm with a 24 min moisture plateau; `fire.LAYERS12`, `steel_hybrid(..., layers=)`. Earliest failure (heat.py): S0 79 -> 138, W1 79 -> 138, W2 78 -> 136, S1E 83 -> 143, E2 87 -> 149 min; peak forces unchanged, reached about twice as late. FRR check: S0 unrestrained with two layers 132 min at D+L (2 h met); NBC D-2.6.1.F 31.8 mm row gives 2 h for M/D >= 75 (C3: 79).

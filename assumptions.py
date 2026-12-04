@@ -84,7 +84,7 @@ for v in DL.values():
 DLK = {'S01': 'steel braced', 'S2': 'steel MF', 'T01': 'glulam + CLT', 'T2': 'point-supported CLT'}
 
 HEAD = ['Case', 'Test', 'Location and code', 'Storeys, height, grid', 'Floor system', 'Lateral system', 'Columns',
-        'Braces / walls', 'Dead floor / roof (kPa)', 'Live, LLR at C3', 'Snow (kPa)', 'Wind V x / y (kN)', 'Earthquake', 'C3 governing combination, η', 'K_NS (kN/mm)']
+        'Braces / walls', 'Dead floor / roof (kPa)', 'Live, LLR at C3', 'Snow (kPa)', 'Wind V x / y (kN)', 'Earthquake', 'C3 governing combination, η', 'K_NS (kN/mm)', 'C3 fire protection']
 ROWS = []
 for t in ORDER:
     k = AK[t]; b = model.BUILD[k]; ld = model.LOADS[k]; S = L.get(k, {}); A = amb(k)
@@ -102,7 +102,8 @@ for t in ORDER:
                  f"{b['N']} st, {b['N'] * H:.1f} m, {b['nx']} × {b['ny']} bays of {b['sx'] / 1000:g} × {b['sy'] / 1000:g} m",
                  floor(b, k), lateral(k, b), cols(k, b), braces(k) if b['sys'] == 'braced' else ('—' if b['sys'] == 'mf' else ('CLT walls as equivalent steel diagonals, A = 20 000 mm² per bay' if k == 'T01' else 'CLT walls as equivalent diagonals (A 6000 / 4500 / 3000 mm² by storey third) + vertical CLT strips (105 × 3000 mm) on the wall lines')),
                  f"{ld['D']:.2f} / {ld['Droof']:.2f}", f"{ld['L']} kPa office, LLR {sp.get('llr', 1):.3f}", f"{ld['S']} (roof)",
-                 wtx, etx, gtx, f"{A['Kc3']:.1f}" if A and t not in ('S0', 'T0') else '0 (standard test)'])
+                 wtx, etx, gtx, f"{A['Kc3']:.1f}" if A and t not in ('S0', 'T0') else '0 (standard test)',
+                 ('2 × 15.9 mm Type X (31.8 mm), board box' if (b['mat'] == 'steel' and b['N'] == 12) else '1 × 15.9 mm Type X' + (', board box' if b['mat'] == 'steel' else ', directly fixed'))])
 
 SECTIONS = [
     ('Location and code basis', [
@@ -132,9 +133,9 @@ SECTIONS = [
         ('Ambient (NBC Table 4.1.3.2.-A)', '1.4D; 1.25D + 1.5L + 1.0S; 1.25D + 1.5S + 1.0L; 1.25D + 1.4W + 0.5L; 0.9D + 1.4W; seismic 1.0D + 0.5L + 0.25S ± 1.0E. CSA O86 K_D = 0.65 for 1.4D, K_D = 1 − 0.5 log(P_D/P_S) ≥ 0.65 for gravity, 1.15 for wind.'),
         ('Fire', 'Reference D + 0.25L + 0.25S (point-in-time live load, user decision 2026-12-02); also D + 0.5L + 0.25S (NBC Commentary) and D + L + 0.25S. Standard test check: CAN/ULC-S101 App. C test load P_r/α, α = (1.25r + 1.5)/(r + 1), r = D/L.')]),
     ('Fire protection and fire analysis', [
-        ('Protection', 'Specimens: one layer 15.9 mm (5/8") Type X gypsum, as purchased. NBC 2020 encapsulated mass timber above 6 storeys (T2) would need 2 h columns, normally two layers.'),
+        ('Protection', 'Type X gypsum 15.9 mm (5/8"): two layers (31.8 mm) on C3 in the 12-storey steel buildings S0, W1, W2, S1E, E2 (M, 2026-12-04; NBC D-2.6.1.F gives 2 h for M/D = 79 >= 75); one layer in S2, S2E and the glulam cases, as purchased. NBC 2020 encapsulated mass timber above 6 storeys (T2) would need 2 h columns, normally two layers.'),
         ('Fire exposure', 'ISO 834 / CAN/ULC-S101 standard fire, heating only (no cooling, the actuator cannot apply tension).'),
-        ('Section thermal analysis', '2D heat transfer (heat.py, default) or EN simplified: steel EN 1993-1-2 protected-steel with λ = 0.2 W/mK and a 12 min moisture plateau; glulam EN 1995-1-2 reduced section (t_ch = 30.5 min, t_f = 40 min, β_n = 0.7 mm/min, d_0 = 7 mm).'),
+        ('Section thermal analysis', '2D heat transfer (heat.py, default) or EN simplified: steel EN 1993-1-2 protected-steel with λ = 0.2 W/mK and a 12 min moisture plateau per layer (d_p = 15.9 or 31.8 mm); glulam EN 1995-1-2 reduced section (t_ch = 30.5 min, t_f = 40 min, β_n = 0.7 mm/min, d_0 = 7 mm).'),
         ('Column model', '2D corotational fibre column 3759 mm, fixed-fixed, L/1000 bow; steel dispBeamColumnThermal + Steel01Thermal (EN 1993-1-2 reductions); building condensed to an axial spring K_NS (linear, or nonlinear pushover backbone for the braced and S2E cases).'),
         ('Failure', 'Force back to P_0 after the peak (main), F < 50% P_0, EN 1363-1 contraction h/100 and rate 3h/1000 per min, loss of stability (k_t ≤ 0 or non-convergence), buckling F ≥ N_b,fi.')]),
     ('Analysis assumptions', [

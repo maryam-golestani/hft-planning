@@ -102,9 +102,16 @@ def ht_results():
     return _HT
 
 
-def steel_T_hist(tmax=180.0, **tk):
+def steel_T_hist(tmax=180.0, layers=1, **tk):
+    """layers: number of 15.9 mm Type X layers (1, or 2 for the 12-storey steel cases). EN: d_p = 15.9 mm x layers and the
+    moisture plateau scaled with thickness (12 min per layer)."""
     if HEAT == 'ht':
-        return [(r['t'], r['Tg'], r['T']) for r in ht_results()['steel'] if r['t'] <= tmax + 1e-9]
+        R = ht_results()
+        if layers == 2 and 'steel2' not in R:
+            import heat; R['steel2'] = heat.run('steel2'); json.dump(R, open('out/heat.json', 'w'), separators=(',', ':'))
+        return [(r['t'], r['Tg'], r['T']) for r in R['steel2' if layers == 2 else 'steel'] if r['t'] <= tmax + 1e-9]
+    if layers != 1:
+        tk = dict(tk, d_p=15.9e-3 * layers, t_delay=12.0 * layers)
     return steel_temperature(tmax, **tk)
 
 
@@ -179,10 +186,13 @@ def _geometry(nel=NEL, imp=L / 1000):
     return top
 
 
-def steel_hybrid(P0, K, tmax=180.0, dt=1.0, fy=350.0, spring=None, **tk):
+LAYERS12 = 2   # gypsum layers on C3 in the 12-storey steel buildings (S0/S1, W1, W2, S1E, E2); S2/S2E keep 1
+
+
+def steel_hybrid(P0, K, tmax=180.0, dt=1.0, fy=350.0, spring=None, layers=1, **tk):
     """spring: None = linear K_sub; or a backbone dict(pos=[[u,F]x3], neg=[[u,F]x3]) in mm / kN (positive values,
     from braced_c3.pushover) for a nonlinear restraint that can cap the added load (brace buckling or yielding)."""
-    hist = steel_T_hist(tmax, **tk)
+    hist = steel_T_hist(tmax, layers=layers, **tk)
     ops.wipe(); ops.model('basic', '-ndm', 2, '-ndf', 3)
     top = _geometry()
     ops.uniaxialMaterial('Steel01Thermal', 1, fy, 2.0e5, 0.001)
@@ -337,7 +347,8 @@ if __name__ == '__main__':
         runs = []
         for K, cname in jobs:
             P = amb[key]['c3'][cname]['P']
-            r = steel_hybrid(P, K) if mat == 'steel' else timber_hybrid(P, K)
+            r = steel_hybrid(P, K, layers=(LAYERS12 if key == 'S01' else 1)) if mat == 'steel' else timber_hybrid(P, K)
+            r['layers'] = (LAYERS12 if key == 'S01' else 1) if mat == 'steel' else 1
             r['K'] = K; r['load'] = cname[5:]; r['ci'] = combos.index(cname); r['P0'] = P; runs.append(r)
             P0r = P
             h = r['hist']; Fm = max(x['F'] for x in h); im = [x['F'] for x in h].index(Fm)
@@ -348,5 +359,6 @@ if __name__ == '__main__':
             print(tid, r['load'], 'P0', round(P0r), 'K', round(K, 2), 'fail', r['fail'], 'Fmax', Fmax, 't_peak', r['t_peak'], 't50', r['t50'], 'last', h[-1], file=sys.stderr)
         out[tid] = dict(key=key, mat=mat, P0=P0, runs=runs)
     if not ONLY: out['steel_T'] = steel_T_hist()
+    out['steel_T2'] = steel_T_hist(layers=LAYERS12)
     out['heat'] = HEAT
     json.dump(out, open(FN, 'w'), separators=(',', ':'))
