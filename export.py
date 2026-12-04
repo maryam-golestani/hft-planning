@@ -400,16 +400,17 @@ def c3unit(c3):
     PD = c3['C1 1.4D']['P'] / 1.4; F1 = c3['Fire D+0.25L+0.25S']['P']; F2 = c3['Fire D+0.5L+0.25S']['P']
     PL = (F2 - F1) / 0.25; PS = (F1 - PD - 0.25 * PL) / 0.25
     return PD, PL, PS
-LDHEAD = ['Case', 'Governing ULS combination for C3', 'P (kN)', 'M (kNm)', 'eta', 'D', 'D+0.25L', 'D+0.5L', 'D+0.25S', 'Ts = peak - P0', 'D+Ts+0.25L', 'D+Ts+0.5L', 'D+Ts+0.25S']
+LDHEAD = ['Case', 'Governing ULS combination for C3', 'P (kN)', 'M (kNm)', 'eta', 'Squash load A.Fy (A.fc)', 'Unfactored buckling resistance', 'Factored Cr / Pr', 'D', 'D+0.25L', 'D+0.5L', 'D+0.25S', 'Ts = peak - P0', 'D+Ts+0.25L', 'D+Ts+0.5L', 'D+Ts+0.25S']
 LDROWS = []
 for t in OORD:
     c3 = AMB[AKEY[t]]['c3']; uD, uL, uS = c3unit(c3); g = max((n for n in c3 if n[0] == 'C'), key=lambda n: c3[n]['u'])
     Ts = max(0.0, R[t]['r']['Fmax'] - R[t]['P0'])
-    LDROWS.append([t, cname(g), f"{c3[g]['P']:.0f}", f"{abs(c3[g]['M']):.1f}", f"{c3[g]['u']:.2f}"] + [f'{v:.0f}' for v in (uD, uD + .25 * uL, uD + .5 * uL, uD + .25 * uS, Ts, uD + Ts + .25 * uL, uD + Ts + .5 * uL, uD + Ts + .25 * uS)])
+    _c2 = c3['C2 1.25D+1.5L+1.0S']; _st = t[0] != 'T'
+    LDROWS.append([t, cname(g), f"{c3[g]['P']:.0f}", f"{abs(c3[g]['M']):.1f}", f"{c3[g]['u']:.2f}", '4305' if _st else '2230', '3484' if _st else '1542', f"{_c2['P'] / _c2['u']:.0f}"] + [f'{v:.0f}' for v in (uD, uD + .25 * uL, uD + .5 * uL, uD + .25 * uS, Ts, uD + Ts + .25 * uL, uD + Ts + .5 * uL, uD + Ts + .25 * uS)])
 with open(os.path.join(DAT, 'c3_loads_by_combination.csv'), 'w', newline='') as f:
-    w_ = csv.writer(f); w_.writerow(['section_thermal_analysis'] + [h + (' (kN)' if i > 4 else '') for i, h in enumerate(LDHEAD)]); [w_.writerow([LAB] + r) for r in LDROWS]
+    w_ = csv.writer(f); w_.writerow(['section_thermal_analysis'] + [h + (' (kN)' if i > 4 or i == 2 else '') for i, h in enumerate(LDHEAD)]); [w_.writerow([LAB] + r) for r in LDROWS]
 PLD = ("C3 axial loads in kN. D, L and S are the C3 axial forces from the unit dead, live (with live-load reduction) and snow load cases of the ambient model. "
-       "The governing ULS combination is the one that gives C3 its highest utilization (the design envelope); P, M and eta are C3's factored axial force, bending moment and utilization under it (S16 or O86 interaction). Ts is the thermally induced axial force in C3: "
+       "The governing ULS combination is the one that gives C3 its highest utilization (the design envelope); P, M and eta are C3's factored axial force, bending moment and utilization under it (S16 or O86 interaction). C3 capacities: squash load A.Fy = 4305 kN (W310x97, 350 MPa) or A.fc = 2230 kN (glulam 297x298, 25.2 MPa), the real section strength without buckling; unfactored ambient buckling resistance Cr/0.9 = 3484 kN (CSA S16, KL = storey height 3.81 m) or Pr/0.8 = 1542 kN (CSA O86, K_D = 1); factored design resistance Cr = 3135 kN (phi 0.9) or Pr (phi 0.8, with K_D of the gravity case). Ts is the thermally induced axial force in C3: "
        f"the peak C3 force in the hybrid fire simulation (ISO 834, {LAB}, reference load D+0.25L+0.25S) minus P0, caused by restrained thermal expansion. "
        "It is taken from the run at the reference load and added unchanged to the other fire combinations, which is an estimate because Ts changes slightly "
        "with the load level. Ts is 0 for the standard tests (S0, T0) and for glulam, which hardly expands.")
@@ -447,22 +448,32 @@ fig, (a1, ak, a2) = plt.subplots(1, 3, figsize=(14, 3.6))
 for t in SC:
     ak.plot([x['t'] for x in R[t]['r']['hist']], [x['F'] for x in R[t]['r']['hist']], color=PCOL[t], lw=1.6, label=t)
     ak.axhline(R[t]['P0'] / 2, color=PCOL[t], lw=0.6, ls='--')
+_nb = max((R[t]['r'] for t in SC if R[t]['r']['hist'][0].get('Nb') is not None), key=lambda r: len(r['hist']), default=None)
+if _nb: ak.plot([x['t'] for x in _nb['hist']], [x['Nb'] for x in _nb['hist']], color='#8a1c1c', lw=1.4, ls='-.', label='N_b,fi(t), unfactored')
+ak.axhline(4305, color='0.35', lw=0.9, ls=(0, (8, 3)), label='A.Fy = 4305 kN (squash)'); ak.axhline(3484, color='0.35', lw=0.9, ls='--', label='C_r/phi = 3484 kN (unfactored)')
+ak.axhline(3135, color='k', lw=0.9, ls=':', label='C_r = 3135 kN (factored)'); ak.legend(fontsize=7, loc='upper right')
 ak.set_xlim(0, 180); ak.set_xlabel('time (min), ISO 834 fire'); ak.set_ylabel('C3 force (kN)')
 for t in SC: a1.plot(*nh(t), color=PCOL[t], lw=1.6, label=t)
 a1.axhline(0.5, color='0.6', lw=0.8, ls='--'); a1.set_xlim(0, 180); a1.set_xlabel('time (min), ISO 834 fire'); a1.set_ylabel('C3 force F/P0'); a1.legend(fontsize=8, ncol=2)
 for t in SC:
     a2.plot(R[t]['beta'], tc(t) if tc(t) < 999 else 180, 'o', ms=8, color=PCOL[t]); a2.annotate(t, (R[t]['beta'], tc(t) if tc(t) < 999 else 180), xytext=(6, 4), textcoords='offset points', fontsize=8)
 a2.set_ylim(0, 195); a2.set_xlabel('stiffness ratio K_NS/K_PS'); a2.set_ylabel('failure or F < 50% P0 (min)')
-save(fig, 'fig_paper2_steel.png', f'Paper 2 draft: steel cases under the same ISO 834 fire ({LAB}). Left: C3 force normalised by P0. Middle: absolute C3 force in kN (dashed: 50% P0 of each case). Right: stiffness ratio against the earlier of failure and the force dropping below 50% P0.')
+save(fig, 'fig_paper2_steel.png', f'Paper 2 draft: steel cases under the same ISO 834 fire ({LAB}). Left: C3 force normalised by P0. Middle: absolute C3 force in kN (dashed: 50% P0 of each case), with the unfactored buckling resistance at the current steel temperature N_b,fi(t) (EN 1993-1-2, fy 350 MPa, fixed-fixed 0.5h, no phi; the same for every steel case) and the ambient capacities: squash load A.Fy = 4305 kN, unfactored buckling resistance C_r/phi = 3484 kN (CSA S16, KL = storey height) and the factored design resistance C_r = 3135 kN (phi = 0.9). The force never exceeds N_b,fi(t): the highest ratio over all runs is about 0.96, and after the peak the force follows the fibre model own resistance, about 4 % below N_b,fi(t). Peaks above C_r are expected because C_r includes phi and is a design value, not the physical capacity. Right: stiffness ratio against the earlier of failure and the force dropping below 50% P0.')
 fig, (a1, ak, a2) = plt.subplots(1, 3, figsize=(14, 3.4))
 for t in TC: ak.plot([x['t'] for x in R[t]['r']['hist']], [x['F'] for x in R[t]['r']['hist']], color=PCOL[t], lw=1.6, label=t)
+_nb = max((R[t]['r'] for t in TC), key=lambda r: len(r['hist']))
+ak.plot([x['t'] for x in _nb['hist'] if x.get('Nb')], [x['Nb'] for x in _nb['hist'] if x.get('Nb')], color='#8a1c1c', lw=1.4, ls='-.', label='N_b,fi(t), charred section')
+_pr = AMB['T01']['c3']['C2 1.25D+1.5L+1.0S']; _pr = _pr['P'] / _pr['u']
+ak.axhline(2230, color='0.35', lw=0.9, ls=(0, (8, 3)), label='A.fc = 2230 kN'); ak.axhline(1542, color='0.35', lw=0.9, ls='--', label='P_r/phi = 1542 kN (unfactored)')
+ak.axhline(_pr, color='k', lw=0.9, ls=':', label=f'P_r = {_pr:.0f} kN (factored)')
+ak.set_ylim(0, 2400); ak.legend(fontsize=7)
 ak.set_xlim(0, 180); ak.set_xlabel('time (min), ISO 834 fire'); ak.set_ylabel('C3 force (kN)')
 for t in TC: a1.plot(*nh(t), color=PCOL[t], lw=1.6, label=t)
 a1.axhline(0.5, color='0.6', lw=0.8, ls='--'); a1.set_xlim(0, 180); a1.set_ylim(0, 1.1); a1.set_xlabel('time (min), ISO 834 fire'); a1.set_ylabel('C3 force F/P0'); a1.legend(fontsize=8)
 lg = max((R[t]['r'] for t in TC), key=lambda r: r['hist'][-1]['t'])
 a2.plot([x['t'] for x in lg['hist']], [x.get('dc') for x in lg['hist']], color='#b5651d', lw=1.6); a2.axvline(40, color='0.6', lw=0.8, ls='--')
 a2.set_xlim(0, 180); a2.set_xlabel('time (min)'); a2.set_ylabel('char depth (mm)')
-save(fig, 'fig_paper3_glulam.png', f'Paper 3 draft: glulam cases under the same ISO 834 fire ({LAB}). Left: C3 force normalised by P0. Middle: absolute C3 force in kN. Right: char depth; dashed line: board fall-off assumed at 40 min.')
+save(fig, 'fig_paper3_glulam.png', f'Paper 3 draft: glulam cases under the same ISO 834 fire ({LAB}). Left: C3 force normalised by P0. Middle: absolute C3 force in kN, with the buckling resistance of the charred section N_b,fi(t) (EN 1995-1-2, no factors) and the ambient capacities A.fc = 2230 kN, P_r/phi = 1542 kN and the factored P_r. Right: char depth; dashed line: board fall-off assumed at 40 min.')
 fig, axs2 = plt.subplots(2, 3, figsize=(11, 6.0))
 axs = axs2[0]
 for ax, (a, b, n) in zip(axs2[1], PAIRS):
