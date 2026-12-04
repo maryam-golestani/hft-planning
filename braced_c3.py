@@ -223,6 +223,14 @@ def main():
                          t_end=r['fail']['t'] if r['fail'] else None)
                 runs.append(r)
                 print(' ', hm, kind, 'fail', r['fail'], 'Fmax', round(Fm), 't_peak', r['t_peak'], 't50', r['t50'], 'Fmin', round(r['Fmin']), flush=True)
+        for hm in heats:   # matched standard furnace test: same specimen, same P0, K = 0 (constant load)
+            fire.HEAT = hm; fire._HT.clear()
+            r = fire.steel_hybrid(P0, 0.0); h = r['hist']; Fm = max(x['F'] for x in h)
+            r.update(K=0.0, load='D+0.25L+0.25S', P0=P0, spring='standard', heat=hm, Fmax=Fm, t_peak=h[[x['F'] for x in h].index(Fm)]['t'],
+                     t50=next((x['t'] for x in h if x['F'] < 0.5 * P0), None), Fmin=min(x['F'] for x in h),
+                     t_end=r['fail']['t'] if r['fail'] else None)
+            runs.append(r)
+            print(' ', hm, 'standard (K = 0)', 'fail', r['fail'], 'crit', r['crit'], flush=True)
         out[key] = dict(key=key, layout=model.BUILD[key].get('c3b'), site=model.BUILD[key]['site'], design=d, K=K, beta=K * 1e3 / kc,
                         P0=P0, Pc3=Pc, eta_ambient=eta_amb, eta_fire=P0 / Cr, curve=curve, backbone=bb, runs=runs)
         os.makedirs('out', exist_ok=True)

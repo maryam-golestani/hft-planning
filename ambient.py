@@ -147,6 +147,8 @@ def analyse(key, N=None, conn=None):
                     s = SEC[e['sec']]
                     Cr = s16_Cr(s['A'], min(s['rx'], s['ry']), e['L'])
                     u = max(0.0, -Nn) / Cr + 0.85 * My / (PHI * s['Zx'] * FY) + 0.6 * Mz / (PHI * s['Zy'] * FY)
+                    if k == 'spec' and e['sec'] == 'W310x97':   # the specimen is Class 3 (flange b/2t 9.9 > 9.09): elastic moduli
+                        u = c3_class3_util(e['sec'], e['L'], max(0.0, -Nn), My, Mz)
                 else:
                     Pr, Mr, PE = o86_col(e['sec'], e['L'], KD)
                     P = max(0.0, -Nn)

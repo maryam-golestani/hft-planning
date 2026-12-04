@@ -55,6 +55,9 @@ def cols(k, b):
 def floor(b, k):
     if b['sys'] in ('braced', 'mf'):
         g = 'W410×46 girders with shear tabs' if b['sys'] == 'braced' else ('moment-frame girders ' + (nm(BD[k]['mf']['0']) if BD.get(k, {}).get('mf') else 'W410×60 (stand-in for your model)'))
+        if BD.get(k, {}).get('mfy'):
+            g = ('moment-frame girders X ' + ' / '.join(nm(BD[k]['mf'][str(i)]) for i in range(3)) + ', Y gridline beams '
+                 + ' / '.join(nm(BD[k]['mfy'][str(i)]) for i in range(3)) + ' (storeys 1–2 / 3–4 / 5–6)')
         return f'composite deck 76 mm + 65 mm NWC (140 mm), W310×33 infill beams at 3 m, {g}; composite I (S16 17.3.2, I_e)'
     if b['sys'] == 'glulam':
         return '5-ply CLT 175 mm spanning 6 m + 60 mm concrete topping, glulam girders 265×570 with knife-plate hangers'
@@ -68,7 +71,10 @@ def lateral(k, b):
     if k == 'T2':
         return 'CLT shear walls 7-ply 245 mm, 2 × 18 m + 2 × 16 m on the perimeter'
     if b['sys'] == 'mf':
-        return 'moment frames on all 10 gridlines' + (', CSA S16 Type LD MRF (R_d 2.0, R_o 1.3)' if k == 'S2E' else ', wind design')
+        if k == 'S2E':
+            return ('moment connections on all 10 gridlines; SFRS = CSA S16-24 Type LD MRF (R_d 2.0, R_o 1.3) on the 8 gridlines not through C3 '
+                    '(C3, W310×97, is Class 3, so its two gridlines are not part of the SFRS and are checked for drift compatibility, S16 27.1.4)')
+        return 'moment frames on all 10 gridlines, wind design'
     c = {'X_end': ' + tension-only X braces on gridline C (wind)', 'diag_ten': ' + tension-only diagonals into C3 (wind)',
          'chevron': ' + Type LD CBF chevrons beside C3 (seismic)', 'ebf': ' + ductile EBF beside C3 (seismic)'}.get(b.get('c3b'), '')
     return 'perimeter chevron braced frames (concentric), wind design' + c
@@ -127,7 +133,7 @@ SECTIONS = [
     ('Earthquake (NBC 2020 4.1.8)', [
         ('Winnipeg', 'Not required: S_a(0.2) = 0.08 g.'),
         ('Vancouver (S1E, E2, S2E)', 'Equivalent static force procedure, site class C, 6th-generation hazard (Adams et al. 2019, 12CCEE Table 2; NRCan tool not reachable). M_v = 1.0, J = 1.0, I_E = 1.0, F_t = 0.07 T V, accidental torsion ±0.10 D_n, combination 1.0D + 0.5L + 0.25S ± E.'),
-        ('Systems', 'S1E Type LD CBF chevrons (R_d 2.0, R_o 1.3); E2 ductile EBF beside C3 (4.0 × 1.5) with Type LD perimeter chevrons, so R_d R_o = 2.6 governs in X; S2E Type LD MRF (2.0 × 1.3). Capacity design of beams and columns; drift ≤ 2.5% h_s.')]),
+        ('Systems', 'S1E Type LD CBF chevrons (R_d 2.0, R_o 1.3); E2 ductile EBF beside C3 (4.0 × 1.5) with Type LD perimeter chevrons, so R_d R_o = 2.6 governs in X; S2E Type LD MRF (2.0 × 1.3) without the two gridlines through C3 (C3 Class 3, S16 27.4.2.1), strong column / weak beam at every SFRS joint in X and Y, Class 1 beams, Class 1 or 2 columns. Capacity design of beams and columns; drift ≤ 2.5% h_s.')]),
     ('Load combinations', [
         ('Ambient (NBC Table 4.1.3.2.-A)', '1.4D; 1.25D + 1.5L + 1.0S; 1.25D + 1.5S + 1.0L; 1.25D + 1.4W + 0.5L; 0.9D + 1.4W; seismic 1.0D + 0.5L + 0.25S ± 1.0E. CSA O86 K_D = 0.65 for 1.4D, K_D = 1 − 0.5 log(P_D/P_S) ≥ 0.65 for gravity, 1.15 for wind.'),
         ('Fire', 'Reference D + 0.25L + 0.25S (point-in-time live load, user decision 2026-12-02); also D + 0.5L + 0.25S (NBC Commentary) and D + L + 0.25S. Standard test check: CAN/ULC-S101 App. C test load P_r/α, α = (1.25r + 1.5)/(r + 1), r = D/L.')]),

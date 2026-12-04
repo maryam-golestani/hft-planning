@@ -40,7 +40,7 @@ out/lateral.json (design summary for the tool).
 import json, math, os, sys
 import openseespy.opensees as ops
 import model
-from model import build, SEC, E_S, H, BRSEC, GIRDER_C3, LINKSEC, COLSEC, HSS, LAT, MFSEC
+from model import build, SEC, E_S, H, BRSEC, GIRDER_C3, LINKSEC, COLSEC, HSS, LAT, MFSEC, MFSEC_Y
 
 FY, PHI, RYFY, RY = 350.0, 0.9, 460.0, 1.1
 G = 9810.0
@@ -93,9 +93,9 @@ def floor_weights(key):
     return W, Pf
 
 
-def modal(key):
+def modal(key, sfrs_only=False):
     """first periods in X and Y (s), masses = seismic weight at the diaphragm masters"""
-    R = build(key, ton='half'); W, _ = floor_weights(key)
+    R = build(key, ton='half', sfrs_only=sfrs_only); W, _ = floor_weights(key)
     b = R.b; Lx, Ly = b['nx'] * b['sx'], b['ny'] * b['sy']
     for k, m in R.masters.items():
         mm = W[k] * 1e3 / G
@@ -191,8 +191,8 @@ def lat_vectors(key, Fw, Fe):
     return v
 
 
-def run_unit(key, grav=None, lat=None):
-    R = build(key, cases=grav if grav else None, ton='slack' if grav else 'half')
+def run_unit(key, grav=None, lat=None, sfrs_only=False):
+    R = build(key, cases=grav if grav else None, ton='slack' if grav else 'half', sfrs_only=sfrs_only)
     if lat:
         ops.timeSeries('Linear', 9); ops.pattern('Plain', 9, 9)
         for k, (fx, fy, mz) in lat.items():
@@ -683,6 +683,247 @@ def design_mf(key, verbose=True):
     return S
 
 
+
+# ---------------- S2E: CSA S16-24 Type LD MRF with the C3 gridlines outside the SFRS ----------------
+FLANGE = model.FLANGE   # flange b, t (mm) for the S16 Table 1 classes
+
+def sec_class(n, Cf=0.0):
+    """CSA S16 Table 1 class of a W shape in compression + strong-axis bending (flange b/t on half the flange, web h/w with
+    the axial-load reduction); returns (class, flange b/t, flange class)"""
+    bf, tf = FLANGE[n]; s = SEC[n]; r = math.sqrt(FY); bt = bf / 2 / tf
+    fl = 1 if bt <= 145 / r else 2 if bt <= 170 / r else 3 if bt <= 200 / r else 4
+    ht = (s['d'] - 2 * tf) / s['w']; a = max(0.0, Cf) / (PHI * s['A'] * FY)
+    wc = 1 if ht <= 1100 / r * (1 - 0.39 * a) else 2 if ht <= 1700 / r * (1 - 0.61 * a) else 3 if ht <= 1900 / r * (1 - 0.65 * a) else 4
+    return max(fl, wc), bt, fl
+
+
+def col_util_cls(e, lf):
+    """beam-column check by section class: Class 1/2 as col_util (Z, 0.85 / 0.6 coefficients); Class 3 with the elastic
+    section moduli and unit coefficients (S16 13.8.2/13.8.3 simplified, U1 = 1, sway effects in the U2-amplified loads)"""
+    s = SEC[e['sec']]; P = max(0.0, lf[0]); Mx = max(abs(lf[4]), abs(lf[10])); My = max(abs(lf[5]), abs(lf[11]))
+    if sec_class(e['sec'], P)[0] <= 2:
+        return col_util(e, lf)
+    bf, _ = FLANGE[e['sec']]; Sy = s['Iy'] / (bf / 2)
+    Cr = s16_Cr(s['A'], min(s['rx'], s['ry']), e['L']); Crs = PHI * s['A'] * FY
+    m = Mx / (PHI * s['Sx'] * FY) + My / (PHI * Sy * FY)
+    return max(P / Cr + m, P / Crs + m)
+
+
+MFC = ['W310x118', 'W310x143', 'W310x179', 'W310x226', 'W310x253', 'W310x283']
+
+
+def design_lmrf(key='S2E', verbose=True):
+    """S2E, Vancouver, CSA S16-24 Type LD MRF (27.4), Rd 2.0, Ro 1.3, every beam-to-column connection moment-resisting.
+    C3 (W310x97, Class 3: flange b/2t 9.9 > 170/sqrt(Fy)) cannot be an LD MRF column (27.4.2.1), so the two gridlines through
+    C3 are not part of the SFRS.  SFRS = X frames on the other four gridlines (strong-axis columns) and Y frames on the other
+    four gridlines (weak-axis columns), designed on a model with the gridline-C3 beam-end moments released (they carry none of
+    the seismic load).  Checks per iteration:
+      drift (SFRS model, Fd from the model period without the cap, x U2, x RdRo) <= 2.5 % hs;
+      SFRS beams (X girders, Y beams, sized separately) phi Mp >= Mf, Class 1;
+      SFRS columns: strength; Class 1, or Class 2 where strong column / weak beam applies (27.4.2.1), top-storey groups Class 1;
+      strong column / weak beam at every SFRS joint below the roof, both directions (sum M'pc >= sum 1.1 Ry Mpb, 27.4.2.2);
+      members on the C3 gridlines (27.1.4): gravity 1.0D+0.5L+0.25S plus the forces at the design drift RdRo x elastic drift,
+      from the full model (moment connections) scaled to the SFRS-model drift: factor RdRo x (Fd/Fe) x U2 x max_k(drift_SFRS/drift_full).
+    Panel zones of the SFRS X joints reported with the doubler-plate thickness."""
+    b = model.BUILD[key]; site = b['site']; N = b['N']; sp = SITES[site]
+    Rd, Ro = 2.0, 1.3; RdRo = {'x': Rd * Ro, 'y': Rd * Ro}
+    ic, jc = b['nx'] // 2, b['ny'] // 2
+    MFSEC[key] = {g: 'W410x60' for g in range(3)}; MFSEC_Y[key] = {g: 'W410x60' for g in range(3)}; COLSEC[key] = {}
+    grp = lambda k: min(2, (k - 1) * 3 // N)
+    def colsec(i, j, g):
+        return COLSEC[key].get((i, j, g)) or model.col_section(key, 1 + g * N // 3 + (1 if g == 0 else 0), i, j, dict(b))
+    log = []
+    for it in range(60):
+        Tf = modal(key); Ts = modal(key, sfrs_only=True)
+        Fw, winfo = wind_loads(key, Tf, sp['q50'])
+        Fe, einfo = seismic_loads(key, Tf, sp['Sa'], RdRo, mf=True)                 # forces: full-model period (shorter), capped
+        Fd, _ = seismic_loads(key, Ts, sp['Sa'], RdRo, mf=True, cap=False)          # drift: SFRS-model period, no cap
+        W, Pf = floor_weights(key)
+        lv = lat_vectors(key, Fw, Fe)
+        units = {c: run_unit(key, grav={c: 1.0}) for c in ('D', 'L', 'S')}
+        for c, vv in lv.items():
+            if c in ('Ex', 'Ey', 'Tx', 'Ty'):
+                units[c] = run_unit(key, lat=vv, sfrs_only=True)
+                units['f' + c] = run_unit(key, lat=vv)
+            else:
+                units[c] = run_unit(key, lat=vv)
+        R = units['D'][0]
+        assert [(e['tag'], e['sec']) for e in R.elems] == [(e['tag'], e['sec']) for e in units['Ex'][0].elems]
+        U2e, drift, sc, rcomp, cfac = {}, {}, {}, {}, {}
+        for d, c, t in (('x', 'Ex', 'Tx'), ('y', 'Ey', 'Ty')):
+            ax = 0 if d == 'x' else 1
+            dr = storey_drift_cen(units, {c: 1.0}, N, ax); drf = storey_drift_cen(units, {'f' + c: 1.0}, N, ax)
+            Vs = [sum(Fe[d][j] for j in range(k, N + 1)) for k in range(1, N + 1)]
+            Cf = [sum(W[j] * 1e3 for j in range(k, N + 1)) for k in range(1, N + 1)]
+            U2e[d] = max(1 + Cf[i] * RdRo[d] * abs(dr[i]) / (Vs[i] * H) for i in range(N))
+            sc[d] = sum(Fd[d].values()) / sum(Fe[d].values())
+            drift[d] = max(storey_drift(units, {c: sc[d] * U2e[d], t: sc[d] * U2e[d]}, N)) * RdRo[d] / H
+            rcomp[d] = max(abs(a) / abs(f) for a, f in zip(dr, drf))
+            cfac[d] = RdRo[d] * sc[d] * U2e[d] * rcomp[d]
+        U2w = {}
+        for d, c in (('x', 'W'), ('y', 'Wy')):
+            dr = storey_drift_cen(units, {c: 1.4}, N, 0 if d == 'x' else 1)
+            Vs = [sum(1.4 * Fw[d][j] for j in range(k, N + 1)) for k in range(1, N + 1)]
+            Cf = [sum(Pf[j] * 1e3 for j in range(k, N + 1)) for k in range(1, N + 1)]
+            U2w[d] = max(1 / (1 - Cf[i] * abs(dr[i]) / (Vs[i] * H)) for i in range(N))
+        dW = max(max(storey_drift(units, {'W': 0.75}, N)), max(storey_drift(units, {'Wy': 0.75}, N))) / H
+        g0 = {'D': 1.0, 'L': 0.5, 'S': 0.25}
+        lcs = [('gravity', {'D': 1.25, 'L': 1.5, 'S': 1.0}, {}), ('gravity', {'D': 1.25, 'L': 1.0, 'S': 1.5}, {}), ('gravity', {'D': 1.4}, {})]
+        for g in ({'D': 1.25, 'L': 0.5}, {'D': 0.9}):
+            for sx in (1, -1):
+                lcs += [('wind', g, {'W': 1.4 * sx * U2w['x']}), ('wind', g, {'Wy': 1.4 * sx * U2w['y']})]
+        for sx in (1, -1):
+            for se in (1, -1):
+                lcs += [('seismic', g0, {'Ex': sx * U2e['x'], 'Tx': se * U2e['x']}), ('seismic', g0, {'Ey': sx * U2e['y'], 'Ty': se * U2e['y']})]
+                lcs += [('compat_x', g0, {'fEx': sx * cfac['x'], 'fTx': se * cfac['x']}), ('compat_y', g0, {'fEy': sx * cfac['y'], 'fTy': se * cfac['y']})]
+        def lfc(e, f):
+            lf = [0.0] * 12
+            for c, fc in f.items():
+                m = llr_col(R, e) if (c == 'L' and e['kind'] in ('col', 'spec')) else (0.82 if c == 'L' else 1.0)
+                lf = [a + fc * m * x for a, x in zip(lf, units[c][1][e['tag']])]
+            return lf
+        cols = [e for e in R.elems if e['kind'] in ('col', 'spec')]
+        gird = [e for e in R.elems if e['kind'] in ('girder', 'beam') and e.get('ends')]
+        def bdir(e):
+            a_, b_ = R.nodes[e['ends'][0]], R.nodes[e['ends'][1]]
+            return 'x' if abs(a_[0] - b_[0]) > 1 else 'y'
+        def b_sfrs(e):   # beam on a SFRS gridline
+            a_ = R.nodes[e['ends'][0]]
+            return round(a_[1] / b['sy']) != jc if bdir(e) == 'x' else round(a_[0] / b['sx']) != ic
+        c3stack = lambda e: e['grid'][:2] == (ic, jc)
+        def compat_dirs(e):   # directions in which a column is not part of the SFRS
+            i, j, _ = e['grid']
+            return {'compat_x', 'compat_y'} if (i, j) == (ic, jc) else ({'compat_x'} if j == jc else set()) | ({'compat_y'} if i == ic else set())
+        ugb = {(d, g): 0.0 for d in 'xy' for g in range(3)}; ugb_c = {}; ucol = {}; Pmax = {}; c3 = {}; ucomp = {}
+        for name, g, lat in lcs:
+            f = dict(g, **lat); comp = name.startswith('compat')
+            for e in gird:
+                k = round(R.nodes[e['n1']][2] / H); d = bdir(e); s_ = SEC[SEC[e['sec']].get('bare', e['sec'])]
+                lf = lfc(e, f); u = max(abs(lf[4]), abs(lf[10])) / (PHI * s_['Zx'] * FY)
+                if b_sfrs(e):
+                    if not comp: ugb[(d, grp(k))] = max(ugb[(d, grp(k))], u)
+                elif name != 'seismic':
+                    kk = ('compat' if comp else 'other', d, grp(k)); ugb_c[kk] = max(ugb_c.get(kk, 0), u)
+            for e in cols:
+                i, j, k = e['grid']; gk = (i, j, grp(k))
+                if comp and name not in compat_dirs(e): continue
+                if name == 'seismic' and c3stack(e): continue          # C3 stack carries no SFRS load
+                lf = lfc(e, f); u = col_util_cls(e, lf)
+                if comp:
+                    ucomp[gk] = max(ucomp.get(gk, 0), u)
+                    if e['kind'] == 'spec' and u >= c3.get('compat', {}).get('u', -1):
+                        c3['compat'] = dict(u=round(u, 3), case=f"{name}", P=round(lf[0] / 1e3), Mx=round(max(abs(lf[4]), abs(lf[10])) / 1e6, 1),
+                                            My=round(max(abs(lf[5]), abs(lf[11])) / 1e6, 1))
+                else:
+                    ucol[gk] = max(ucol.get(gk, 0), u)
+                    if e['kind'] == 'spec' and u >= c3.get(name, {}).get('u', -1):
+                        c3[name] = dict(u=round(u, 3), P=round(lf[0] / 1e3), Mx=round(max(abs(lf[4]), abs(lf[10])) / 1e6, 1),
+                                        My=round(max(abs(lf[5]), abs(lf[11])) / 1e6, 1))
+                if name == 'seismic':
+                    Pmax[e['grid']] = max(Pmax.get(e['grid'], 0), lf[0])
+        # strong column / weak beam at the SFRS joints below the roof
+        colg = {e['grid']: e for e in cols}
+        scwb = {}; worst = {}
+        for (i, j, k), e in colg.items():
+            if k >= N or (i, j) == (ic, jc): continue
+            up = colg[(i, j, k + 1)]; node = e['n2']
+            for d, Zc in (('x', 'Zx'), ('y', 'Zy')):
+                if (d == 'x' and j == jc) or (d == 'y' and i == ic): continue
+                Mpc = 0.0
+                for c_ in (e, up):
+                    s_ = SEC[c_['sec']]; Cy = PHI * s_['A'] * FY; Cf_ = max(0.0, Pmax.get(c_['grid'], 0))
+                    Mpc += min(1.18 * PHI * s_[Zc] * FY * (1 - Cf_ / Cy), PHI * s_[Zc] * FY)
+                Mpb = sum(1.1 * RY * SEC[SEC[gb['sec']].get('bare', gb['sec'])]['Zx'] * FY for gb in gird if node in gb['ends'] and bdir(gb) == d)
+                r = Mpc / Mpb; scwb[(i, j, k, d)] = r
+                for gk in ((i, j, grp(k)), (i, j, grp(k + 1))):
+                    worst[gk] = min(worst.get(gk, 9), r)
+        # section classes of the SFRS columns (Class 1, or Class 2 where SCWB applies; the top-storey group Class 1)
+        cls = {}
+        for (i, j, k), e in colg.items():
+            if (i, j) == (ic, jc): continue
+            gk = (i, j, grp(k)); c_, bt, _ = sec_class(e['sec'], Pmax.get((i, j, k), 0))
+            need = 1 if k == N else 2
+            cls[gk] = max(cls.get(gk, 0), c_ - need + 1)          # > 1: not allowed
+        # panel zones, SFRS X joints (strong axis)
+        pz = {}
+        for (i, j, k), e in colg.items():
+            if k >= N or j == jc or (i, j) == (ic, jc): continue
+            gs = SEC[MFSEC[key][grp(k)]]; cs = SEC[e['sec']]
+            nb = sum(1 for gb in gird if e['n2'] in gb['ends'] and bdir(gb) == 'x')
+            Vf = nb * 1.1 * RY * gs['Zx'] * FY / gs['d']; Vr = 0.55 * PHI * FY * cs['d'] * cs['w']
+            pz[(i, j, k)] = (Vf / Vr, max(0.0, Vf / (0.55 * PHI * FY * cs['d']) - cs['w']))
+        info = dict(it=it, T={d: round(v, 3) for d, v in Tf.items()}, Ts={d: round(v, 3) for d, v in Ts.items()},
+                    drift={d: round(v, 4) for d, v in drift.items()}, ugb={f'{d}{g}': round(v, 2) for (d, g), v in ugb.items()},
+                    ucol=round(max(v for gk, v in ucol.items() if gk[:2] != (ic, jc)), 3),
+                    scwb={d: round(min(v for k_, v in scwb.items() if k_[3] == d), 3) for d in 'xy'},
+                    c3=c3.get('compat'), mfx=dict(MFSEC[key]), mfy=dict(MFSEC_Y[key]))
+        log.append(info)
+        if verbose: print(key, info, flush=True)
+        # ---- resize ----
+        changed = False
+        ysf = [gk for gk in set((i, j, grp(k)) for (i, j, k) in colg) if gk[:2] != (ic, jc) and gk[0] != ic]
+        def up_col(gk):
+            cur = colsec(*gk)
+            nxt = MFC[0] if cur not in MFC else (MFC[MFC.index(cur) + 1] if cur != MFC[-1] else None)
+            if nxt: COLSEC[key][gk] = nxt
+            return bool(nxt)
+        def up_beam(tab, g):
+            if tab[g] != MFG[-1]:
+                tab[g] = MFG[MFG.index(tab[g]) + 1]; return True
+            return False
+        if drift['y'] > 0.025:       # weak-axis frames: column stiffness governs
+            ch = [up_col(gk) for gk in ysf]
+            changed = any(ch)
+            if not changed:
+                changed = any([up_beam(MFSEC_Y[key], g) for g in range(3)])
+        if drift['x'] > 0.025:
+            changed = any([up_beam(MFSEC[key], g) for g in range(3)]) or changed
+        for (d, g), v in ugb.items():
+            if v > 1.0:
+                changed = up_beam(MFSEC[key] if d == 'x' else MFSEC_Y[key], g) or changed
+        if not changed:
+            for gk in set(list(worst) + list(ucol) + list(cls)):
+                if gk[:2] == (ic, jc):
+                    if gk[2] > 0 and (ucol.get(gk, 0) > 1.0 or ucomp.get(gk, 0) > 1.0):   # C3 above storey 1: strength only
+                        changed = up_col(gk) or changed
+                    continue
+                if worst.get(gk, 9) < 1.0 or ucol.get(gk, 0) > 1.0 or ucomp.get(gk, 0) > 1.0 or cls.get(gk, 0) > 1:
+                    changed = up_col(gk) or changed
+        if not changed:
+            break
+    ok = dict(drift=max(drift.values()) <= 0.025, beams=max(ugb.values()) <= 1.0,
+              cols=max(v for gk, v in ucol.items() if gk[:2] != (ic, jc)) <= 1.0,
+              scwb=min(scwb.values()) >= 1.0, cls=max(cls.values()) <= 1, compat=max(ucomp.values()) <= 1.0)
+    c3cls = sec_class('W310x97')
+    S = dict(key=key, site=site, layout=None, system='Type LD MRF (CSA S16-24 27.4), C3 gridlines not part of the SFRS', hazard=sp,
+             T=Tf, T_sfrs=Ts, wind=winfo, U2_wind=U2w,
+             wind_drift=dict(max=round(dW, 6), ratio=round(1 / max(dW, 1e-9)), limit='h/500', ok=dW <= 1 / 500),
+             seismic=einfo, U2_seismic=U2e, seismic_drift={d: dict(ratio=round(v, 5), limit=0.025, ok=v <= 0.025) for d, v in drift.items()},
+             girders={str(g): dict(sec=MFSEC[key][g], u=round(ugb[('x', g)], 3)) for g in range(3)},
+             beams_y={str(g): dict(sec=MFSEC_Y[key][g], u=round(ugb[('y', g)], 3)) for g in range(3)},
+             col_max=round(max(v for gk, v in ucol.items() if gk[:2] != (ic, jc)), 3),
+             c3_envelope=round(max(v for gk, v in ucol.items() if gk == (ic, jc, 0)), 3),
+             scwb=dict(min=round(min(scwb.values()), 3), min_x=round(min(v for k_, v in scwb.items() if k_[3] == 'x'), 3),
+                       min_y=round(min(v for k_, v in scwb.items() if k_[3] == 'y'), 3), c3_joint=None,
+                       note='SFRS joints only, both directions (27.4.2.2); the C3 joints are not SFRS joints'),
+             panel_zone=dict(max=round(max(v[0] for v in pz.values()), 3), c3=None,
+                             doubler_mm=round(max(v[1] for v in pz.values()), 1),
+                             note='SFRS X joints: 1.1 Ry Mp / db against 0.55 phi Fy dc w; > 1 needs doubler plates (thickness shown, total)'),
+             sections_class={n: dict(cls=sec_class(n)[0], bt=round(sec_class(n)[1], 2)) for n in
+                             sorted(set([colsec(*gk) for gk in set((i, j, grp(k)) for (i, j, k) in colg)] + list(MFSEC[key].values()) + list(MFSEC_Y[key].values())), key=lambda n: SEC[n]['A'])},
+             c3=dict(sec='W310x97', cls=c3cls[0], bt=round(c3cls[1], 2), lim2=round(170 / math.sqrt(FY), 2), lim3=round(200 / math.sqrt(FY), 2),
+                     sfrs=False, checks=c3,
+                     note='Class 3 (flange): not permitted as a Type LD MRF column (S16-24 27.4.2.1). Gridlines through C3 taken out of the SFRS; '
+                          'C3 checked for gravity, wind and for the forces at the design drift RdRo x elastic drift (27.1.4), Class 3 resistances (elastic S).'),
+             compat=dict(factor={d: round(v, 3) for d, v in cfac.items()}, drift_ratio={d: round(v, 3) for d, v in rcomp.items()},
+                         max_col=round(max(ucomp.values()), 3), c3=c3.get('compat'),
+                         beams={f'{kk[0]}_{kk[1]}{kk[2]}': round(v, 3) for kk, v in ugb_c.items()},
+                         note='full model (moment connections on the C3 gridlines) under E, scaled to RdRo x the SFRS-model drift; '
+                              'gravity 1.0D+0.5L+0.25S'),
+             ok=ok, col_upsized={f'{i},{j},{g}': v for (i, j, g), v in COLSEC[key].items()}, braces={}, iterations=it + 1, log=log)
+    return S
+
+
 def wind_only(key):
     """S2, T01, T2 (Winnipeg): NBC 2020 wind both directions + notional loads (no bracing redesign; U2 not applied)"""
     T = modal(key); sp = SITES['Winnipeg']
@@ -698,11 +939,12 @@ def main():
     if '--mf' in keys:     # S2 seismic check (Winnipeg) and S2E design (Vancouver)
         summ = json.load(open('out/lateral.json')); latf = json.load(open(model.LAT_FILE))
         d = json.load(open(model.DESIGN_FILE)) if os.path.exists(model.DESIGN_FILE) else {}
-        for key in ('S2', 'S2E'):
+        for key in [k for k in ('S2', 'S2E') if k in keys] or ('S2', 'S2E'):     # python lateral.py --mf [S2] [S2E]
             LAT.pop(key, None)
-            S = design_mf(key)
+            S = design_lmrf(key) if key == 'S2E' else design_mf(key)
             if key == 'S2E':
                 d[key] = dict(brsec={}, girder=None, links=None, mf={str(g): v for g, v in MFSEC[key].items()},
+                              mfy={str(g): v for g, v in MFSEC_Y[key].items()},
                               cols={f'{i},{j},{g}': v for (i, j, g), v in COLSEC.get(key, {}).items()} or None)
                 json.dump(d, open(model.DESIGN_FILE, 'w'), indent=1)
             T = S['T']; sp = SITES[S['site']]; Fw, _ = wind_loads(key, T, sp['q50']); W, Pf = floor_weights(key)

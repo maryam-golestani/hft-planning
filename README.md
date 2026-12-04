@@ -55,3 +55,21 @@ Office L = 2.4 kPa on all suspended floors (no corridor / first-storey 4.8 kPa z
 
 ## Design assumptions tab (2026-12-04)
 `python assumptions.py` writes `out/assumptions.json` (per-case table: location, storeys/grid, floor and lateral systems, sections, loads, wind, earthquake, C3 governing combination, K_NS; plus common sections: materials, itemized dead loads, live/snow, wind, seismic, combinations, fire, analysis assumptions). Run `make_datajs.py` after. Shown in the tool's "Design assumptions" tab and in the exports (two tables + text, `design_assumptions.csv`). PDF tables now wrap their cells.
+
+## S2E review: CSA S16-24 Type LD MRF with C3 outside the SFRS (2026-12-04, branch maryam)
+C3 (W310x97) is Class 3: flange b/2t = 305/(2 x 15.4) = 9.90 > 170/sqrt(350) = 9.09 (Class 2 limit; Class 3 limit 10.69). S16-24 27.4.2.1 asks LD MRF
+columns to be Class 1, or Class 2 where the strong-column check of 27.4.2.2 applies, so the previous S2E (C3 joint SCWB 0.43, X SCWB min 0.94,
+weak-axis Y SCWB 0.25 reported only, panel zone 7.8 at C3) did not comply. Changes (`python lateral.py --mf S2E`, `design_lmrf`):
+- The two gridlines through C3 are not part of the SFRS. Their beam-to-column connections stay moment-resisting; the SFRS is designed on a model
+  with those beam-end moments released (`model.build(..., sfrs_only=True)`, `model.MF_NONSFRS`), so it carries all of V.
+- SFRS: X frames on the other 4 gridlines (strong-axis columns), Y frames on the other 4 (weak-axis columns). X girders and Y beams sized separately
+  (`model.MFSEC_Y`, saved as `mfy` in `out/braced_design.json`): X W530x101 / W530x101 / W410x60, Y W460x74 / W460x74 / W410x60 (storeys 1-2 / 3-4 / 5-6).
+- SCWB enforced at every SFRS joint in both directions (min 1.00 X, 1.07 Y); SFRS columns Class 1, or Class 2 below the top storey; beams Class 1.
+  Drift 1.16 % / 1.81 % (SFRS model, RdRo x elastic, U2); panel zones up to 3.1 (doublers up to 46 mm total).
+- Members on the C3 gridlines checked per 27.1.4: 1.0D+0.5L+0.25S plus the full-model forces scaled to RdRo x the SFRS-model drift; C3 with Class 3
+  (elastic S) resistances (`model.c3_class3_util`, also used for the specimen in `ambient.py` now). C3 fails: eta 1.35 (X, strong axis) and 2.32
+  (Y, weak axis, 301 kNm). It would need the storey-1 design drift to drop to about 0.45-0.5 %, so a stiffer SFRS (braces or walls) would be needed.
+- Hazard: the repo's Adams et al. (2019) site class C values are used as the NBC 2020 Vancouver values (confirm with the NRCan tool).
+Reruns: `python ambient.py S2E`, `python braced_c3.py --heat=en S2E` (now also runs the matched standard test, K = 0, same P0), `assumptions.py`, `make_datajs.py`.
+Result (EN method, 1 layer 15.9 mm Type X, D+0.25L+0.25S): K_NS 124.2 kN/mm, K_NS/K_PS 0.190, P0 902 kN (eta_fire 0.29); hybrid peak 2499 kN at 60 min,
+loss of stability 97 min (linear and nonlinear spring); standard test 112 min. Code_Aster not used.

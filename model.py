@@ -132,6 +132,12 @@ BUILD['S01']['site'] = 'Winnipeg'
 BUILD['S2']['site'] = 'Winnipeg'
 BUILD['S2E'] = dict(BUILD['S2'], site='Vancouver'); LOADS['S2E'] = LOADS['S2']; CONN['S2E'] = CONN['S2']
 MFSEC = {}                         # key -> {group: girder section} for the moment-frame girders (S2E), bare name
+MFSEC_Y = {}                       # key -> {group: section} for the Y-direction gridline beams (weak-axis frames), default MFSEC
+# S2E (2026-12-04): C3 (W310x97) is Class 3 (flange b/2t = 9.9 > 170/sqrt(Fy) = 9.09), so it cannot be a CSA S16 27.4.2.1
+# Type LD MRF column.  The two gridlines through C3 (X frame j = ny/2, Y frame i = nx/2) are therefore not part of the SFRS:
+# their beam-to-column connections stay moment-resisting in the building, but the SFRS is designed on a model with those
+# connections released (build(..., sfrs_only=True)), and the gridline members are checked for drift compatibility (27.1.4).
+MF_NONSFRS = {'S2E'}
 TONLY = ('X_end', 'diag_ten')      # tension-only brace layouts (wind)
 TON_K = {'X_end': 0.5, 'diag_ten': 1.0}   # area factor when C3 pushes up (W2: the pair goes into tension; W1: one diagonal)
 EBF_E = 1000.0                     # link length (mm)
@@ -158,6 +164,25 @@ for _n, (_d, _w) in {'W410x46': (403, 7.0), 'W410x60': (407, 7.7), 'W410x85': (4
                      'W310x226': (348, 22.1), 'W310x253': (356, 24.4), 'W310x283': (365, 26.9), 'W310x67': (306, 8.5)}.items():
     SEC[_n].update(d=_d, w=_w)
 
+# Flange width and thickness (mm), CISC Handbook, for the S16 Table 1 width-thickness classes
+FLANGE = {'W310x97': (305, 15.4), 'W310x118': (307, 18.7), 'W310x143': (309, 22.9), 'W310x179': (313, 28.1),
+          'W310x226': (317, 35.6), 'W310x253': (319, 39.6), 'W310x283': (322, 44.1),
+          'W410x60': (178, 12.8), 'W460x74': (190, 14.5), 'W530x101': (210, 17.4), 'W610x125': (229, 19.6),
+          'W690x170': (256, 23.6), 'W760x196': (268, 25.4)}
+
+
+
+def c3_class3_util(sec, L, P, Mx, My, phi=0.9, Fy=350.0):
+    """CSA S16 13.8 beam-column check of a Class 3 W shape (the W310x97 specimen: flange b/2t = 9.9 > 170/sqrt(Fy)):
+    elastic section moduli, unit coefficients (U1 = 1); max of cross-section strength and overall member strength.
+    P compression (N), moments in N mm."""
+    s = SEC[sec]; bf, _ = FLANGE[sec]; Sy = s['Iy'] / (bf / 2)
+    lam = L / min(s['rx'], s['ry']) * math.sqrt(Fy / (math.pi ** 2 * E_S))
+    Cr = phi * s['A'] * Fy * (1 + lam ** 2.68) ** (-1 / 1.34)
+    m = Mx / (phi * s['Sx'] * Fy) + My / (phi * Sy * Fy)
+    return max(P / Cr + m, P / (phi * s['A'] * Fy) + m)
+
+
 HSS = []
 for b, t in [(89, 6.4), (102, 6.4), (102, 8.0), (127, 6.4), (127, 8.0), (127, 9.5), (152, 6.4), (152, 8.0), (152, 9.5),
              (152, 12.7), (178, 8.0), (178, 9.5), (178, 12.7), (203, 9.5), (203, 12.7), (254, 9.5), (254, 12.7),
@@ -177,6 +202,7 @@ if _os.path.exists(DESIGN_FILE):
         if _v.get('girder'): GIRDER_C3[_k] = _v['girder']
         if _v.get('links'): LINKSEC[_k] = {int(g): x for g, x in _v['links'].items()}
         if _v.get('mf'): MFSEC[_k] = {int(g): x for g, x in _v['mf'].items()}
+        if _v.get('mfy'): MFSEC_Y[_k] = {int(g): x for g, x in _v['mfy'].items()}
         if _v.get('cols'): COLSEC[_k] = {tuple(int(v) for v in c.split(',')): x for c, x in _v['cols'].items()}
 LAT_FILE = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), 'out', 'lateral_loads.json')
 LAT = {}
@@ -260,12 +286,14 @@ class Reg:
 LATCASES = ('W', 'Wy', 'Ex', 'Ey', 'Tx', 'Ty')
 
 
-def build(key, N=None, removed=False, conn=None, cases=None, with_loads=True, nlbr=False, ton=None, eps0=None):
+def build(key, N=None, removed=False, conn=None, cases=None, with_loads=True, nlbr=False, ton=None, eps0=None, sfrs_only=False):
     """Build the OpenSees model. cases: dict of factors for D, L, S and the lateral unit cases (LATCASES), applied in
     one pattern (if None no load pattern is created).
     ton: tension-only brace model (W1, W2) for a linear run: 'slack' (gravity only: braces go slack, area ~ 0),
     'half' (lateral: A/2 on every diagonal, i.e. the stiffness of the tension diagonals), 'K' (C3 pushed up).
-    Default from cases. eps0: {brace tag: initial strain} for the nonlinear tension-only braces (snug after dead load)."""
+    Default from cases. eps0: {brace tag: initial strain} for the nonlinear tension-only braces (snug after dead load).
+    sfrs_only: for keys in MF_NONSFRS, release the beam-end moments on the two gridlines through C3 (SFRS design model);
+    element and node tags are the same as in the full model."""
     b = dict(BUILD[key]); N = N or b['N']; b['N'] = N
     if ton is None:
         cs = cases or {}
@@ -319,13 +347,15 @@ def build(key, N=None, removed=False, conn=None, cases=None, with_loads=True, nl
         ops.uniaxialMaterial('Hysteretic', mtag[0], fye, et, fye * 1.01, 20 * et, fye * 1.02, 100 * et,
                              -fcr, -ec, -0.3 * fcr, -5 * ec, -0.3 * fcr, -100 * ec, 1.0, 1.0, 0.0, 0.0, 0.0)
         return mtag[0]
-    def elastic(n1, n2, sec, kind, transf, w=None, timo=False):
+    def elastic(n1, n2, sec, kind, transf, w=None, timo=False, rel=0):
         s = SEC[sec]; t = newtag()
         if timo:   # shear link: Timoshenko beam, vertical shear area d*w
             ops.element('ElasticTimoshenkoBeam', t, n1, n2, s['E'], s['G'], s['A'], s['J'], s['Ix'], s['Iy'],
                         s['A'] - s['d'] * s['w'], s['d'] * s['w'], 2)
         elif transf == 1:   # column: strong axis bending about local y (in X-Z plane)
             ops.element('elasticBeamColumn', t, n1, n2, s['A'], s['E'], s['G'], s['J'], s['Ix'], s['Iy'], 1)
+        elif rel:   # moment release about local y (vertical-plane bending): 1 = i end, 2 = j end, 3 = both
+            ops.element('elasticBeamColumn', t, n1, n2, s['A'], s['E'], s['G'], s['J'], s['Ix'], s['Iy'], 2, '-releasey', rel)
         else:
             ops.element('elasticBeamColumn', t, n1, n2, s['A'], s['E'], s['G'], s['J'], s['Ix'], s['Iy'], 2)
         x1, x2 = R.nodes[n1], R.nodes[n2]
@@ -342,13 +372,13 @@ def build(key, N=None, removed=False, conn=None, cases=None, with_loads=True, nl
         kv = [big_t, big_t, big_t, big_r, big_r, big_r]; kv[axis] = kth
         R.kspring[et] = tuple(kv)
         R.springs.append(et); return t
-    def beam(p, q, sec, kind, kth, w):
+    def beam(p, q, sec, kind, kth, w, rel=0):
         """beam between registry nodes p,q; kth None = rigid; axis by direction."""
         n1, n2 = R.grid[p], R.grid[q]
         axis = 4 if abs(R.nodes[n1][0] - R.nodes[n2][0]) > 1 else 3
         if kth is not None:
             n1 = spring_end(n1, axis, kth); n2 = spring_end(n2, axis, kth)
-        e = elastic(n1, n2, sec, kind, 2, w); e['ends'] = (R.grid[p], R.grid[q]); return e
+        e = elastic(n1, n2, sec, kind, 2, w, rel=rel); e['ends'] = (R.grid[p], R.grid[q]); return e
     # columns
     WALLN = {p for bay in brace_bays(key, b) for p in bay} if key == 'T2' else set()
     for k in range(1, N + 1):
@@ -375,6 +405,12 @@ def build(key, N=None, removed=False, conn=None, cases=None, with_loads=True, nl
                 base = sg
                 sg = base + 'f%.2f' % conn
                 SEC[sg] = dict(SEC[base], Ix=SEC[base]['Ix'] * conn)
+            sgy = sg
+            if sysn == 'mf' and key in MFSEC_Y:   # Y-direction gridline beams (weak-axis frames) sized separately
+                sgy = comp_sec(sysn, MFSEC_Y[key].get(min(2, (k - 1) * 3 // N), sg0))
+                if conn != 1.0:
+                    SEC[sgy + 'f%.2f' % conn] = dict(SEC[sgy], Ix=SEC[sgy]['Ix'] * conn); sgy = sgy + 'f%.2f' % conn
+            pin = sfrs_only and key in MF_NONSFRS     # release the gridline-C3 beam ends (SFRS design model)
             kgir = None if sysn == 'mf' else conn * E_S * SEC[sg0]['Ix'] / sx  # shear-tab spring on bare steel
             kinf = 1e6
             # girders along X on every gridline j (split at midspan nodes)
@@ -403,20 +439,21 @@ def build(key, N=None, removed=False, conn=None, cases=None, with_loads=True, nl
                                 e = elastic(n1, L_, sgx, 'girder', 2, {}, timo=True); e['ends'] = (n1, L_); e['link'] = True
                                 e = elastic(L_, c, sgx, 'girder', 2, {}); e['ends'] = (L_, n2); e['half'] = True
                             continue
-                    e = elastic(a, c, sgx, 'girder', 2, {}); e['ends'] = (n1, n2); e['half'] = True
+                    rl = (1 if i2 % 2 == 0 else 2) if (pin and j == ny // 2) else 0
+                    e = elastic(a, c, sgx, 'girder', 2, {}, rel=rl); e['ends'] = (n1, n2); e['half'] = True
             # Y beams every 3 m: gridlines (connect columns) and midlines (pinned infill)
             for i2 in range(nx * 2 + 1):
                 trib = (sx / 2) * (0.5 if i2 in (0, nx * 2) else 1.0)
                 w = {c: q[c] * trib for c in q}
                 on_grid = i2 % 2 == 0
-                sb = sg if (sysn == 'mf' and on_grid) else comp_sec(sysn, 'W310x33')
+                sb = sgy if (sysn == 'mf' and on_grid) else comp_sec(sysn, 'W310x33')
                 for j in range(ny):
                     if on_grid:
                         kb = None if sysn == 'mf' else conn * E_S * SEC[SEC[sb].get('bare', sb)]['Ix'] / sy
                         kind = 'beam'
                     else:
                         kb = kinf; kind = 'infill'
-                    beam((i2, j, k), (i2, j + 1, k), sb, kind, kb, w)
+                    beam((i2, j, k), (i2, j + 1, k), sb, kind, kb, w, rel=3 if (pin and on_grid and i2 == nx) else 0)
         elif sysn == 'glulam':
             for j in range(ny + 1):
                 trib = sy * (0.5 if j in (0, ny) else 1.0)
