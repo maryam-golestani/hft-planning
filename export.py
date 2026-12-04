@@ -400,16 +400,16 @@ def c3unit(c3):
     PD = c3['C1 1.4D']['P'] / 1.4; F1 = c3['Fire D+0.25L+0.25S']['P']; F2 = c3['Fire D+0.5L+0.25S']['P']
     PL = (F2 - F1) / 0.25; PS = (F1 - PD - 0.25 * PL) / 0.25
     return PD, PL, PS
-LDHEAD = ['Case', 'Governing ULS combination for C3 (eta)', 'D', 'D+0.25L', 'D+0.5L', 'D+0.25S', 'Ts = peak - P0', 'D+Ts+0.25L', 'D+Ts+0.5L', 'D+Ts+0.25S']
+LDHEAD = ['Case', 'Governing ULS combination for C3', 'P (kN)', 'M (kNm)', 'eta', 'D', 'D+0.25L', 'D+0.5L', 'D+0.25S', 'Ts = peak - P0', 'D+Ts+0.25L', 'D+Ts+0.5L', 'D+Ts+0.25S']
 LDROWS = []
 for t in OORD:
     c3 = AMB[AKEY[t]]['c3']; uD, uL, uS = c3unit(c3); g = max((n for n in c3 if n[0] == 'C'), key=lambda n: c3[n]['u'])
     Ts = max(0.0, R[t]['r']['Fmax'] - R[t]['P0'])
-    LDROWS.append([t, f"{cname(g)} ({c3[g]['u']:.2f})"] + [f'{v:.0f}' for v in (uD, uD + .25 * uL, uD + .5 * uL, uD + .25 * uS, Ts, uD + Ts + .25 * uL, uD + Ts + .5 * uL, uD + Ts + .25 * uS)])
+    LDROWS.append([t, cname(g), f"{c3[g]['P']:.0f}", f"{abs(c3[g]['M']):.1f}", f"{c3[g]['u']:.2f}"] + [f'{v:.0f}' for v in (uD, uD + .25 * uL, uD + .5 * uL, uD + .25 * uS, Ts, uD + Ts + .25 * uL, uD + Ts + .5 * uL, uD + Ts + .25 * uS)])
 with open(os.path.join(DAT, 'c3_loads_by_combination.csv'), 'w', newline='') as f:
-    w_ = csv.writer(f); w_.writerow(['section_thermal_analysis'] + [h + (' (kN)' if i > 1 else '') for i, h in enumerate(LDHEAD)]); [w_.writerow([LAB] + r) for r in LDROWS]
+    w_ = csv.writer(f); w_.writerow(['section_thermal_analysis'] + [h + (' (kN)' if i > 4 else '') for i, h in enumerate(LDHEAD)]); [w_.writerow([LAB] + r) for r in LDROWS]
 PLD = ("C3 axial loads in kN. D, L and S are the C3 axial forces from the unit dead, live (with live-load reduction) and snow load cases of the ambient model. "
-       "The governing ULS combination is the one that gives C3 its highest utilization (the design envelope). Ts is the thermally induced axial force in C3: "
+       "The governing ULS combination is the one that gives C3 its highest utilization (the design envelope); P, M and eta are C3's factored axial force, bending moment and utilization under it (S16 or O86 interaction). Ts is the thermally induced axial force in C3: "
        f"the peak C3 force in the hybrid fire simulation (ISO 834, {LAB}, reference load D+0.25L+0.25S) minus P0, caused by restrained thermal expansion. "
        "It is taken from the run at the reference load and added unchanged to the other fire combinations, which is an estimate because Ts changes slightly "
        "with the load level. Ts is 0 for the standard tests (S0, T0) and for glulam, which hardly expands.")
