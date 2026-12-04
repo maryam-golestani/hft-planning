@@ -43,3 +43,6 @@ Load combinations are shown by name (gravity, wind, seismic) instead of C1-C6 co
 - Nonlinear springs: the applied load now starts the column exactly at P0 (uses the downward branch of the pushover backbone).
 - Overview: governing ULS combination, C3 loads D / D+0.25L / D+0.5L / D+0.25S, Ts = peak - P0 and D+Ts combinations, failure time by criterion.
 - The stiffness ratio is written K_NS/K_PS (not beta); K is K_NS.
+
+## 1 h FRR check (2026-12-04)
+`python frr_1h.py` runs S0 (W310x97) and T0 (glulam 297x298) as standard furnace tests: ISO 834 / CAN/ULC-S101, constant load, K = 0, one layer 15.9 mm Type X, at D+L, the S101 App. C test load Pr/alpha and the reference load, both section thermal analyses. Writes `out/frr_1h.json` (run `make_datajs.py` after). Result (heat.py): S0 75 min at D+L and Pr/alpha, T0 117 / 112 min. Code support: NBC App. D Table D-2.6.1.F (M/D = 79 >= 55 gives 1 h for steel); D-2.11 glulam 59.5·f min bare; O86 Annex B with the WDM 30 min credit for 15.9 mm Type X. Shown in the tool overview and the exports.

@@ -439,6 +439,35 @@ PF_ = ("Failure time in minutes by criterion, all on the same run (reference loa
        "N_b,fi(t) from EN 1993-1-2 4.2.3.2 (weak axis, buckling length 0.5h, gamma_M,fi = 1) or the EN 1995-1-2 reduced cross-section with k_c for glulam. "
        "'—' = not reached within the run.")
 PAPERS.insert(2, ('Failure time by criterion', FHEAD, FROWS, PF_, None))
+# 1 h FRR check (frr_1h.py): standard test conditions, unrestrained, D+L and the S101 App. C test load
+try:
+    FRR = load('frr_1h.json')
+except Exception:
+    FRR = None
+if FRR:
+    RHEAD = ['Column', 'Load', 'P (kN)', 'P / factored resistance', 'Failure (min)', '1 h?']
+    RROWS = []
+    for c, nm_ in (('S0', 'S0, W310x97'), ('T0', 'T0, glulam 297x298')):
+        v = FRR.get(c)
+        for x in (v['runs'] if v else []):
+            if x['heat'] != HM:
+                continue
+            lab_ = x['load'].replace('S101 App. C test load Pr/alpha', f"CAN/ULC-S101 App. C test load Pr/alpha (alpha = {v['alpha']:.3f})").replace(' (reference)', ' (reference fire load)')
+            RROWS.append([nm_, lab_, f"{x['P']:.0f}", f"{x['ratio']:.2f}", fv(x['end']) if x['end'] is not None else '> 180', 'yes' if (x['end'] or 999) >= 60 else 'no'])
+    with open(os.path.join(DAT, 'frr_1h_check.csv'), 'w', newline='') as f:
+        w_ = csv.writer(f); w_.writerow(['section_thermal_analysis'] + RHEAD); [w_.writerow([LAB] + r) for r in RROWS]
+    PR_ = ("Standard furnace test conditions: ISO 834 / CAN/ULC-S101 fire, constant load, column free to expand (K_NS = 0), one layer of 15.9 mm Type X gypsum, "
+           f"same column models as S0 and T0, {LAB}. Loads: D+L, the CAN/ULC-S101 Appendix C test load Pr/alpha with alpha = (1.25r + 1.5)/(r + 1), r = D/L, and the "
+           "reference fire load. Failure is the earliest criterion (all runs end in loss of stability; the EN 1363-1 limits are not reached). "
+           "Published support: (1) W310x97: NBC Appendix D Table D-2.6.1.F gives 1 h for 15.9 mm Type X gypsum when M/D >= 55 kg/m2 (M/D per D-2.6.4, heated "
+           "perimeter 2(B+H); board fixed per D-2.6.5). C3 has M/D = 97/(2 x (0.305 + 0.308)) = 79, so 1 h is supported, independent of load. "
+           "(2) Glulam 297x298: NBC Appendix D D-2.11.2(1)(c), columns on 4 sides, FRR = 0.1 f B (3 - B/D) = 59.5 f min; at full factored load (f = 1.0) the bare "
+           "column is just under 60 min, and f rises above 1.0 for a partly loaded column (D+L is 0.71 of Pr; Figure D-2.11.2-A values not checked). D-2.11 gives no "
+           "credit for gypsum. (3) CSA O86 Annex B as taught from the CWC Wood Design Manual (glulam char rate 0.70 mm/min, zero-strength layer 7 mm, K_fi = 1.35, "
+           "phi = 1.0) credits 30 min to one 15.9 mm Type X layer in its worked examples, so the glulam only needs 30 min of charring resistance, which it clearly has. "
+           "ULC/UL listed column designs were not checked. Sources: BC Building Code 2012 Appendix D (same text as NBC 2010); Ontario SB-2 (2024); CWC Chapter 10 "
+           "Design for Fire Safety (based on WDM 2017, CSA O86-14, NBC 2015).")
+    PAPERS.insert(3, ('1 h FRR check: standard test conditions, unrestrained', RHEAD, RROWS, PR_, None))
 PAPERS.append(('Lateral design basis (NBC 2020 wind and seismic)', LHEAD, LROWS, PL, 'fig_lateral.png'))
 with open(os.path.join(DAT, 'cross_case_comparison.csv'), 'w', newline='') as f:
     w = csv.writer(f); w.writerow(['section_thermal_analysis'] + CHEAD)

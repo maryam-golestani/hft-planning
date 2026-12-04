@@ -1,0 +1,190 @@
+{
+ "S0": {
+  "D": 1995.3821416767967,
+  "L": 435.0599396787802,
+  "S": 62.03620030438378,
+  "Pr": 3135.2410502370185,
+  "r": 4.586453404903371,
+  "alpha": 1.2947511116409864,
+  "runs": [
+   {
+    "heat": "en",
+    "load": "D+L",
+    "P": 2430.4,
+    "ratio": 0.775,
+    "crit": {
+     "contraction": null,
+     "rate": null,
+     "stability": 76.0,
+     "nonconvergence": 76.0,
+     "buckling": null
+    },
+    "end": 76.0
+   },
+   {
+    "heat": "en",
+    "load": "S101 App. C test load Pr/alpha",
+    "P": 2421.5,
+    "ratio": 0.772,
+    "crit": {
+     "contraction": null,
+     "rate": null,
+     "stability": 76.0,
+     "nonconvergence": 76.0,
+     "buckling": null
+    },
+    "end": 76.0
+   },
+   {
+    "heat": "en",
+    "load": "D+0.25L+0.25S (reference)",
+    "P": 2119.7,
+    "ratio": 0.676,
+    "crit": {
+     "contraction": null,
+     "rate": null,
+     "stability": 81.0,
+     "nonconvergence": 81.0,
+     "buckling": null
+    },
+    "end": 81.0
+   },
+   {
+    "heat": "ht",
+    "load": "D+L",
+    "P": 2430.4,
+    "ratio": 0.775,
+    "crit": {
+     "contraction": null,
+     "rate": null,
+     "stability": 75.0,
+     "nonconvergence": 75.0,
+     "buckling": null
+    },
+    "end": 75.0
+   },
+   {
+    "heat": "ht",
+    "load": "S101 App. C test load Pr/alpha",
+    "P": 2421.5,
+    "ratio": 0.772,
+    "crit": {
+     "contraction": null,
+     "rate": null,
+     "stability": 75.0,
+     "nonconvergence": 75.0,
+     "buckling": null
+    },
+    "end": 75.0
+   },
+   {
+    "heat": "ht",
+    "load": "D+0.25L+0.25S (reference)",
+    "P": 2119.7,
+    "ratio": 0.676,
+    "crit": {
+     "contraction": null,
+     "rate": null,
+     "stability": 79.0,
+     "nonconvergence": 79.0,
+     "buckling": null
+    },
+    "end": 79.0
+   }
+  ]
+ },
+ "T0": {
+  "D": 560.7454743873369,
+  "L": 157.13468448391723,
+  "S": 62.69301292461341,
+  "Pr": 1006.7614705762542,
+  "r": 3.5685658849223025,
+  "alpha": 1.3047217674642886,
+  "runs": [
+   {
+    "heat": "en",
+    "load": "D+L",
+    "P": 717.9,
+    "ratio": 0.713,
+    "crit": {
+     "contraction": null,
+     "rate": null,
+     "stability": 105.0,
+     "nonconvergence": 105.0,
+     "buckling": null
+    },
+    "end": 105.0
+   },
+   {
+    "heat": "en",
+    "load": "S101 App. C test load Pr/alpha",
+    "P": 771.6,
+    "ratio": 0.766,
+    "crit": {
+     "contraction": null,
+     "rate": null,
+     "stability": 102.0,
+     "nonconvergence": 102.0,
+     "buckling": null
+    },
+    "end": 102.0
+   },
+   {
+    "heat": "en",
+    "load": "D+0.25L+0.25S (reference)",
+    "P": 615.7,
+    "ratio": 0.612,
+    "crit": {
+     "contraction": null,
+     "rate": null,
+     "stability": 113.0,
+     "nonconvergence": 113.0,
+     "buckling": null
+    },
+    "end": 113.0
+   },
+   {
+    "heat": "ht",
+    "load": "D+L",
+    "P": 717.9,
+    "ratio": 0.713,
+    "crit": {
+     "contraction": null,
+     "rate": null,
+     "stability": 117.0,
+     "nonconvergence": 117.0,
+     "buckling": null
+    },
+    "end": 117.0
+   },
+   {
+    "heat": "ht",
+    "load": "S101 App. C test load Pr/alpha",
+    "P": 771.6,
+    "ratio": 0.766,
+    "crit": {
+     "contraction": null,
+     "rate": null,
+     "stability": 112.0,
+     "nonconvergence": 117.0,
+     "buckling": 112.0
+    },
+    "end": 112.0
+   },
+   {
+    "heat": "ht",
+    "load": "D+0.25L+0.25S (reference)",
+    "P": 615.7,
+    "ratio": 0.612,
+    "crit": {
+     "contraction": null,
+     "rate": null,
+     "stability": 126.0,
+     "nonconvergence": 126.0,
+     "buckling": null
+    },
+    "end": 126.0
+   }
+  ]
+ }
+}
