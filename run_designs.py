@@ -55,6 +55,10 @@ def fire_runs(key, P0, K, braced):
         if curve:
             bb = braced_c3.backbone(curve)
             r = fire.steel_hybrid(P0, K, spring=bb); r.update(K=K, spring='nonlinear', backbone=bb, pushover=curve); runs.append(r)
+    return finish(runs, P0)
+
+
+def finish(runs, P0):
     for r in runs:
         h = r['hist']; Fm = max(x['F'] for x in h)
         r.update(P0=P0, Fmax=Fm, t_peak=h[[x['F'] for x in h].index(Fm)]['t'],
@@ -62,7 +66,22 @@ def fire_runs(key, P0, K, braced):
     return runs
 
 
+def ht_runs(keys):
+    """add the linear-spring hybrid test with 2D heat transfer (heat.py) to out/designs.json as 'fire_ht'
+    (the overview table plots it against the EN run)"""
+    path = 'out/designs.json'; out = json.load(open(path)); fire.HEAT = 'ht'
+    for key in keys or [k for k in out if k != 'steel_T']:
+        s = out[key]
+        r = fire.steel_hybrid(s['P0'], s['Kc3']); r.update(K=s['Kc3'], spring='linear')
+        s['fire_ht'] = finish([r], s['P0'])
+        print(key, 'ht', s['fire_ht'][0]['t_end'], flush=True)
+        json.dump(out, open(path, 'w'), separators=(',', ':'))
+    fire.HEAT = 'en'
+
+
 if __name__ == '__main__':
+    if sys.argv[1:2] == ['--ht']:          # python run_designs.py --ht [key ...]
+        ht_runs(sys.argv[2:]); sys.exit()
     fire.HEAT = 'en'
     keys = sys.argv[1:] or [k for k in designs.VARIANTS if os.path.exists(f'out/design_{k}.json')]
     path = 'out/designs.json'

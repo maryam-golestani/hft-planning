@@ -60,4 +60,10 @@ His S01 perimeter bracing is kept in every braced case. His timber buildings (T0
 
 The tool shows them under "Masoud's layouts, our design" in the Planner, and in a his-vs-ours table on the Reference designs tab.
 
+### Overview: all cases
+
+The Planner has Masoud's "Overview: all cases" table (one row per case: elevation through C3, loads, η, K, β, peak force, time to 50% P₀, end of run) for the test matrix, our reference designs and his layouts. An extra column plots the C3 force against time for both section-temperature methods (EN simplified and 2D heat transfer). The heat-transfer runs of the designs are added with
+
+    python run_designs.py --ht [key ...]   # linear-restraint hybrid test with heat.py temperatures -> 'fire_ht' in out/designs.json
+
 Vancouver spectral values at T ≥ 0.5 s are NBC 2015 placeholders. `ambient.py` now uses unreduced L in the fire combinations and S16 class-based column checks.

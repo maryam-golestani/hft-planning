@@ -143,6 +143,13 @@ a{color:var(--st)}
 </div>
 </div></section>
 
+<section class="band pl" id="ovsec" hidden style="padding-top:0"><div class="wrap">
+<h2>Overview: all cases</h2>
+<div class="bar"><label for="ovheat">Section thermal analysis</label><select id="ovheat"><option value="ht">2D heat transfer – heat.py (default)</option><option value="en">EN simplified (code method)</option></select></div>
+<p class="note" id="ovnote"></p>
+<div class="scroll"><table id="ovtab" style="font-size:12.5px"></table></div>
+</div></section>
+
 <section class="band pp" style="padding-top:0"><div class="wrap">
 <p class="note" style="margin-bottom:18px">High-level outlines only: working title, the one argument each paper makes, and its sections. Numbers are current model predictions (Canadian basis, reference fire load D + 0.25L + 0.25S, composite steel floors) and will be replaced by test results. Check SiF, WCTE and Fire Safety Journal 2024–26 before claiming any "first". Travelling fire is paused and appears only as future work.</p>
 <p class="pitch"><b>Programme pitch.</b> First hybrid fire tests on encapsulated glulam columns, benchmarked against gypsum-protected steel at equal utilization in realistic buildings (verify "first" before claiming it).</p>
@@ -764,6 +771,42 @@ function drawCharts(){
 // ---------- cross-case comparisons (paper drafts) ----------
 const PCOL={S0:'#7c8bdc',S1:'var(--ink)',S2:'#2a9d6a',S1W:'#9b6bd6',S1E:'#c0262d',S1V:'#e08a1e',T0:'#7c8bdc',T1:'var(--ink)',T2:'#2a9d6a'};
 const FRAME={S0:'standard test (no restraint)',S1:'braced frame, C3 away from bracing',S2:'6-storey moment frame',S1W:'chevron wind braces beside C3',S1E:'chevron seismic braces beside C3',S1V:'V braces into C3 top',T0:'standard test (no restraint)',T1:'4-storey glulam + CLT',T2:'point-supported CLT, 6 storeys'};
+function thumb(m,t){ // small elevation through C3 along x: columns, beams, braces (dashed; dotted = tension-only), links, C3 (after Masoud's overview)
+  const sp=m.elems.find(e=>e.k==='spec'),yc=m.nodes[sp.a][1],inP=n=>Math.abs(m.nodes[n][1]-yc)<0.01;
+  const ton=(D.designs&&D.designs[t]&&D.designs[t].tension_only)||['W1','W2'].includes(t);
+  const els=m.elems.filter(e=>e.k!=='infill'&&inP(e.a)&&inP(e.b));const xs=els.flatMap(e=>[m.nodes[e.a][0],m.nodes[e.b][0]]),zs=els.flatMap(e=>[m.nodes[e.a][2],m.nodes[e.b][2]]);
+  const x1=Math.max(...xs),z1=Math.max(...zs),sc=Math.min(64/x1,76/z1),W=x1*sc+8,H=z1*sc+8,X=n=>4+m.nodes[n][0]*sc,Y=n=>H-4-m.nodes[n][2]*sc;
+  let s='';els.forEach(e=>{const lk=e.lk||e.k==='link',br=e.k==='brace'||e.k==='wall';const c=e.k==='spec'?'#e05a00':lk?'#e08a1e':br?'#c0262d':'var(--ink)';
+    s+=`<line x1="${X(e.a).toFixed(1)}" y1="${Y(e.a).toFixed(1)}" x2="${X(e.b).toFixed(1)}" y2="${Y(e.b).toFixed(1)}" stroke="${c}" stroke-width="${e.k==='spec'||lk?2.4:br?1:0.8}"${(e.t||(br&&ton))?' stroke-dasharray="1 2"':br?' stroke-dasharray="3 1.5"':''}/>`;});
+  const tag=t==='S0'?'<div style="font-size:10px;color:var(--mute)">no restraint (K = 0)</div>':'';
+  return `<svg viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" style="width:${Math.round(W)}px;height:${Math.round(H)}px;display:block">${s}</svg>`+tag;}
+function fspark(en,ht,P0){ // C3 force vs time, 0-180 min: EN simplified and 2D heat transfer, dashed = 50% P0
+  const W=150,H=74,m={l:4,r:4,t:4,b:12},ys=[...(en||[]),...(ht||[])].map(h=>h.F),y1=Math.max(P0,...ys)*1.05||1;
+  const X=t=>m.l+t/180*(W-m.l-m.r),Y=F=>H-m.b-Math.max(0,F)/y1*(H-m.t-m.b);
+  const pl=(h,c)=>h&&h.length?`<polyline fill="none" stroke="${c}" stroke-width="1.4" points="${h.map(x=>X(x.t).toFixed(1)+','+Y(x.F).toFixed(1)).join(' ')}"/>`:'';
+  const end=(h,c)=>h&&h.length&&h[h.length-1].t<179?`<circle cx="${X(h[h.length-1].t).toFixed(1)}" cy="${Y(h[h.length-1].F).toFixed(1)}" r="2" fill="${c}"/>`:'';
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:${W}px;height:${H}px;display:block"><line x1="${m.l}" x2="${W-m.r}" y1="${H-m.b}" y2="${H-m.b}" stroke="var(--rule)"/><line x1="${m.l}" x2="${W-m.r}" y1="${Y(P0/2).toFixed(1)}" y2="${Y(P0/2).toFixed(1)}" stroke="var(--mute)" stroke-width=".8" stroke-dasharray="3 3"/>${pl(en,'var(--st)')}${pl(ht,'#2a9d6a')}${end(en,'var(--st)')}${end(ht,'#2a9d6a')}<text x="${m.l}" y="${H-1}" style="font-size:9px;fill:var(--mute)">0</text><text x="${W-m.r}" y="${H-1}" text-anchor="end" style="font-size:9px;fill:var(--mute)">180 min</text></svg>`;}
+function overview(){
+  if(!D.fireEN)return;const hm=$('ovheat').value,useHT=hm==='ht'&&D.fireHT,F=useHT?D.fireHT:D.fireEN;$('ovsec').hidden=false;
+  const kc=E*A/Ls/1e3,sm='font-size:11px;color:var(--mute)';
+  const bld=t=>ORIG.includes(t)?(NAMES[TESTS[t]]||t):isM(t)?`${MLAB[t]}, ${DSITE[dSite(t)]}, ${dN(t)} storeys`:`${DSYS[dFam(t)]}, ${DSITE[dSite(t)]}, ${dN(t)} storeys`;
+  const row=(t,lab,sub,m,P0,Pd,eta,etaF,K,r,en,ht)=>{const end=r.fail?r.fail.t:(r.t_end??null),pk=r.Fmax/P0;
+    return `<tr><td><b>${lab}</b>${sub?`<br><span style="${sm}">${sub}</span>`:''}</td><td>${thumb(m,t)}</td><td>${fspark(en,ht,P0)}</td><td class="l" style="min-width:170px;max-width:230px;font-size:12.5px;white-space:normal">${bld(t)}</td><td>${f0(Pd)}</td><td>${f0(P0)}</td><td>${f2(eta)}</td><td>${f2(etaF)}</td><td>${f1(K)}</td><td>${f3(K/kc)}</td><td>${f0(r.Fmax)}<br><span style="${sm}">${f2(pk)} P₀ at ${r.t_peak??'—'} min</span></td><td>${r.t50??'—'}</td><td>${end?end+' min':'> 180 min'}</td></tr>`;};
+  const grp=(txt)=>`<tr><td colspan="13" class="l" style="background:var(--soft);font-weight:600">${txt}</td></tr>`;
+  let rows=[];
+  const tm=ORIG.filter(t=>TESTS[t]!=null&&F[t]&&D.amb[TESTS[t]]);
+  if(tm.length){rows.push(grp('Test matrix'));
+    tm.forEach(t=>{const x=caseRow(F,t),m=D.amb[TESTS[t]],c3=m.c3,uA=Math.max(...Object.entries(c3).filter(([n])=>n[0]==='C').map(([,v])=>v.u));
+      const i=F[t].runs.indexOf(x.r),en=D.fireEN[t]&&(D.fireEN[t].runs[i]||{}).hist,ht=D.fireHT&&D.fireHT[t]&&(D.fireHT[t].runs[i]||{}).hist;
+      rows.push(row(t,t,'',m,x.P0,c3['C2 1.25D+1.5L+1.0S'].P,uA,x.etaF,x.K,Object.assign({},x.r,{t_end:x.end}),en,ht));});}
+  const G=D.designs||{};
+  const drow=k=>{const g=G[k],m=D.amb[k];if(!g||!m)return '';const re=(g.fire||[]).find(r=>r.spring==='linear')||(g.fire||[])[0],rh=(g.fire_ht||[])[0],r=useHT&&rh?rh:re;if(!r)return '';
+    const c3=m.c3,ef=c3['Fire D+0.25L+0.25S'];return row(k,isM(k)?dLab(k):k.replace('_',' '),isM(k)?'his layout, our design':'reference design',m,g.P0,c3['C2 1.25D+1.5L+1.0S'].P,g.C3.ratio,ef?ef.u:g.P0/3135,g.Kc3,r,re&&re.hist,rh&&rh.hist);};
+  const oR=OKEYS.map(drow).filter(Boolean),mR=MKEYS.map(drow).filter(Boolean);
+  if(oR.length)rows.push(grp('Reference designs (designs.py)'),...oR);
+  if(mR.length)rows.push(grp('Masoud’s layouts, designed with designs.py'),...mR);
+  $('ovtab').innerHTML='<tr><th>Case</th><th>Elevation through C3</th><th>C3 force vs time<br><span style="font-weight:400;font-size:11px"><span style="color:var(--st)">EN</span> / <span style="color:#2a9d6a">heat transfer</span></span></th><th class="l">Building</th><th>C3 factored load C2 (kN)</th><th>Fire load P₀ (kN)</th><th>C3 η amb.</th><th>η fire P₀/R</th><th>K (kN/mm)</th><th>β</th><th>Peak force (kN)</th><th>F &lt; 50% P₀ (min)</th><th>End of run</th></tr>'+rows.join('');
+  $('ovnote').innerHTML=`One row per case, same ISO 834 fire. Elevation on C3's gridline: C3 in orange, braces red dashed (dotted = tension-only), EBF links thick orange. C3 factored load under 1.25D + 1.5L + 1.0S with live-load reduction; P₀ = D + 0.25L + 0.25S (reference fire load). η ambient: worst ULS combination (gravity, wind, seismic; for the designs, our governing S16 check with moments). K = substructure axial stiffness at C3, β = K / (EA/L) of the specimen. <b>C3 force vs time</b>: the hybrid-test axial force from 0 to 180 min, <span style="color:var(--st);font-weight:600">EN simplified</span> and <span style="color:#2a9d6a;font-weight:600">2D heat transfer (heat.py)</span>; dashed = 50% P₀, dot = end of run. The numbers in the other columns follow the selector above. Test-matrix rows use the central restraint; the design rows use the linear restraint (the nonlinear braced runs are on the Reference designs tab).`;}
 function pickRun(F,t){const rs=F[t].runs;if(!ORIG.includes(t))return rs.find(r=>r.spring==='nonlinear')||rs[rs.length-1];
   const alt=rs.find(r=>r.load!==rs[0].load),K=alt?alt.K:rs[Math.min(1,rs.length-1)].K;return rs[rs.findIndex(r=>r.load===rs[0].load&&Math.abs(r.K-K)<1e-6)]||rs[0];}
 function caseRow(F,t){const r=pickRun(F,t),st=MAT[TESTS[t]]==='steel',kc=st?E*A/Ls/1e3:10300*GA/Ls/1e3,P0=r.P0??F[t].P0,a=D.amb[TESTS[t]];
@@ -996,7 +1039,7 @@ function designDetail(k){const g=D.designs[k];if(!g)return;const S=g.sections,ca
 function selectTest(t){test=t;Object.keys(TESTS).forEach(x=>$('t-'+x).setAttribute('aria-pressed',x===t));try{history.replaceState(null,'','#'+t);}catch(e){}
   resetInputs();inp.conn=CONNDEF[TESTS[t]];drawInputs();
   const runs=D.fire[t].runs;$('krun').innerHTML=runs.map((r,i)=>`<option value="${i}">${r.K?'K = '+f1(r.K)+' kN/mm':'standard, K = 0'}${r.spring?(r.spring==='nonlinear'?', nonlinear (braces buckle/yield)':', linear'):''}${r.load?', '+r.load:''}</option>`).join('');$('krun').value=runs.length>1?1:0;
-  buildScene();tables();liveUpdate();frame();heatCompare();bracedC3();v2opts();view2d();}
+  buildScene();tables();liveUpdate();frame();heatCompare();bracedC3();overview();v2opts();view2d();}
 function setMode(md){mode=md;$('m-design').setAttribute('aria-pressed',md==='design');$('m-fire').setAttribute('aria-pressed',md==='fire');$('designbar').hidden=md!=='design';$('firebar').hidden=md!=='fire';frame();drawCharts();}
 let timer=null;
 $('play').addEventListener('click',()=>{if(timer){clearInterval(timer);timer=null;$('play').textContent='Play';return;}if(mode!=='fire')setMode('fire');$('play').textContent='Pause';
@@ -1011,7 +1054,7 @@ async function boot(){
   if(D.fireHT){const o=$('heatview').options[0];o.disabled=false;o.textContent='2D heat transfer – heat.py (default)';$('heatview').value='ht';D.fire=D.fireHT;}else{$('heatview').value='en';}
   try{D.heatcmp=(window.HFP_DATA&&HFP_DATA['heat_compare.json'])||await (async()=>{const r=await fetch('data/heat_compare.json');if(!r.ok)throw 0;return r.json();})();}catch(e){D.heatcmp=null;}
   try{D.braced=(window.HFP_DATA&&HFP_DATA['braced_c3.json'])||await (async()=>{const r=await fetch('data/braced_c3.json');if(!r.ok)throw 0;return r.json();})();}catch(e){D.braced=null;}
-  $('bcheat').addEventListener('change',bracedC3);
+  $('bcheat').addEventListener('change',bracedC3);$('ovheat').addEventListener('change',overview);
   // numerical candidates S1W/S1E/S1V: own tabs when their models and runs exist
   for(const k of ['S1W','S1E','S1V']){
     const ok=D.amb[k]&&D.braced&&D.braced[k];
@@ -1027,7 +1070,7 @@ async function boot(){
     if(ok){try{D.amb[k]=await get('ambient_'+k+'.json');}catch(e){ok=false;}}
     if(!ok){delete TESTS[k];const b=$('t-'+k);if(b)b.remove();continue;}
     const G=D.designs[k],fr={key:k,mat:'steel',P0:G.P0,runs:G.fire.map(r=>Object.assign({ci:5,load:'D+0.25L+0.25S'},r))};
-    D.fireEN[k]=fr;if(D.fireHT)D.fireHT[k]=fr;
+    D.fireEN[k]=fr;if(D.fireHT)D.fireHT[k]=G.fire_ht?{key:k,mat:'steel',P0:G.P0,runs:G.fire_ht.map(r=>Object.assign({ci:5,load:'D+0.25L+0.25S'},r))}:fr;
     D.ksweep[k]={N:[G.N],conn:['design'],K:[[G.Kc3]]};
     SLAB[k]=SLAB.S01;PCOL[k]='#7c8bdc';FRAME[k]=NAMES[k];
   }
