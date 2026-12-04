@@ -11,7 +11,10 @@ Steel  : dispBeamColumnThermal + FiberThermal + Steel01Thermal (EC3 reductions, 
          temperature from EN 1993-1-2 Eq. 4.27 (board protection, 15.9 mm Type X gypsum, ISO 834).
 Timber : EN 1995-1-2 reduced cross-section (protected, tch = 2.8hp - 14), rebuilt every minute as an
          elastic-perfectly-plastic fibre column (fc,fi = 1.15 fc).
-Failure: EN 1363-1 axial criteria, contraction > L/100 or rate > 3L/1000 per min, or non-convergence.
+Failure: the run continues to non-convergence or 180 min; the first time of each criterion is recorded in 'crit':
+EN 1363-1 contraction > L/100, rate > 3L/1000 per min, loss of stability (specimen axial tangent stiffness <= 0, or
+non-convergence), and F >= buckling resistance N_b,fi (EN 1993-1-2 4.2.3.2 / EN 1995-1-2 reduced section; hist 'Nb').
+'fail' (end of run) keeps the old meaning: the first of the EN 1363-1 criteria and non-convergence.
 """
 import json, math, os, sys
 import numpy as np
@@ -20,6 +23,30 @@ import openseespy.opensees as ops
 L = 3759.0; NEL = 10
 W310 = dict(d=308., b=305., tf=15.4, tw=9.9, A=12300.)
 GL = dict(b=297., d=298.)
+
+
+# EN 1993-1-2 Table 3.1 reduction factors (yield k_y, elastic modulus k_E)
+_KT = [20, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000, 1100, 1200]
+_KY = [1, 1, 1, 1, 1, .78, .47, .23, .11, .06, .04, .02, 0]
+_KE = [1, 1, .9, .8, .7, .6, .31, .13, .09, .0675, .045, .0225, 0]
+
+
+def _interp(x, xs, ys):
+    if x <= xs[0]: return ys[0]
+    for i in range(1, len(xs)):
+        if x <= xs[i]: return ys[i - 1] + (ys[i] - ys[i - 1]) * (x - xs[i - 1]) / (xs[i] - xs[i - 1])
+    return ys[-1]
+
+
+def steel_Nb(T, fy=350.0, E=2.0e5, lfi=0.5 * L):
+    """EN 1993-1-2 4.2.3.2 buckling resistance (kN), weak axis, buckling length 0.5L (fixed-fixed as in the model), gamma_M,fi = 1."""
+    d, b, tf, tw, A = W310['d'], W310['b'], W310['tf'], W310['tw'], W310['A']
+    Iy = 2 * tf * b ** 3 / 12 + (d - 2 * tf) * tw ** 3 / 12; i = math.sqrt(Iy / A)
+    ky, kE = _interp(T, _KT, _KY), _interp(T, _KT, _KE)
+    if ky <= 0 or kE <= 0: return 0.0
+    lam = lfi / i / (math.pi * math.sqrt(E / fy)); lt = lam * math.sqrt(ky / kE)
+    a = 0.65 * math.sqrt(235 / fy); ph = 0.5 * (1 + a * lt + lt * lt); chi = 1 / (ph + math.sqrt(ph * ph - lt * lt))
+    return chi * A * ky * fy / 1e3
 
 
 def iso834(t):
@@ -107,8 +134,38 @@ def char_depth(tmin, hp=15.9, tf=40.0, bn=0.7):
 
 
 def _solver(tol=1e-5, it=60):
-    ops.system('BandGeneral'); ops.numberer('Plain'); ops.constraints('Plain')
+    ops.system('FullGeneral'); ops.numberer('Plain'); ops.constraints('Plain')
     ops.test('NormDispIncr', tol, it); ops.algorithm('Newton'); ops.analysis('Static')
+
+
+def spec_tangent(top, kspring):
+    """Axial tangent stiffness of the specimen alone at its top (kN/mm): the system tangent condensed to the top vertical
+    DOF, minus the substructure spring's tangent. <= 0 means the column has lost axial stability."""
+    import numpy as np
+    A = np.array(ops.printA('-ret')); n = int(round(len(A) ** 0.5)); A = A.reshape(n, n)
+    i = ops.nodeDOFs(top)[1]; o = [j for j in range(n) if j != i]
+    try:
+        k = A[i, i] - A[i, o] @ np.linalg.solve(A[np.ix_(o, o)], A[o, i])
+    except np.linalg.LinAlgError:
+        return 0.0
+    return (k - kspring) / 1e3
+
+
+def _crit(rec, crit, dt, kt):
+    """Record the first time each failure criterion is met (EN 1363-1 contraction h/100, rate 3h/1000 per min, tangent <= 0)."""
+    s = rec[-1]; t = s['t']
+    if crit['contraction'] is None and -s['u'] > L / 100: crit['contraction'] = t
+    if crit['rate'] is None and len(rec) > 1 and (rec[-2]['u'] - s['u']) / dt > 3 * L / 1000: crit['rate'] = t
+    if crit['stability'] is None and kt is not None and kt <= 0: crit['stability'] = t
+    if crit.get('buckling') is None and s.get('Nb') is not None and s['F'] >= s['Nb']: crit['buckling'] = t
+
+
+def _fail(crit):
+    """End of run as before: the first of the EN 1363-1 criteria and non-convergence."""
+    c = [(crit[k], k) for k in ('contraction', 'rate', 'nonconvergence') if crit[k] is not None]
+    if not c: return None
+    t, k = min(c)
+    return dict(t=t, why='EN 1363-1 axial criterion' if k != 'nonconvergence' else 'non-convergence (buckling)')
 
 
 def _geometry(nel=NEL, imp=L / 1000):
@@ -147,6 +204,14 @@ def steel_hybrid(P0, K, tmax=180.0, dt=1.0, fy=350.0, spring=None, **tk):
         ops.uniaxialMaterial('Elastic', 50, K * 1000.0)
         ops.element('zeroLength', 200, 100, top, '-mat', 50, '-dir', 2)
     Q = P0 * 1e3 * (1 + K * 1000.0 / kc)
+    if spring is not None:
+        # start exactly at P0 in the column: the top moves down by P0/kc, so the spring carries its NEGATIVE-branch force there
+        # (the pushover backbone is not symmetric, e.g. W2's tension-only diagonals are slack when C3 moves down)
+        u0_ = P0 * 1e3 / kc; pts = [(0.0, 0.0)] + [(pt[0], pt[1] * 1e3) for pt in spring['neg']]
+        Fs0 = pts[-1][1]
+        for (ua, fa), (ub, fb) in zip(pts, pts[1:]):
+            if u0_ <= ub: Fs0 = fa + (fb - fa) * (u0_ - ua) / (ub - ua); break
+        Q = P0 * 1e3 + Fs0
     ops.timeSeries('Linear', 1); ops.pattern('Plain', 1, 1); ops.load(top, 0.0, -Q, 0.0)
     _solver(); ops.integrator('LoadControl', 0.1); ok = ops.analyze(10)
     ops.loadConst('-time', 0.0)
@@ -162,9 +227,11 @@ def steel_hybrid(P0, K, tmax=180.0, dt=1.0, fy=350.0, spring=None, **tk):
         else:
             ops.reactions(); Fs = ops.nodeReaction(1, 2) / 1e3   # base reaction = column force
         latmax = max(abs(ops.nodeDisp(i + 1, 1)) for i in range(NEL + 1))
-        return dict(t=round(t, 2), Tg=round(Tg, 1), T=round(Ts, 1), F=round(Fs, 1), u=round(u - u0, 3), w=round(latmax, 2))
+        ks = K * 1000.0 if spring is None else ops.eleResponse(200, 'material', '1', 'tangent')[0]
+        kt = spec_tangent(top, ks)
+        return dict(t=round(t, 2), Tg=round(Tg, 1), T=round(Ts, 1), F=round(Fs, 1), u=round(u - u0, 3), w=round(latmax, 2), kt=round(kt, 2), Nb=round(steel_Nb(Ts), 1))
     rec.append(state(0, 20, 20))
-    fail = None
+    crit = dict(contraction=None, rate=None, stability=None, nonconvergence=None, buckling=None)
     for (t, Tg, Ts) in hist[1:]:
         target = Ts / Tref
         dl = target - lam
@@ -180,12 +247,12 @@ def steel_hybrid(P0, K, tmax=180.0, dt=1.0, fy=350.0, spring=None, **tk):
             if ok == 0: break
             nsub *= 4
         if ok != 0:
-            fail = dict(t=t, why='non-convergence (buckling)'); break
+            crit['nonconvergence'] = t
+            if crit['stability'] is None: crit['stability'] = t
+            break
         lam = target
-        s = state(t, Tg, Ts); rec.append(s)
-        if -s['u'] > L / 100 or (len(rec) > 1 and (rec[-2]['u'] - s['u']) / dt > 3 * L / 1000):
-            fail = dict(t=t, why='EN 1363-1 axial criterion'); break
-    return dict(hist=rec, fail=fail, Q=Q / 1e3, kc=kc / 1e3)
+        s = state(t, Tg, Ts); rec.append(s); _crit(rec, crit, dt, s['kt'])
+    return dict(hist=rec, fail=_fail(crit), crit=crit, Q=Q / 1e3, kc=kc / 1e3)
 
 
 def timber_capacity(tmin, fc=25.2, E=10300.):
@@ -203,7 +270,8 @@ def timber_hybrid(P0, K, tmax=180.0, dt=1.0, fc=25.2, E=10300.):
     """Rebuild the reduced-section fibre column each step (path-independent elastic-plastic)."""
     kc0 = E * GL['b'] * GL['d'] / L
     Q = P0 * 1e3 * (1 + K * 1000.0 / kc0)
-    rec = []; u0 = None; fail = None; t = 0.0; prev_u = 0.0
+    rec = []; u0 = None; t = 0.0
+    crit = dict(contraction=None, rate=None, stability=None, nonconvergence=None, buckling=None)
     while t <= tmax + 1e-9:
         cap = timber_capacity(t, fc, E)
         br, dr = cap['br'], cap['dr']
@@ -225,17 +293,20 @@ def timber_hybrid(P0, K, tmax=180.0, dt=1.0, fc=25.2, E=10300.):
             ok = ops.analyze(1)
             if ok != 0: break
         if ok != 0:
-            fail = dict(t=t, why='non-convergence (buckling of residual section)'); break
+            crit['nonconvergence'] = t
+            if crit['stability'] is None: crit['stability'] = t
+            break
         u = ops.nodeDisp(top, 2)
+        kt = spec_tangent(top, K * 1000.0)
         if u0 is None: u0 = u
         F = Q / 1e3 + K * u
         latmax = max(abs(ops.nodeDisp(i + 1, 1)) for i in range(NEL + 1))
-        s = dict(t=round(t, 2), Tg=round(iso834(t) if t > 0 else 20, 1), dc=round(cap['dc'], 1), F=round(F, 1), u=round(u - u0, 3), w=round(latmax, 2), Pfi=round(cap['Pfi'], 1))
-        rec.append(s)
-        if -s['u'] > L / 100 or (len(rec) > 1 and (rec[-2]['u'] - s['u']) / dt > 3 * L / 1000):
-            fail = dict(t=t, why='EN 1363-1 axial criterion'); break
+        s = dict(t=round(t, 2), Tg=round(iso834(t) if t > 0 else 20, 1), dc=round(cap['dc'], 1), F=round(F, 1), u=round(u - u0, 3), w=round(latmax, 2), Pfi=round(cap['Pfi'], 1), Nb=round(cap['Pfi'], 1), kt=round(kt, 2))
+        rec.append(s); _crit(rec, crit, dt, kt)
         t += dt
-    return dict(hist=rec, fail=fail, Q=Q / 1e3, kc=kc0 / 1e3)
+    fail = _fail(crit)
+    if fail and fail['why'].startswith('non-conv'): fail['why'] = 'non-convergence (buckling of residual section)'
+    return dict(hist=rec, fail=fail, crit=crit, Q=Q / 1e3, kc=kc0 / 1e3)
 
 
 if __name__ == '__main__':

@@ -35,3 +35,11 @@ Ten scenarios. Physical: S0 (steel 12-st braced, standard test), W1 (steel 12-st
 S2 (steel 6-st moment frame, hybrid), T0/T1 (glulam 4-st, standard / hybrid), T2 (glulam 6-st point-supported CLT, hybrid).
 Numerical: W2, S1E, E2, S2E. S1, S1W, S1V and E1 were dropped from the tool and exports as duplicates; their model code is kept.
 Load combinations are shown by name (gravity, wind, seismic) instead of C1-C6 codes.
+
+## Failure criteria, loads and naming (2026-12-04)
+- fire.py runs continue past the EN 1363-1 limits to non-convergence or 180 min and record each criterion in `crit`: contraction > h/100,
+  rate > 3h/1000 per min, loss of stability (specimen axial tangent stiffness <= 0, from the condensed system tangent minus the substructure),
+  non-convergence, and F >= N_b,fi (EN 1993-1-2 4.2.3.2 / EN 1995-1-2 reduced section; stored per step as `Nb`). `fail` keeps its old meaning.
+- Nonlinear springs: the applied load now starts the column exactly at P0 (uses the downward branch of the pushover backbone).
+- Overview: governing ULS combination, C3 loads D / D+0.25L / D+0.5L / D+0.25S, Ts = peak - P0 and D+Ts combinations, failure time by criterion.
+- The stiffness ratio is written K_NS/K_PS (not beta); K is K_NS.
