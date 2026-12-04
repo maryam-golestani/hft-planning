@@ -1,0 +1,374 @@
+{
+ "head": [
+  "Case",
+  "Test",
+  "Location and code",
+  "Storeys, height, grid",
+  "Floor system",
+  "Lateral system",
+  "Columns",
+  "Braces / walls",
+  "Dead floor / roof (kPa)",
+  "Live, LLR at C3",
+  "Snow (kPa)",
+  "Wind V x / y (kN)",
+  "Earthquake",
+  "C3 governing combination, η",
+  "K_NS (kN/mm)"
+ ],
+ "rows": [
+  [
+   "S0",
+   "physical",
+   "Winnipeg; NBC 2020, CSA S16-24",
+   "12 st, 45.7 m, 4 × 4 bays of 6 × 6 m",
+   "composite deck 76 mm + 65 mm NWC (140 mm), W310×33 infill beams at 3 m, W410×46 girders with shear tabs; composite I (S16 17.3.2, I_e)",
+   "perimeter chevron braced frames (concentric), wind design",
+   "C3 storey 1 W310×97; storeys 1–8 W310×97 (brace columns storeys 1–4 W310×118), 9–12 W310×67",
+   "perimeter chevrons, 4 X bays + 4 Y bays: HSS203×203×9.5 storeys 1–6, HSS178×178×8.0 storeys 7–12",
+   "4.55 / 4.05",
+   "2.4 kPa office, LLR 0.457",
+   "1.72 (roof)",
+   "1594 / 1617, dynamic",
+   "not required (Winnipeg, S_a(0.2) = 0.08 g)",
+   "1.25D+1.5L+1.0S: 3209 kN, η 1.02",
+   "0 (standard test)"
+  ],
+  [
+   "W1",
+   "physical",
+   "Winnipeg; NBC 2020, CSA S16-24",
+   "12 st, 45.7 m, 4 × 4 bays of 6 × 6 m",
+   "composite deck 76 mm + 65 mm NWC (140 mm), W310×33 infill beams at 3 m, W410×46 girders with shear tabs; composite I (S16 17.3.2, I_e)",
+   "perimeter chevron braced frames (concentric), wind design + tension-only X braces on gridline C (wind)",
+   "C3 storey 1 W310×97; storeys 1–8 W310×97 (brace columns storeys 1–4 W310×118), 9–12 W310×67",
+   "perimeter chevrons, X bays HSS152×152×6.4 / HSS127×127×6.4 / HSS89×89×6.4, Y bays HSS178×178×9.5 / HSS152×152×8.0 / HSS127×127×6.4 (storeys 1–4 / 5–8 / 9–12); gridline C: tension-only X braces in the two end bays of gridline C, HSS89×89×6.4 / HSS89×89×6.4 / HSS89×89×6.4",
+   "4.55 / 4.05",
+   "2.4 kPa office, LLR 0.457",
+   "1.72 (roof)",
+   "1600 / 1626, dynamic",
+   "not required (Winnipeg, S_a(0.2) = 0.08 g)",
+   "1.25D+1.5L+1.0S: 3182 kN, η 1.01",
+   "15.3"
+  ],
+  [
+   "W2",
+   "numerical",
+   "Winnipeg; NBC 2020, CSA S16-24",
+   "12 st, 45.7 m, 4 × 4 bays of 6 × 6 m",
+   "composite deck 76 mm + 65 mm NWC (140 mm), W310×33 infill beams at 3 m, W410×46 girders with shear tabs; composite I (S16 17.3.2, I_e)",
+   "perimeter chevron braced frames (concentric), wind design + tension-only diagonals into C3 (wind)",
+   "C3 storey 1 W310×97; storeys 1–8 W310×97 (brace columns storeys 1–4 W310×118), 9–12 W310×67",
+   "perimeter chevrons, X bays HSS152×152×6.4 / HSS127×127×6.4 / HSS102×102×6.4, Y bays HSS178×178×9.5 / HSS152×152×8.0 / HSS127×127×6.4 (storeys 1–4 / 5–8 / 9–12); gridline C: tension-only diagonals from C3 top to the adjacent column bottoms, HSS89×89×6.4 / HSS89×89×6.4 / HSS89×89×6.4",
+   "4.55 / 4.05",
+   "2.4 kPa office, LLR 0.457",
+   "1.72 (roof)",
+   "1603 / 1626, dynamic",
+   "not required (Winnipeg, S_a(0.2) = 0.08 g)",
+   "1.25D+1.5L+1.0S: 3209 kN, η 1.02",
+   "149.7"
+  ],
+  [
+   "S1E",
+   "numerical",
+   "Vancouver; NBC 2020, CSA S16-24",
+   "12 st, 45.7 m, 4 × 4 bays of 6 × 6 m",
+   "composite deck 76 mm + 65 mm NWC (140 mm), W310×33 infill beams at 3 m, W410×46 girders with shear tabs; composite I (S16 17.3.2, I_e)",
+   "perimeter chevron braced frames (concentric), wind design + Type LD CBF chevrons beside C3 (seismic)",
+   "C3 storey 1 W310×97; storeys 1–8 W310×97 (brace columns storeys 1–4 W310×118), 9–12 W310×67; 16 column groups upsized in the lateral design (up to W310×283)",
+   "perimeter chevrons, X bays HSS152×152×9.5 / HSS152×152×9.5 / HSS152×152×6.4, Y bays HSS203×203×12.7 / HSS203×203×12.7 / HSS178×178×8.0 (storeys 1–4 / 5–8 / 9–12); gridline C: chevron braces in the two bays beside C3, HSS178×178×9.5 / HSS178×178×8.0 / HSS152×152×6.4; chevron beams W920×289 (capacity design)",
+   "4.55 / 4.05",
+   "2.4 kPa office, LLR 0.457",
+   "1.72 (roof)",
+   "1532 / 1546, dynamic",
+   "ELF, site class C, R_d R_o 2.6, V 5250 / 5023 kN",
+   "1.25D+1.5L+1.0S: 1897 kN, η 0.60",
+   "436.7"
+  ],
+  [
+   "E2",
+   "numerical",
+   "Vancouver; NBC 2020, CSA S16-24",
+   "12 st, 45.7 m, 4 × 4 bays of 6 × 6 m",
+   "composite deck 76 mm + 65 mm NWC (140 mm), W310×33 infill beams at 3 m, W410×46 girders with shear tabs; composite I (S16 17.3.2, I_e)",
+   "perimeter chevron braced frames (concentric), wind design + ductile EBF beside C3 (seismic)",
+   "C3 storey 1 W310×97; storeys 1–8 W310×97 (brace columns storeys 1–4 W310×118), 9–12 W310×67; 16 column groups upsized in the lateral design (up to W310×283)",
+   "perimeter chevrons, X bays HSS178×178×8.0 / HSS178×178×8.0 / HSS152×152×6.4, Y bays HSS203×203×12.7 / HSS203×203×12.7 / HSS178×178×8.0 (storeys 1–4 / 5–8 / 9–12); gridline C: EBF braces to 1 m shear links beside C3, HSS203×203×12.7 / HSS203×203×12.7 / HSS203×203×12.7; link beams W310×97",
+   "4.55 / 4.05",
+   "2.4 kPa office, LLR 0.457",
+   "1.72 (roof)",
+   "1540 / 1546, dynamic",
+   "ELF, site class C, R_d R_o 2.6, V 5126 / 5023 kN",
+   "1.0D+0.5L+0.25S+1.0E (+X, +T): 969 kN, η 0.58",
+   "308.6"
+  ],
+  [
+   "S2",
+   "physical",
+   "Winnipeg; NBC 2020, CSA S16-24",
+   "6 st, 22.9 m, 4 × 4 bays of 6 × 6 m",
+   "composite deck 76 mm + 65 mm NWC (140 mm), W310×33 infill beams at 3 m, moment-frame girders W410×60 (stand-in for your model); composite I (S16 17.3.2, I_e)",
+   "moment frames on all 10 gridlines, wind design",
+   "C3 storey 1 W310×97; others storeys 1–2 W310×118, 3–6 W310×97",
+   "—",
+   "4.65 / 4.15",
+   "2.4 kPa office, LLR 0.533",
+   "1.72 (roof)",
+   "678 / 719, dynamic",
+   "not required (Winnipeg, S_a(0.2) = 0.08 g)",
+   "1.25D+1.4W+0.5L (+Y): 1368 kN, η 0.66",
+   "70.5"
+  ],
+  [
+   "S2E",
+   "numerical",
+   "Vancouver; NBC 2020, CSA S16-24",
+   "6 st, 22.9 m, 4 × 4 bays of 6 × 6 m",
+   "composite deck 76 mm + 65 mm NWC (140 mm), W310×33 infill beams at 3 m, moment-frame girders W530×101; composite I (S16 17.3.2, I_e)",
+   "moment frames on all 10 gridlines, CSA S16 Type LD MRF (R_d 2.0, R_o 1.3)",
+   "C3 storey 1 W310×97; others storeys 1–2 W310×118, 3–6 W310×97; 71 column groups upsized in the lateral design (up to W310×283)",
+   "—",
+   "4.65 / 4.15",
+   "2.4 kPa office, LLR 0.533",
+   "1.72 (roof)",
+   "607 / 681, static",
+   "ELF, site class C, R_d R_o 2.6, V 3777 / 2655 kN",
+   "1.0D+0.5L+0.25S+1.0E (-Y, +T): 1027 kN, η 0.63",
+   "166.7"
+  ],
+  [
+   "T0",
+   "physical",
+   "Winnipeg; NBC 2020, CSA O86-19",
+   "4 st, 15.2 m, 4 × 4 bays of 6 × 6 m",
+   "5-ply CLT 175 mm spanning 6 m + 60 mm concrete topping, glulam girders 265×570 with knife-plate hangers",
+   "CLT shear walls in 4 perimeter bays (equivalent diagonals), wind only",
+   "glulam 297×298 (Spruce-Pine 20f-EX) all storeys",
+   "CLT walls as equivalent steel diagonals, A = 20 000 mm² per bay",
+   "4.26 / 2.35",
+   "2.4 kPa office, LLR 0.601",
+   "1.72 (roof)",
+   "361 / 361, static",
+   "not required (Winnipeg, S_a(0.2) = 0.08 g)",
+   "1.25D+1.5L+1.0S: 999 kN, η 0.99",
+   "0 (standard test)"
+  ],
+  [
+   "T1",
+   "physical",
+   "Winnipeg; NBC 2020, CSA O86-19",
+   "4 st, 15.2 m, 4 × 4 bays of 6 × 6 m",
+   "5-ply CLT 175 mm spanning 6 m + 60 mm concrete topping, glulam girders 265×570 with knife-plate hangers",
+   "CLT shear walls in 4 perimeter bays (equivalent diagonals), wind only",
+   "glulam 297×298 (Spruce-Pine 20f-EX) all storeys",
+   "CLT walls as equivalent steel diagonals, A = 20 000 mm² per bay",
+   "4.26 / 2.35",
+   "2.4 kPa office, LLR 0.601",
+   "1.72 (roof)",
+   "361 / 361, static",
+   "not required (Winnipeg, S_a(0.2) = 0.08 g)",
+   "1.25D+1.5L+1.0S: 999 kN, η 0.99",
+   "7.8"
+  ],
+  [
+   "T2",
+   "physical",
+   "Winnipeg; NBC 2020, CSA O86-19",
+   "11 st, 41.9 m, 8 × 6 bays of 3 × 4 m",
+   "7-ply CLT 245 mm point-supported, 4 m major / 3 m minor span, 38 mm gypcrete, no beams",
+   "CLT shear walls 7-ply 245 mm, 2 × 18 m + 2 × 16 m on the perimeter",
+   "glulam 297×298 (Spruce-Pine 20f-EX) all storeys; wall-line columns replaced by the CLT walls",
+   "CLT walls as equivalent diagonals (A 6000 / 4500 / 3000 mm² by storey third) + vertical CLT strips (105 × 3000 mm) on the wall lines",
+   "3.86 / 2.56",
+   "2.4 kPa office, LLR 0.586",
+   "1.72 (roof)",
+   "1291 / 1291, static",
+   "not required (Winnipeg, S_a(0.2) = 0.08 g)",
+   "1.25D+1.5L+1.0S: 945 kN, η 0.96",
+   "34.9"
+  ]
+ ],
+ "sections": [
+  [
+   "Location and code basis",
+   [
+    [
+     "Sites",
+     "Winnipeg (all physical cases and W2) and Vancouver (S1E, E2, S2E). NBC 2020, CSA S16-24 (steel), CSA O86-19 (glulam, CLT), CAN/ULC-S101 (fire test)."
+    ],
+    [
+     "Importance",
+     "Normal importance: I_w = 1.0 (ULS), 0.75 (SLS); I_s = 1.0; I_E = 1.0."
+    ]
+   ]
+  ],
+  [
+   "Materials",
+   [
+    [
+     "Steel",
+     "W shapes CSA G40.21 350W (F_y = 350 MPa, E = 200 GPa); HSS braces 350W class C (R_y F_y = 460 MPa for capacity design)."
+    ],
+    [
+     "Glulam",
+     "Spruce-Pine 20f-EX (specimen: CSP SplitLam ANSI 20F-EX SP, 297 × 298 mm): f_c = 25.2 MPa, f_b = 25.6 MPa, E = 10.3 GPa (E_05 = 0.87E in buckling), φ = 0.8 compression, 0.9 bending."
+    ],
+    [
+     "CLT",
+     "E_0 = 11.7 GPa (longitudinal layers), shear modulus 500 MPa in the floor strips; 5-ply 175 mm (T0/T1), 7-ply 245 mm (T2)."
+    ],
+    [
+     "Concrete",
+     "Deck slab and topping NWC f'_c = 25 MPa, E_c = 22.5 GPa, n = 8.9."
+    ]
+   ]
+  ],
+  [
+   "Dead loads (floor, kPa)",
+   [
+    [
+     "steel braced",
+     "Composite slab, 76 deck + 65 NWC 2.60, Steel framing 0.30, Fire protection allowance 0.05, Ceiling, sprinklers, MEP 0.50, Flooring 0.10, Partitions (NBC 4.1.4.1, as dead) 1.00; total 4.55 kPa"
+    ],
+    [
+     "steel MF",
+     "Composite slab, 76 deck + 65 NWC 2.60, Steel framing incl. frame beams 0.40, Fire protection allowance 0.05, Ceiling, sprinklers, MEP 0.50, Flooring 0.10, Partitions (NBC 4.1.4.1, as dead) 1.00; total 4.65 kPa"
+    ],
+    [
+     "glulam + CLT",
+     "5-ply CLT 175 mm 0.86, 60 mm concrete topping 1.41, Glulam girders 0.13, Encapsulation, 2 × 15.9 mm Type X 0.26, Ceiling, sprinklers, MEP 0.50, Flooring 0.10, Partitions (NBC 4.1.4.1, as dead) 1.00; total 4.26 kPa"
+    ],
+    [
+     "point-supported CLT",
+     "7-ply CLT 245 mm 1.20, Acoustic mat + 38 mm gypcrete 0.80, Encapsulation, 2 × 15.9 mm Type X 0.26, Ceiling, sprinklers, MEP 0.50, Flooring 0.10, Partitions (NBC 4.1.4.1, as dead) 1.00; total 3.86 kPa"
+    ],
+    [
+     "Roof dead",
+     "Steel 4.05 (braced) / 4.15 (moment frame), glulam + CLT 2.35, point-supported CLT 2.56 kPa. Column self-weight 1.0–1.1 kN/m (steel), 0.73 kN/m (glulam)."
+    ]
+   ]
+  ],
+  [
+   "Live, roof and snow loads",
+   [
+    [
+     "Office live load",
+     "L = 2.4 kPa on every suspended floor (NBC Table 4.1.5.3, offices above the first storey). No 4.8 kPa corridor or first-storey zones (no floor plan); the ground floor is slab-on-grade and does not load C3."
+    ],
+    [
+     "Partitions",
+     "1.0 kPa, counted as dead (NBC 4.1.4.1)."
+    ],
+    [
+     "Live load reduction",
+     "NBC 4.1.5.9: columns 0.3 + √(9.8/B), B = tributary area summed over the floors above (> 20 m²); girders 0.82. C3: 0.457 (12-st steel), 0.533 (S2, S2E), 0.601 (T0/T1), 0.586 (T2). Used in the ambient and the fire combinations."
+    ],
+    [
+     "Roof live load",
+     "Not applied: the 1.0 kPa roof live load is not combined with snow, which is larger."
+    ],
+    [
+     "Snow (all cases, Winnipeg)",
+     "S = I_s[S_s(C_b C_w C_s C_a) + S_r] = 1.0 × [1.9 × 0.8 × 1 × 1 × 1 + 0.2] = 1.72 kPa on the roof (S_s 1.9, S_r 0.2 kPa, NBC Table C-2; check against the 2020 table). Mid-range nationally, lower than Ottawa (S_s about 2.4) or Quebec City (about 3.6). Kept for the Vancouver cases too."
+    ]
+   ]
+  ],
+  [
+   "Wind (NBC 2020 4.1.7)",
+   [
+    [
+     "Pressure",
+     "q_1/50 = 0.45 kPa (Winnipeg and Vancouver), open terrain, C_p +0.8 / −0.5. Static procedure (C_g = 2.0) where f_n > 1 Hz; dynamic procedure (C_e = (z/10)^0.28, gust factor from B, s, F, 1.5% damping) where f_n < 1 Hz."
+    ],
+    [
+     "Cases",
+     "Case A full ±X, ±Y in the member checks; B (75% with 15% eccentricity) and C (75% X and Y together) in the brace and column design. Notional loads 0.005 × factored gravity, P-Δ by U_2 (S16 8.4). SLS drift limit h/500."
+    ]
+   ]
+  ],
+  [
+   "Earthquake (NBC 2020 4.1.8)",
+   [
+    [
+     "Winnipeg",
+     "Not required: S_a(0.2) = 0.08 g."
+    ],
+    [
+     "Vancouver (S1E, E2, S2E)",
+     "Equivalent static force procedure, site class C, 6th-generation hazard (Adams et al. 2019, 12CCEE Table 2; NRCan tool not reachable). M_v = 1.0, J = 1.0, I_E = 1.0, F_t = 0.07 T V, accidental torsion ±0.10 D_n, combination 1.0D + 0.5L + 0.25S ± E."
+    ],
+    [
+     "Systems",
+     "S1E Type LD CBF chevrons (R_d 2.0, R_o 1.3); E2 ductile EBF beside C3 (4.0 × 1.5) with Type LD perimeter chevrons, so R_d R_o = 2.6 governs in X; S2E Type LD MRF (2.0 × 1.3). Capacity design of beams and columns; drift ≤ 2.5% h_s."
+    ]
+   ]
+  ],
+  [
+   "Load combinations",
+   [
+    [
+     "Ambient (NBC Table 4.1.3.2.-A)",
+     "1.4D; 1.25D + 1.5L + 1.0S; 1.25D + 1.5S + 1.0L; 1.25D + 1.4W + 0.5L; 0.9D + 1.4W; seismic 1.0D + 0.5L + 0.25S ± 1.0E. CSA O86 K_D = 0.65 for 1.4D, K_D = 1 − 0.5 log(P_D/P_S) ≥ 0.65 for gravity, 1.15 for wind."
+    ],
+    [
+     "Fire",
+     "Reference D + 0.25L + 0.25S (point-in-time live load, user decision 2026-12-02); also D + 0.5L + 0.25S (NBC Commentary) and D + L + 0.25S. Standard test check: CAN/ULC-S101 App. C test load P_r/α, α = (1.25r + 1.5)/(r + 1), r = D/L."
+    ]
+   ]
+  ],
+  [
+   "Fire protection and fire analysis",
+   [
+    [
+     "Protection",
+     "Specimens: one layer 15.9 mm (5/8\") Type X gypsum, as purchased. NBC 2020 encapsulated mass timber above 6 storeys (T2) would need 2 h columns, normally two layers."
+    ],
+    [
+     "Fire exposure",
+     "ISO 834 / CAN/ULC-S101 standard fire, heating only (no cooling, the actuator cannot apply tension)."
+    ],
+    [
+     "Section thermal analysis",
+     "2D heat transfer (heat.py, default) or EN simplified: steel EN 1993-1-2 protected-steel with λ = 0.2 W/mK and a 12 min moisture plateau; glulam EN 1995-1-2 reduced section (t_ch = 30.5 min, t_f = 40 min, β_n = 0.7 mm/min, d_0 = 7 mm)."
+    ],
+    [
+     "Column model",
+     "2D corotational fibre column 3759 mm, fixed-fixed, L/1000 bow; steel dispBeamColumnThermal + Steel01Thermal (EN 1993-1-2 reductions); building condensed to an axial spring K_NS (linear, or nonlinear pushover backbone for the braced and S2E cases)."
+    ],
+    [
+     "Failure",
+     "Force back to P_0 after the peak (main), F < 50% P_0, EN 1363-1 contraction h/100 and rate 3h/1000 per min, loss of stability (k_t ≤ 0 or non-convergence), buckling F ≥ N_b,fi."
+    ]
+   ]
+  ],
+  [
+   "Analysis assumptions",
+   [
+    [
+     "Model",
+     "OpenSeesPy 3D linear elastic (N, mm), every column, girder, gridline and infill beam; rigid diaphragms; fixed bases."
+    ],
+    [
+     "Connections",
+     "Steel shear tabs as rotational springs k_θ = 2 EI/L (range 0.5–5); moment frames fully rigid; glulam knife-plate hangers 500 kNm/rad (range 500–2000); T2 CLT minor direction pinned at the column (lower bound) or continuous."
+    ],
+    [
+     "Composite action",
+     "Steel floors composite in stiffness (S16 17.3.2 effective I, b_e = min(L/4, spacing), full shear connection; moment-frame girders 0.6 I_e + 0.4 I_s for hogging); strength checks use the bare steel. CLT and topping: longitudinal layers only, no composite gain with the topping."
+    ],
+    [
+     "Construction sequence",
+     "Not modelled: all loads applied to the complete structure in one step (no staged dead load; column shortening differences are therefore included in the beam forces). Tension-only braces are installed snug after the dead load."
+    ],
+    [
+     "Boundary conditions",
+     "Columns fixed at the foundation; C3 removed with a unit upward force at its top to get K_NS. The physical specimen is 3759 mm long (storey 3810 mm)."
+    ],
+    [
+     "Lateral walls (timber)",
+     "CLT shear walls as equivalent steel diagonals (stiffness assumed; C3 load and K_NS are insensitive); T2 wall lines carry gravity through vertical CLT strips. Wall connections and hold-downs not designed."
+    ]
+   ]
+  ]
+ ]
+}

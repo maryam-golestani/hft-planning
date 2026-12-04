@@ -52,3 +52,6 @@ M asked for T2 with C3 utilization close to 100% at about 12 storeys. 12 storeys
 
 ## Gravity and snow loads (documented 2026-12-04)
 Office L = 2.4 kPa on all suspended floors (no corridor / first-storey 4.8 kPa zones); partitions 1.0 kPa as dead; no roof live load (snow governs); NBC 4.1.5.9 column live load reduction 0.3 + sqrt(9.8/B), C3: 0.457 (12-st steel), 0.533 (S2), 0.601 (T0/T1), 0.586 (T2). Snow Winnipeg for all cases: Ss 1.9, Sr 0.2, Cb 0.8 -> 1.72 kPa roof.
+
+## Design assumptions tab (2026-12-04)
+`python assumptions.py` writes `out/assumptions.json` (per-case table: location, storeys/grid, floor and lateral systems, sections, loads, wind, earthquake, C3 governing combination, K_NS; plus common sections: materials, itemized dead loads, live/snow, wind, seismic, combinations, fire, analysis assumptions). Run `make_datajs.py` after. Shown in the tool's "Design assumptions" tab and in the exports (two tables + text, `design_assumptions.csv`). PDF tables now wrap their cells.

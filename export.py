@@ -470,6 +470,23 @@ if FRR:
            "ULC/UL listed column designs were not checked. Sources: BC Building Code 2012 Appendix D (same text as NBC 2010); Ontario SB-2 (2024); CWC Chapter 10 "
            "Design for Fire Safety (based on WDM 2017, CSA O86-14, NBC 2015).")
     PAPERS.insert(3, ('1 h FRR check: standard test conditions, unrestrained', RHEAD, RROWS, PR_, None))
+# design assumptions (assumptions.py -> assumptions.json)
+try:
+    ASM = load('assumptions.json')
+except Exception:
+    ASM = None
+if ASM:
+    plain = lambda x: str(x).replace('_', '').replace('×', 'x').replace('η', 'eta').replace('Δ', 'delta').replace('θ', 'theta').replace('φ', 'phi').replace('α', 'alpha').replace('β', 'beta').replace('±', '+/-').replace('≤', '<=').replace('≥', '>=').replace('√', 'sqrt').replace('–', '-').replace('−', '-').replace('²', '2')
+    hi = {h: i for i, h in enumerate(ASM['head'])}
+    A1 = ['Case', 'Test', 'Location and code', 'Storeys, height, grid', 'Lateral system', 'Dead floor / roof (kPa)', 'Live, LLR at C3', 'Wind V x / y (kN)', 'Earthquake', 'C3 governing combination, η', 'K_NS (kN/mm)']
+    A2 = ['Case', 'Floor system', 'Columns', 'Braces / walls']
+    with open(os.path.join(DAT, 'design_assumptions.csv'), 'w', newline='') as f:
+        w_ = csv.writer(f); w_.writerow([plain(h) for h in ASM['head']]); [w_.writerow([plain(v) for v in r]) for r in ASM['rows']]
+    ATXT = ' '.join(f"{plain(t)}. " + ' '.join(f"{plain(a)}: {plain(b)}" for a, b in it) for t, it in ASM['sections'])
+    PAPERS.insert(4, ('Design assumptions: all cases', [plain(h) for h in A1], [[plain(r[hi[h]]) for h in A1] for r in ASM['rows']],
+                      'Common to all cases (snow 1.72 kPa Winnipeg roof, office live 2.4 kPa) and per-case values from the model files. ' + ATXT, None))
+    PAPERS.insert(5, ('Design assumptions: member sections', A2, [[plain(r[hi[h]]) for h in A2] for r in ASM['rows']],
+                      'Sections per case as modelled. Column groups upsized in the lateral design are listed in the lateral design table.', None))
 PAPERS.append(('Lateral design basis (NBC 2020 wind and seismic)', LHEAD, LROWS, PL, 'fig_lateral.png'))
 with open(os.path.join(DAT, 'cross_case_comparison.csv'), 'w', newline='') as f:
     w = csv.writer(f); w.writerow(['section_thermal_analysis'] + CHEAD)
@@ -585,8 +602,13 @@ def pimg(p):
     w, h = PILImage.open(p).size; W = 17 * cm; return Image(p, width=W, height=W * h / w)
 for ttl, hd, rw, txt, fg in PAPERS:
     story += [KeepTogether([Paragraph(ttl, ss['Heading3'])] + ([pimg(os.path.join(FIG, fg)), Paragraph('<i>' + dict(figs)[fg] + '</i>', ss['BodyText'])] if fg else [])), Spacer(1, 4)]
-    tt = Table([hd] + rw, repeatRows=1)
-    tt.setStyle(TableStyle([('FONTSIZE', (0, 0), (-1, -1), 6), ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#e8eaf2')), ('GRID', (0, 0), (-1, -1), 0.25, colors.grey)]))
+    from reportlab.lib.styles import ParagraphStyle
+    from xml.sax.saxutils import escape as _esc
+    cs = ParagraphStyle('cell', fontSize=6, leading=7.2)
+    _len = [max(12, min(60, max(len(str(r[i])) for r in [hd] + rw))) for i in range(len(hd))]
+    _cw = [17 * cm * l / sum(_len) for l in _len]   # wrap cells; widths by content, total = text width
+    tt = Table([[Paragraph(_esc(str(v)), cs) for v in r] for r in [hd] + rw], repeatRows=1, colWidths=_cw)
+    tt.setStyle(TableStyle([('FONTSIZE', (0, 0), (-1, -1), 6), ('VALIGN', (0, 0), (-1, -1), 'TOP'), ('LEFTPADDING', (0, 0), (-1, -1), 2), ('RIGHTPADDING', (0, 0), (-1, -1), 2), ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#e8eaf2')), ('GRID', (0, 0), (-1, -1), 0.25, colors.grey)]))
     story += [tt, Spacer(1, 4), Paragraph('<b>Draft text.</b> ' + txt, ss['BodyText']), Spacer(1, 10)]
 story += [PageBreak(), Paragraph('Figures', ss['Heading2'])]
 for name, cap in figs:
