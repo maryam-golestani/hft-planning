@@ -29,3 +29,9 @@ Python 3.12 with openseespy and numpy; export.py also installs matplotlib, pytho
   elevation thumbnail, C3 factored load, fire load P0, ambient and fire utilization, K, beta, peak force and fire outcome.
 - Run order: `lateral.py`, `lateral.py --wind-only`, `lateral.py --mf`, `ambient.py <keys>`, `braced_c3.py --heat=both`, `make_datajs.py`.
 - Code_Aster is no longer used for new work (heat.py and OpenSees only).
+
+## Case list (2026-12-04)
+Ten scenarios. Physical: S0 (steel 12-st braced, standard test), W1 (steel 12-st braced, hybrid, tension-only X braces in the end bays),
+S2 (steel 6-st moment frame, hybrid), T0/T1 (glulam 4-st, standard / hybrid), T2 (glulam 6-st point-supported CLT, hybrid).
+Numerical: W2, S1E, E2, S2E. S1, S1W, S1V and E1 were dropped from the tool and exports as duplicates; their model code is kept.
+Load combinations are shown by name (gravity, wind, seismic) instead of C1-C6 codes.

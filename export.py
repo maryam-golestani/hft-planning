@@ -33,24 +33,28 @@ def load(f):
 
 EN, HT, BR = load('fire.json'), load('fire_ht.json'), load('braced_c3.json')
 HC, AS = load('heat_compare.json'), load('aster_compare.json')
-AMB = {k: load(f'ambient_{k}.json') for k in ('S01', 'S2', 'T01', 'T2', 'S1W', 'S1E', 'S1V', 'W1', 'W2', 'E1', 'E2', 'S2E')}
+AMB = {k: load(f'ambient_{k}.json') for k in ('S01', 'S2', 'T01', 'T2', 'W1', 'W2', 'S1E', 'E2', 'S2E')}
 LATD = load('lateral.json') or {}
 if EN is None:
     sys.exit('no fire results yet: run the models first')
 
-ORIG = ['S0', 'S1', 'S2', 'T0', 'T1', 'T2']
-CAND = [k for k in ('S1W', 'S1E', 'S1V', 'W1', 'W2', 'E1', 'E2', 'S2E') if BR and k in BR]
-DESC = {'S0': 'braced steel, 12 storeys, standard test (K = 0)', 'S1': 'braced steel, 12 storeys, hybrid',
-        'S2': 'steel moment frame, 6 storeys, hybrid', 'T0': 'glulam + CLT + topping, 4 storeys, standard test',
-        'T1': 'glulam + CLT + topping, 4 storeys, hybrid', 'T2': 'point-supported CLT, 6 storeys, hybrid',
-        'S1W': 'as S1 + chevron wind braces beside C3 (Winnipeg), numerical candidate',
-        'S1E': 'as S1 + chevron seismic braces beside C3 (Vancouver), numerical candidate',
-        'S1V': 'as S1 + V braces into C3 top (Winnipeg), numerical candidate',
-        'W1': 'as S1 + tension-only X braces in the end bays of gridline C (wind, Winnipeg), numerical case',
-        'W2': 'as S1 + tension-only diagonals from C3 top to the adjacent column bases (wind, Winnipeg), numerical case',
-        'E1': 'as S1 + CBF diagonals from C3 top to the adjacent column bases (Type LD, Vancouver), numerical case',
-        'E2': 'as S1 + EBF with shear links beside C3 (ductile EBF, Vancouver), numerical case',
-        'S2E': 'S2 moment frame in Vancouver, Type LD MRF seismic design, numerical case'}
+# M, 2026-12-04: 10 cases. S1, S1W, S1V and E1 dropped as duplicates; W1 is now the physical hybrid braced test.
+ORIG = ['S0', 'S2', 'T0', 'T1', 'T2']   # cases with the K sweep in fire.json
+CAND = [k for k in ('W1', 'W2', 'S1E', 'E2', 'S2E') if BR and k in BR]   # restraint from braced_c3 (nonlinear pushover)
+PHYS = ['S0', 'W1', 'S2', 'T0', 'T1', 'T2']   # physical test matrix
+DESC = {'S0': 'Steel 12-st braced, standard test',
+        'W1': 'Steel 12-st braced, hybrid, tension-only X braces in the end bays (Winnipeg)',
+        'W2': 'Steel 12-st braced, hybrid, tension-only diagonals into C3 (Winnipeg)',
+        'S1E': 'Steel 12-st, hybrid, C3 in a seismic chevron CBF bay (Vancouver, Type LD)',
+        'E2': 'Steel 12-st, hybrid, C3 beside EBF links (Vancouver, ductile)',
+        'S2': 'Steel 6-st moment frame, hybrid (Winnipeg)',
+        'S2E': 'Steel 6-st moment frame, seismic design (Vancouver)',
+        'T0': 'Glulam 4-st, CLT floors, standard test', 'T1': 'Glulam 4-st, CLT floors, hybrid',
+        'T2': 'Glulam 6-st point-supported CLT, hybrid'}
+ORDER = ['S0', 'W1', 'W2', 'S1E', 'E2', 'S2', 'S2E', 'T0', 'T1', 'T2']
+OVDEF = [["Case / Scenario", "Short code used in files, and the descriptive name. \"physical\" = in the test matrix (S0, W1, S2, T0, T1, T2); \"numerical\" = modelled only."], ["Elevation through C3", "Frame on the gridline through C3: C3 in orange, braces red dashed (dotted = tension-only), EBF links thick orange."], ["C3 ambient factored load, 1.25D+1.5L (kN)", "Axial force in C3 (the ground-floor specimen column) under the ULS gravity combination 1.25D + 1.5L + 1.0S (dead, live and companion snow), with live-load reduction, from the ambient OpenSees model. This is the load C3 is designed for."], ["Fire load P₀ (kN)", "Axial force in C3 when the fire starts, under D + 0.25L + 0.25S (the reference fire load). The actuator holds this load at t = 0."], ["C3 η amb.", "Ambient utilization of C3: factored load / factored resistance (CSA S16 or O86), worst of all ULS combinations (gravity, wind, seismic). \"cap.\" = the same under capacity-design forces in the seismic cases. 1.0 = fully used."], ["η fire P₀/R", "Fire load ratio: P₀ divided by the column's ambient factored resistance R. It is the load level at the start of the fire test."], ["K (kN/mm)", "Axial stiffness of the rest of the building at the top of C3: the force needed to push C3's top up by 1 mm with C3 removed. In the hybrid test the actuator force follows F = P₀ + K·u, where u is the upward movement of C3&#x27;s top. For the braced cases it is the initial slope of the nonlinear pushover."], ["β", "Restraint ratio K / (EA/L) of the specimen (W310×97: 654 kN/mm; glulam 297×298: 243 kN/mm). β = 0 is a standard test (free to expand); larger β means the building holds the column back harder."], ["Peak force (kN)", "Highest C3 force during the hybrid run. The small text gives it as a multiple of P₀ and the time it occurs. Steel expands against the restraint, so its force rises above P₀; glulam hardly expands, so its peak stays at P₀."], ["F < 50% P₀ (min)", "Time at which the C3 force drops below half of P₀, i.e. the column has shed more than half its load to the building. \"—\" = it never drops that far."], ["End of run", "Time at which the column fails (the analysis stops converging because the column buckles, or the EN 1363-1 axial deformation criterion is reached), or \"> 180 min\" if it lasts the full 180 min ISO 834 fire."]]
+CNAME = {'1': 'Dead only', '2': 'Gravity (live)', '3': 'Gravity (snow)', '4': 'Wind', '5': 'Wind, min. dead', '6': 'Seismic'}
+cname = lambda c: (CNAME[c[1]] + ': ' + c[3:]) if len(c) > 3 and c[0] == 'C' and c[1] in CNAME and c[2] == ' ' else c
 TA = {'en': 'EN simplified (code method)', 'ht': '2D heat transfer (heat.py)'}
 
 
@@ -62,7 +66,7 @@ def central(F, t):
 
 
 def run_of(t, hm):
-    if t in ORIG:
+    if t in ORIG or t == 'S1':   # S1 kept only as the perimeter-bracing reference curve
         F = EN if hm == 'en' else HT
         if F is None: return None
         return F[t]['runs'][central(EN, t)]
@@ -73,7 +77,7 @@ def end(r):
     return r['fail']['t'] if r.get('fail') else None
 
 
-CASES = ORIG[:2] + CAND + ORIG[2:]
+CASES = [t for t in ORDER if t in ORIG or t in CAND]
 stamp = datetime.datetime.now().strftime('%Y%m%d-%H%M')
 OUT = os.path.join('exports', stamp); FIG = os.path.join(OUT, 'figures'); DAT = os.path.join(OUT, 'data')
 for d in (FIG, DAT): os.makedirs(d, exist_ok=True)
@@ -137,7 +141,7 @@ for i, t in enumerate(CASES):
     ax.set_title(t, fontsize=10, loc='left'); ax.set_xlim(0, 180); ax.set_xlabel('time (min)'); ax.set_ylabel('C3 force (kN)')
 for j in range(n, rows * cols): axs[j // cols][j % cols].axis('off')
 axs[0][0].legend(fontsize=8)
-save(fig, 'fig_force_per_case.png', 'C3 axial force per case under the ISO 834 fire: EN simplified (code method) vs 2D heat transfer (heat.py). Reference load D+0.25L+0.25S, central restraint; S1W/S1E/S1V with nonlinear restraint. Dashed: 50% of P0.')
+save(fig, 'fig_force_per_case.png', 'C3 axial force per case under the ISO 834 fire: EN simplified (code method) vs 2D heat transfer (heat.py). Reference load D+0.25L+0.25S; braced cases (W1, W2, S1E, E2) and S2E with nonlinear restraint. Dashed: 50% of P0.')
 
 fig, ax = plt.subplots(figsize=(8, 0.45 * len(CASES) + 1))
 y = list(range(len(CASES)))[::-1]
@@ -163,9 +167,9 @@ if HC:
 if BR:
     fig, (a1, a2) = plt.subplots(1, 2, figsize=(10, 3.4))
     s1 = run_of('S1', 'ht') or run_of('S1', 'en')
-    a1.plot([x['t'] for x in s1['hist']], [x['F'] for x in s1['hist']], color='k', lw=1.6, label='S1')
+    a1.plot([x['t'] for x in s1['hist']], [x['F'] for x in s1['hist']], color='k', lw=1.6, label='perimeter bracing only')
     K1 = AMB['S01']['Kc3'] if AMB['S01'] else 15.1
-    a2.plot([-30, 30], [-30 * K1, 30 * K1], color='k', lw=1.4, label=f'S1 (K = {K1:.1f} kN/mm)')
+    a2.plot([-30, 30], [-30 * K1, 30 * K1], color='k', lw=1.4, label=f'perimeter bracing only (K = {K1:.1f} kN/mm)')
     for k in CAND:
         c = PCOL[k]
         r = run_of(k, 'ht') or run_of(k, 'en')
@@ -197,7 +201,7 @@ def memb(m, e, cn, n):
     return L, (lambda x: (N, -tF - x * tq, Mn - x * tF - x * x / 2 * tq)), False
 
 
-BLD = [('S01', 'S0 / S1'), ('S1W', 'S1W'), ('S1E', 'S1E'), ('S1V', 'S1V'), ('W1', 'W1'), ('W2', 'W2'), ('E1', 'E1'), ('E2', 'E2'), ('S2', 'S2'), ('S2E', 'S2E'), ('T01', 'T0 / T1'), ('T2', 'T2')]
+BLD = [('S01', 'S0'), ('W1', 'W1'), ('W2', 'W2'), ('S1E', 'S1E'), ('E2', 'E2'), ('S2', 'S2'), ('S2E', 'S2E'), ('T01', 'T0 / T1'), ('T2', 'T2')]
 for key, nm in BLD:
     m = AMB.get(key)
     if not m or 'cf' not in m: continue
@@ -209,7 +213,7 @@ for key, nm in BLD:
             r = memb(m, e, cn, n)
             if not r: continue
             L, at, tr = r; xs = np.linspace(0, L, 2 if tr else 11); v = np.array([at(x) for x in xs])
-            rows.append([e['k'], e['s']] + [round(c, 3) for c in m['nodes'][e['a']] + m['nodes'][e['b']]] + [cn, round(v[0, 0], 1), round(v[0, 2], 1), round(v[-1, 2], 1), round(v[np.argmax(abs(v[:, 2])), 2], 1), round(max(abs(v[:, 1])), 1)])
+            rows.append([e['k'], e['s']] + [round(c, 3) for c in m['nodes'][e['a']] + m['nodes'][e['b']]] + [cname(cn), round(v[0, 0], 1), round(v[0, 2], 1), round(v[-1, 2], 1), round(v[np.argmax(abs(v[:, 2])), 2], 1), round(max(abs(v[:, 1])), 1)])
     with open(os.path.join(DAT, f'member_forces_{key}_elevation_x_C3.csv'), 'w', newline='') as fh:
         w_ = csv.writer(fh); w_.writerow(['kind', 'section', 'x1', 'y1', 'z1', 'x2', 'y2', 'z2', 'combination', 'N_kN', 'M_i_kNm', 'M_j_kNm', 'M_max_kNm', 'V_max_kN']); w_.writerows(rows)
     H = max(m['nodes'][e['b']][2] for e in els); Wd = max(max(m['nodes'][e['a']][0], m['nodes'][e['b']][0]) for e in els)
@@ -244,10 +248,10 @@ for key, nm in BLD:
             ax.plot([gxv, gxv], [-0.3, H + 1.2], color='0.6', lw=0.5, ls='-.', zorder=0)
             ax.text(gxv, H + 2.0, str(i + 1), ha='center', va='center', fontsize=7, fontweight='bold', bbox=dict(boxstyle='circle,pad=0.3', fc='white', ec='0.2', lw=0.8))
         ax.set_aspect('equal'); ax.set_xlim(-1.5, Wd + 1.5); ax.set_ylim(-0.8, H + 3.2); ax.grid(False)
-        ax.set_title(('Bending moment M (kNm, sagging +), ' if dg == 'M' else 'Axial force N (kN; blue tension, red compression), ') + cn, fontsize=8, loc='left')
+        ax.set_title(('Bending moment M (kNm, sagging +), ' if dg == 'M' else 'Axial force N (kN; blue tension, red compression), ') + cname(cn), fontsize=8, loc='left')
         ax.set_xlabel('x (m)'); ax.set_ylabel('z (m)')
     gys = sorted({round(m['nodes'][e2[q]][1], 3) for e2 in m['elems'] if e2['k'] in ('col', 'spec') for q in ('a', 'b')}); gl = 'ABCDEFGHJK'[gys.index(round(yc, 3))]
-    save(fig, f'fig_2d_{key}.png', f'{nm}: elevation on gridline {gl} through C3 (along x, y = {yc:.1f} m). Left: bending moment under {m["combos"][1]}; right: axial force under the reference fire load D+0.25L+0.25S. Member forces combined from unit load cases with live-load reduction. Labels: largest value in each member.')
+    save(fig, f'fig_2d_{key}.png', f'{nm}: elevation on gridline {gl} through C3 (along x, y = {yc:.1f} m). Left: bending moment under {cname(m["combos"][1])}; right: axial force under the reference fire load D+0.25L+0.25S. Member forces combined from unit load cases with live-load reduction. Labels: largest value in each member.')
 
 # ---------------- cross-case comparisons (draft paper sections) ----------------
 KC_S = 200000 * 12300 / 3759 / 1e3; KC_T = 10300 * 297 * 298 / 3759 / 1e3
@@ -272,27 +276,27 @@ def crow(t):
                 Fmin=min(x['F'] for x in r['hist']), why=r['fail']['why'] if r.get('fail') else 'no failure')
 
 
-SC = [t for t in ('S0', 'S1', 'S1W', 'S1E', 'S1V', 'W1', 'W2', 'E1', 'E2', 'S2', 'S2E') if t in ORIG or t in CAND]
+SC = [t for t in ('S0', 'W1', 'W2', 'S1E', 'E2', 'S2', 'S2E') if t in ORIG or t in CAND]
 TC = ['T0', 'T1', 'T2']
 R = {t: crow(t) for t in SC + TC}
 f2 = lambda v: '—' if v is None else f'{v:.2f}'
 f3 = lambda v: '—' if v is None else f'{v:.3f}'
 nv = lambda v: '—' if v is None else f'{v:g}'
-CHEAD = ['Case', 'Frame', 'K (kN/mm)', 'beta', 'P0 (kN)', 'eta design', 'eta fire', 'Peak F/P0', 'at (min)', 'F<50% P0 (min)', 'End', 'Min F (kN)']
-crows = lambda ts: [[t, FRAME[t], f"{R[t]['K']:.1f}", f"{R[t]['beta']:.3f}", f"{R[t]['P0']:.0f}", f2(R[t]['etaD']), f2(R[t]['etaF']),
+CHEAD = ['Case', 'Scenario', 'K (kN/mm)', 'beta', 'P0 (kN)', 'eta design (1.25D+1.5L)', 'eta fire', 'Peak F/P0', 'at (min)', 'F<50% P0 (min)', 'End', 'Min F (kN)']
+crows = lambda ts: [[t, DESC[t], f"{R[t]['K']:.1f}", f"{R[t]['beta']:.3f}", f"{R[t]['P0']:.0f}", f2(R[t]['etaD']), f2(R[t]['etaF']),
                      f2(R[t]['peak']), nv(R[t]['tpk']), nv(R[t]['t50']), R[t]['endtxt'], f"{R[t]['Fmin']:.0f}"] for t in ts]
 LAB = TA[HM]
 tc = lambda t: min(R[t]['t50'] or 999, R[t]['end'] or 999)
-s0, s1, s2 = R['S0'], R['S1'], R['S2']; cand = [R[t] for t in CAND]
+s0, s1, s2 = R['S0'], R['W1'], R['S2']; cand = [R[t] for t in CAND if t != 'W1']
 j = lambda xs: ' / '.join(xs)
-P2 = (f"With {LAB} section temperatures, the unrestrained W310x97 (S0) reaches the end of the run at {s0['endtxt']}. In the braced building, C3 away "
-      f"from the bracing (S1) sees beta = {s1['beta']:.3f}: restraint adds {(s1['peak'] - 1) * 100:.0f}% to the axial force and the column ends at {s1['endtxt']}, "
+P2 = (f"With {LAB} section temperatures, the unrestrained W310x97 (S0) reaches the end of the run at {s0['endtxt']}. In the braced building with tension-only X braces in the end bays, "
+      f"away from C3 (W1), C3 sees beta = {s1['beta']:.3f}: restraint adds {(s1['peak'] - 1) * 100:.0f}% to the axial force and the column ends at {s1['endtxt']}, "
       f"so a constant-load test represents it well. In the moment frame (S2, beta = {s2['beta']:.3f}, eta fire = {f2(s2['etaF'])}) the force rises to "
       f"{s2['peak']:.2f} P0 at {nv(s2['tpk'])} min before the column sheds load; it falls below 50% P0 at {nv(s2['t50'])} min and ends at {s2['endtxt']}.")
 hic = [c for c in cand if c['beta'] > 0.1]; lo_ = [c for c in cand if c['beta'] <= 0.1]
 if lo_:
     P2 += (f" With the bracing on C3's gridline but away from it ({', '.join(c['t'] for c in lo_)}; beta = {j(f3(c['beta']) for c in lo_)}), "
-           f"C3 behaves as in S1 and ends at {j(c['endtxt'] for c in lo_)}.")
+           f"C3 behaves as in W1 and ends at {j(c['endtxt'] for c in lo_)}.")
 if hic:
     P2 += (f" When the bracing connects to C3 ({', '.join(c['t'] for c in hic)}; beta = {j(f2(c['beta']) for c in hic)}), C3 becomes part of a vertical truss: "
            f"the force peaks at {j(f2(c['peak']) for c in hic)} P0 at about {j(nv(c['tpk']) for c in hic)} min, when the column reaches its own buckling "
@@ -307,7 +311,7 @@ P3 = (f"With {LAB} section temperatures, the encapsulated glulam column under co
       + (f", {t1['end'] - t0['end']:g} min later than the standard test." if t1['end'] and t0['end'] else '.')
       + f" In the 6-storey point-supported CLT building (T2, beta = {t2['beta']:.3f}, eta fire = {f2(t2['etaF'])}) the force falls below 50% P0 at {nv(t2['t50'])} min and the run ends at {t2['endtxt']}."
       " The reserve a standard test hides is set by beta, not by any load increase, which is the opposite of steel.")
-PAIRS = [('S0', 'T0', 'standard test, eta about 1.0'), ('S1', 'T1', 'hybrid, eta about 1.0'), ('S2', 'T2', 'hybrid, eta about 0.5')]
+PAIRS = [('S0', 'T0', 'standard test, eta about 1.0'), ('W1', 'T1', 'hybrid, eta about 1.0'), ('S2', 'T2', 'hybrid, eta about 0.5')]
 PHEAD = ['Pair', 'eta design S / T', 'eta fire S / T', 'beta S / T', 'Peak F/P0 S / T', 'F<50% P0 (min)', 'End S / T']
 PROWS = [[f'{a} / {b} ({n})', f"{f2(R[a]['etaD'])} / {f2(R[b]['etaD'])}", f"{f2(R[a]['etaF'])} / {f2(R[b]['etaF'])}", f"{R[a]['beta']:.3f} / {R[b]['beta']:.3f}",
           f"{R[a]['peak']:.2f} / {R[b]['peak']:.2f}", f"{nv(R[a]['t50'])} / {nv(R[b]['t50'])}", f"{R[a]['endtxt']} / {R[b]['endtxt']}"] for a, b, n in PAIRS]
@@ -315,7 +319,7 @@ g0 = (t0['end'] or 180) - (s0['end'] or 180); g1 = (t1['end'] or 180) - (s1['end
 P4 = (f"The steel and glulam buildings were designed so that C3 has nearly the same ambient utilization ({'; '.join(f'{a}/{b}: {f2(R[a][chr(101)+'taD'])} / {f2(R[b]['etaD'])}' for a, b, _ in PAIRS)}). "
       f"At the reference fire load the steel column carries a larger share of its capacity (eta fire {f2(s0['etaF'])} vs {f2(t0['etaF'])}), partly because of the "
       "different load ratios and partly because S16 and O86 define resistance differently; the paper must state which eta is matched. Under the same ISO 834 fire "
-      f"and the same 15.9 mm Type X protection, the two materials respond to restraint in opposite directions: the steel force rises to {s1['peak']:.2f} P0 (S1) and "
+      f"and the same 15.9 mm Type X protection, the two materials respond to restraint in opposite directions: the steel force rises to {s1['peak']:.2f} P0 (W1) and "
       f"{s2['peak']:.2f} P0 (S2) before shedding, while the glulam force never rises and only sheds as the section chars. In the standard test the glulam column "
       f"lasts {g0:g} min longer ({t0['endtxt']} vs {s0['endtxt']}); with hybrid restraint the gap {'widens' if g1 > g0 else 'narrows'} to {g1:g} min "
       f"({t1['endtxt']} vs {s1['endtxt']}). Equal standard ratings or equal utilization therefore do not imply equal behaviour in the building, and a hybrid test is "
@@ -326,7 +330,7 @@ PAPERS = [('Paper 2: steel, standard vs hybrid, and what the frame does', CHEAD,
 # lateral design basis (lateral.py): one table for every building
 LHEAD = ['Building', 'Site, system', 'T1 x / y (s)', 'Wind V x / y (kN)', 'Wind drift', 'Seismic V x / y (kN)', 'Seismic drift x / y', 'Braces on gridline C (st. 1-4)', 'Max eta braces / columns', 'C3 eta capacity design']
 LROWS = []
-for k in ('S01', 'S1W', 'S1E', 'S1V', 'W1', 'W2', 'E1', 'E2', 'S2', 'S2E', 'T01', 'T2'):
+for k in ('S01', 'W1', 'W2', 'S1E', 'E2', 'S2', 'S2E', 'T01', 'T2'):
     S = LATD.get(k)
     if not S: continue
     w = S.get('wind', {}); sz = S.get('seismic'); bz = S.get('braces', {}); bc = S.get('brace_check', {})
@@ -341,31 +345,31 @@ for k in ('S01', 'S1W', 'S1E', 'S1V', 'W1', 'W2', 'E1', 'E2', 'S2', 'S2E', 'T01'
                   f"{bu:.2f} / {S['col_max']:.2f}" if S.get('col_max') is not None else '-', f"{cap['u']:.2f}" if cap else '-'])
 with open(os.path.join(DAT, 'lateral_design.csv'), 'w', newline='') as f:
     w_ = csv.writer(f); w_.writerow(LHEAD); w_.writerows(LROWS)
-V_ = LATD.get('E1') or LATD.get('E2') or {}
+V_ = LATD.get('E2') or LATD.get('S1E') or {}
 hz = V_.get('hazard', {})
 PL = ("All buildings carry NBC 2020 wind loads in both directions (q1/50 = 0.45 kPa, dynamic procedure where fn < 1 Hz, Case A in the member checks and Cases A, B "
       "(75 % with 15 % eccentricity) and C (75 % in X and Y) in the brace and column design), with notional loads (0.005 x factored gravity) and P-delta (U2). "
-      "The braced cases on gridline C were designed for them; the S0/S1 braces were only checked, so the physical test cases did not change. "
-      + (f"The Vancouver cases (S1E, E1, E2) also carry NBC 2020 seismic loads by the equivalent static force procedure, site class C hazard Sa(0.2) {hz['Sa']['0.2']}, "
+      "The braced cases on gridline C were designed for them; the perimeter braces of the 12-storey building were only checked. "
+      + (f"The Vancouver cases (S1E, E2) also carry NBC 2020 seismic loads by the equivalent static force procedure, site class C hazard Sa(0.2) {hz['Sa']['0.2']}, "
          f"Sa(0.5) {hz['Sa']['0.5']}, Sa(1.0) {hz['Sa']['1.0']}, Sa(2.0) {hz['Sa']['2.0']} g ({hz['src']}), Mv = 1, IE = 1, accidental torsion 0.10 Dn, with the lowest RdRo of the systems in each "
-         "direction (the perimeter chevrons are Type LD, so E2 also uses 2.6 in X). E1 is a Type LD CBF and E2 a ductile EBF with 1.0 m shear links beside C3; "
-         "both were capacity-designed (brace probable resistances for E1; 1.3 Ry Vp for E2's braces and beam outside the link), with column demands taken as "
+         "direction (the perimeter chevrons are Type LD, so E2 also uses 2.6 in X). S1E is a Type LD CBF (chevrons) and E2 a ductile EBF with 1.0 m shear links beside C3; "
+         "both were capacity-designed (brace probable resistances for S1E; 1.3 Ry Vp for E2's braces and beam outside the link), with column demands taken as "
          "the lesser of the capacity forces and an analysis with RdRo = 1.3. C3 storey 1 keeps the W310x97 specimen in every case." if hz else ''))
 fig, ax = plt.subplots(figsize=(8, 3.2))
 ks = [r[0] for r in LROWS]; xs = np.arange(len(ks))
-wv = [LATD[k]['wind']['x']['V'] * 1.4 for k in ('S01', 'S1W', 'S1E', 'S1V', 'W1', 'W2', 'E1', 'E2', 'S2', 'S2E', 'T01', 'T2') if k in LATD and LATD[k].get('wind')]
-ev = [LATD[k]['seismic']['x']['V'] if LATD[k].get('seismic') else 0 for k in ('S01', 'S1W', 'S1E', 'S1V', 'W1', 'W2', 'E1', 'E2', 'S2', 'S2E', 'T01', 'T2') if k in LATD and LATD[k].get('wind')]
+wv = [LATD[k]['wind']['x']['V'] * 1.4 for k in ('S01', 'W1', 'W2', 'S1E', 'E2', 'S2', 'S2E', 'T01', 'T2') if k in LATD and LATD[k].get('wind')]
+ev = [LATD[k]['seismic']['x']['V'] if LATD[k].get('seismic') else 0 for k in ('S01', 'W1', 'W2', 'S1E', 'E2', 'S2', 'S2E', 'T01', 'T2') if k in LATD and LATD[k].get('wind')]
 ax.bar(xs - 0.2, wv, 0.4, color=C_EN, label='1.4 x wind, x'); ax.bar(xs + 0.2, ev, 0.4, color='#c0262d', label='seismic E, x')
 ax.set_xticks(xs); ax.set_xticklabels(ks, fontsize=8); ax.set_ylabel('factored base shear (kN)'); ax.legend(fontsize=8)
 save(fig, 'fig_lateral.png', 'Factored base shear in x per building: 1.4 x NBC 2020 wind (Winnipeg and Vancouver, q1/50 = 0.45 kPa) and NBC 2020 seismic E (Vancouver cases only).')
 # overview: one row per case, with an elevation thumbnail figure
-OORD = [t for t in ('S0', 'S1', 'S2', 'S2E', 'S1W', 'S1E', 'S1V', 'W1', 'W2', 'E1', 'E2', 'T0', 'T1', 'T2') if t in R]
-OHEAD = ['Case', 'Building / bracing at C3', 'C3 factored load C2 (kN)', 'Fire load P0 (kN)', 'C3 eta ambient', 'eta fire', 'K (kN/mm)', 'beta', 'Peak force (kN, F/P0, min)', 'F<50% P0 (min)', 'End of run']
+OORD = [t for t in ORDER if t in R]
+OHEAD = ['Case', 'Scenario', 'Test', 'C3 ambient factored load, 1.25D+1.5L (kN)', 'Fire load P0 (kN)', 'C3 eta amb.', 'eta fire P0/R', 'K (kN/mm)', 'beta', 'Peak force (kN, F/P0, min)', 'F<50% P0 (min)', 'End of run']
 OROWS = []
 for t in OORD:
     x = R[t]; m = AMB.get(AKEY[t]) or {}; c3 = m.get('c3', {})
     uA = BR[t]['eta_ambient'] if t in CAND else max(v['u'] for n, v in c3.items() if n[0] == 'C')
-    OROWS.append([t, FRAME[t], f"{c3['C2 1.25D+1.5L+1.0S']['P']:.0f}", f"{x['P0']:.0f}", f2(uA), f2(x['etaF']), f"{x['K']:.1f}", f3(x['beta']),
+    OROWS.append([t, DESC[t], 'physical' if t in PHYS else 'numerical', f"{c3['C2 1.25D+1.5L+1.0S']['P']:.0f}", f"{x['P0']:.0f}", f2(uA), f2(x['etaF']), f"{x['K']:.1f}", f3(x['beta']),
                   f"{x['r']['Fmax']:.0f} ({x['peak']:.2f}, {nv(x['tpk'])})", nv(x['t50']), x['endtxt']])
 with open(os.path.join(DAT, 'overview.csv'), 'w', newline='') as f:
     w_ = csv.writer(f); w_.writerow(['section_thermal_analysis'] + OHEAD); [w_.writerow([LAB] + r) for r in OROWS]
@@ -383,10 +387,10 @@ for ax, t in zip(axs.flat, OORD):
                 lw=2.4 if e['k'] == 'spec' or e.get('lk') else 0.9 if br else 0.7, ls=':' if e.get('t') else '--' if br else '-')
     ax.set_aspect('equal'); ax.set_title(f"{t}: beta {R[t]['beta']:.2f}", fontsize=8)
 save(fig, 'fig_overview.png', 'Elevations on the gridline through C3 for every case (C3 orange, braces red dashed, dotted = tension-only, EBF links thick orange). S0 and T0 are standard tests (K = 0) of the same columns.')
-POV = ("One row per case under the same ISO 834 fire. C3 factored load under 1.25D + 1.5L + 1.0S with live-load reduction; P0 = D + 0.25L + 0.25S; "
-       "eta ambient is the worst ULS combination (gravity, wind and, for the Vancouver cases, seismic). K is the substructure axial stiffness at C3 (initial "
-       "stiffness for the nonlinear braced cases) and beta = K / (EA/L) of the specimen.")
-PAPERS.insert(0, ('Overview of all cases', OHEAD, OROWS, POV, 'fig_overview.png'))
+POV = ("One row per scenario, all under the same ISO 834 standard fire with one layer of 15.9 mm Type X gypsum. What the columns mean: "
+       + ' '.join(f"{h.replace(chr(8320), '0')}: {d.replace(chr(8320), '0')}" for h, d in OVDEF[2:]))
+PAPERS.insert(0, ('Overview of all cases', [h for i, h in enumerate(OHEAD) if i != 1], [[v for i, v in enumerate(r) if i != 1] for r in OROWS],
+                   POV + ' Scenario names are listed under Cases; data/overview.csv has them in the table.', 'fig_overview.png'))
 PAPERS.append(('Lateral design basis (NBC 2020 wind and seismic)', LHEAD, LROWS, PL, 'fig_lateral.png'))
 with open(os.path.join(DAT, 'cross_case_comparison.csv'), 'w', newline='') as f:
     w = csv.writer(f); w.writerow(['section_thermal_analysis'] + CHEAD)
@@ -418,12 +422,12 @@ TITLE = 'HFT planning: virtual hybrid fire tests of column C3'
 INTRO = ('Fire exposure is the ISO 834 standard fire, four sides, in every case. The section thermal analysis is either '
          'the EN simplified code method (EN 1993-1-2 lumped steel temperature, EN 1995-1-2 char depth) or 2D heat transfer '
          '(heat.py, verified against Code_Aster). The default results use 2D heat transfer. The building is condensed to an '
-         'axial restraint K at the C3 interface (linear, or nonlinear for S1W/S1E/S1V with braces that buckle and yield). '
+         'axial restraint K at the C3 interface (linear, or nonlinear for the braced cases W1, W2, S1E, E2 and for S2E, from a pushover with braces that buckle and yield). '
          'Reference load D + 0.25L + 0.25S.')
 HEAD = ['Case', 'Section thermal analysis', 'K (kN/mm)', 'P0 (kN)', 'Peak (kN)', 'at (min)', '50% P0 (min)', 'End (min)']
 ROWS = [[s['case'], s['section_thermal_analysis'], f"{s['K_kN_per_mm']:.1f}", str(s['P0_kN']), str(s['Fmax_kN']), str(s['t_peak_min']),
          str(s['t50_min'] or '—'), str(s['end_min'])] for s in summary]
-CASE_LINES = [f'{t}: {DESC[t]}' for t in CASES]
+CASE_LINES = [f"{t} ({'physical' if t in PHYS else 'numerical'}): {DESC[t]}" for t in CASES]
 
 # Word
 import docx
