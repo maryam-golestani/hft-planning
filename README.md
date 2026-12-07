@@ -102,3 +102,13 @@ Cases that significantly miss criteria:
 It is defined in model.py (MFSEC / COLSEC 'S2E_R'). It is checked by `lateral.py --mf S2E_R` with MD parameters and run by `ambient.py S2E_R` and `braced_c3.py S2E_R --heat=both`. The extra CISC shapes it needs come from data/cisc_shapes.json.
 
 For S1E and E2, a compliant version needs C3 out of the seismic system, which makes them low-restraint cases like W1, so no revised version was added.
+
+## Reference designs: the six main designs (2026-12-07, branch maryam)
+M: `refdesigns/` holds a self-contained copy of the designs.py pipeline (maryam-golestani/hft-planning, seismic branch) and the six
+main candidate designs for the test, all 6-storey Winnipeg office buildings with C3 = W310x97, designed from scratch by that pipeline
+(own model, loads and checks; NBC 2020 dynamic-procedure wind where fn < 1 Hz): MFP_66 / MFP_65 (perimeter MRFs, interior gravity),
+MF6_WPG / MFU_65 (moment connections on all gridlines), MFC_66 / MFC_65 (central MRFs through C3, perimeter gravity); _65 = 6-5-5-6 m
+bays, others 6-6-6-6. C3 eta 0.71-0.95, K_NS 15.2-162.0 kN/mm (beta 0.023-0.248), P0 654-1119 kN, EN fire failure 115 min (MFP_66) to
+> 180 min. See refdesigns/README.md for the table and caveats (MFC torsion B at the 1.7 threshold). The tool shows them as their own
+Planner tabs (3D model, member checks, fire run from data/ambient_<key>.json + data/refdesigns.json) and in a new "Reference designs"
+section; data flows via out/refdesigns.json and make_datajs.py.
