@@ -179,6 +179,7 @@ for _k, (_t, _s, _f) in MASOUD.items():
 # as a Type MD MRF (MFV_MD) and as a Type LD MRF (MFV_LD)
 for _k, _f in (('MFV_MD', 'MF'), ('MFV_LD', 'MFLD')):
     BUILD[_k] = dict(N=6, nx=4, ny=4, sx=6000., sy=6000., sys='mf', mat='steel', site='VAN20', ref='S2', fam=_f, masoud='S2E')
+BUILD['MF6_WPG_K'] = dict(BUILD['MF6_WPG'])     # MF6_WPG with deeper girders (designs.BEAMMIN) for a stiffer C3 restraint
 TONLY_LINES = {'M_W1': {'cx'}, 'M_W2': {'cx'}}   # keys whose tension-only braces are on some lines only
 for _k, _v in list(BUILD.items()):
     if _v.get('ref'):

@@ -92,7 +92,10 @@ IE = 1.0
 # flange cut c = 0.25 bf, a = 0.625 bf, b = 0.75 d -> Z_RBS = Zx - 2 c tf (d - tf), hinge at x = a + b/2 from the column face.
 RBS = {k: True for k in VARIANTS if k.startswith('MF') and k.endswith('MTL')}
 RBS['M_S2E'] = True
-RBS['MFV_MD'] = RBS['MFV_LD'] = True   # 6-storey Vancouver moment frames on Masoud's hazard set          # Masoud's S2 moved to Vancouver: same treatment as the Montreal moment frames
+RBS['MFV_MD'] = RBS['MFV_LD'] = True
+# Minimum girder size, chosen to raise the restraint at C3 (K_NS) above the code minimum: MF6_WPG_K is MF6_WPG with
+# W530x101 girders and Y beams on every floor (K_NS/K_PS about 0.2 instead of 0.1); sizing may still increase them.
+BEAMMIN = {'MF6_WPG_K': 'W530x101'}   # 6-storey Vancouver moment frames on Masoud's hazard set          # Masoud's S2 moved to Vancouver: same treatment as the Montreal moment frames
 
 
 def rbs(s):
@@ -915,7 +918,7 @@ def initial(v):
                     sec['col'][(i, j, k)] = 'W310x97'
         for d in ('X', 'Y'):
             for k in range(1, N + 1):
-                sec['beam'][(d, k)] = 'W410x60' if k < N else 'W360x39'
+                sec['beam'][(d, k)] = BEAMMIN.get(v) or ('W410x60' if k < N else 'W360x39')
     else:
         for i in range(b['nx'] + 1):
             for j in range(b['ny'] + 1):
