@@ -112,3 +112,13 @@ bays, others 6-6-6-6. C3 eta 0.71-0.95, K_NS 15.2-162.0 kN/mm (beta 0.023-0.248)
 > 180 min. See refdesigns/README.md for the table and caveats (MFC torsion B at the 1.7 threshold). The tool shows them as their own
 Planner tabs (3D model, member checks, fire run from data/ambient_<key>.json + data/refdesigns.json) and in a new "Reference designs"
 section; data flows via out/refdesigns.json and make_datajs.py.
+
+## MFV_107: Vancouver MD MRF with C3 designed as W310x107 (2026-12-07, branch maryam)
+M: seventh reference design, the Vancouver seismic counterpart (Masoud's S2E hazard, Type MD MRF, Rd 3.5 Ro 1.5, refdesigns/
+pipeline, designs.C3SEC): C3 is designed as W310x107, whose flange b/2t = 9.0 < 170/sqrt(350) = 9.09 is genuinely Class 2, so
+S16-24 27.2.3.1 is met with no column-class project assumption; the physical test then substitutes the W310x97 specimen (-5% A,
+-10% Ix; about 7% over if judged as the design column). There is no CISC W310x101 (that is the soft-metric W12x68), so W310x107
+is the shape used. C3 eta 0.965 (27.2.3.2 capacity-design stability, Cr 3473), K_NS 88.6 kN/mm (beta 0.135), P0 1077 kN, EN fire
+peak 2376 kN at 63 min, survives the full 180 min (the fire model's 1-DOF column is the W310x97 specimen in every case, so the
+run already represents the substitution). Same RBS girders and column family as MFV_MD; only the column above C3 relaxes
+W310x500 -> W310x454. Own Planner tab + Reference designs row.

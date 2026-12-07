@@ -184,7 +184,9 @@ for _k, (_t, _s, _f) in MASOUD.items():
                          ref='S01', e=1000.0, fam=_f, masoud=_k[2:])
 # 6-storey Vancouver moment frames on Masoud's NBC 2020 hazard set (his S2E): his S2 layout, designed by designs.py
 # as a Type MD MRF (MFV_MD) and as a Type LD MRF (MFV_LD)
-for _k, _f in (('MFV_MD', 'MF'), ('MFV_LD', 'MFLD')):
+# MFV_107: MFV_MD with the specimen designed as W310x107 (Class 2 flange, b/2t = 9.0 < 170/sqrt(350) = 9.09), so the
+# column class assumption disappears; the physical test then substitutes the W310x97 specimen (-5% A, -10% Ix).
+for _k, _f in (('MFV_MD', 'MF'), ('MFV_LD', 'MFLD'), ('MFV_107', 'MF')):
     BUILD[_k] = dict(N=6, nx=4, ny=4, sx=6000., sy=6000., sys='mf', mat='steel', site='VAN20', ref='S2', fam=_f, masoud='S2E')
 BUILD['MF6_WPG_K'] = dict(BUILD['MF6_WPG'])     # MF6_WPG with deeper girders (designs.BEAMMIN) for a stiffer C3 restraint
 # 6-storey Winnipeg wind-braced buildings with 8 m x 8 m bays (1.78x the 6 m tributary area, so C3 = W310x97 reaches
