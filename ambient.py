@@ -79,8 +79,7 @@ def run_case(key, f, N=None, conn=None):
 
 def llr_col(R, e):
     i, j, k = e['grid']; b = R.b
-    fx = 0.5 if i in (0, b['nx']) else 1.0; fy = 0.5 if j in (0, b['ny']) else 1.0
-    B = b['sx'] * b['sy'] / 1e6 * fx * fy * (R.N - k)
+    B = col_trib(b, i, j) * (R.N - k)
     return min(1.0, 0.3 + math.sqrt(9.8 / B)) if B > 20 else 1.0
 
 

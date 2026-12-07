@@ -195,11 +195,27 @@ for _k, _t in (('B8_CH', 'chevron'), ('B8_V', 'V'), ('B8_DT', 'diag_ten')):
 for _k, _sp in (('MFS_B6', 6000.), ('MFS_B7', 7000.), ('MFS_B8', 8000.)):
     BUILD[_k] = dict(BUILD['MF6_WPG'], sx=_sp, sy=_sp); ORIENT[_k] = 'alt'
 BUILD['MFS_12'] = dict(BUILD['MF12_WPG']); ORIENT['MFS_12'] = 'alt'   # 12-storey symmetric Winnipeg moment frame
+# Unequal bays: 5 m bays on both sides of C3 (stiffer restraint, K ~ EI/L^3), outer bays 6 m (MFU_65) or 7 m (MFU_75);
+# symmetric 'alt' orientation, 6 storeys, Winnipeg
+for _k, _bo in (('MFU_65', 6000.), ('MFU_75', 7000.)):
+    BUILD[_k] = dict(BUILD['MF6_WPG'], bx=[_bo, 5000., 5000., _bo], by=[_bo, 5000., 5000., _bo]); ORIENT[_k] = 'alt'
 TONLY_LINES = {'M_W1': {'cx'}, 'M_W2': {'cx'}, 'B8_DT': {'cx'}}   # keys whose tension-only braces are on some lines only
 for _k, _v in list(BUILD.items()):
     if _v.get('ref'):
         LOADS[_k] = dict(LOADS[_v['ref']]); CONN[_k] = CONN[_v['ref']]
 TONLY.update({'W1_6', 'W1_12', 'W2_6', 'W2_12', 'M_W1', 'M_W2', 'B8_DT'})
+# MFU_S: MFU_65 with storage / light-industrial floors (Group F3: 1 h fire resistance allowed to 6 storeys,
+# NBC 3.2.2.84), L = 4.8 kPa, live-load reduction case (3)
+BUILD['MFU_S'] = dict(BUILD['MFU_65']); ORIENT['MFU_S'] = 'alt'
+LOADS['MFU_S'] = dict(LOADS['S2'], L=4.8); CONN['MFU_S'] = CONN['S2']
+# MFU_X: 5 m bays beside C3 along X (stiff girders), 7 m beside C3 along Y (tributary back to 5 x 7 = 35 m2);
+# plan 24 x 24 m, office, symmetric 'alt'
+BUILD['MFU_X'] = dict(BUILD['MF6_WPG'], bx=[7000., 5000., 5000., 7000.], by=[5000., 7000., 7000., 5000.])
+ORIENT['MFU_X'] = 'alt'; LOADS['MFU_X'] = dict(LOADS['S2']); CONN['MFU_X'] = CONN['S2']
+BUILD['MFU_XS'] = dict(BUILD['MFU_X'])     # MFU_X with storage / light-industrial floors (L = 4.8 kPa, Group F3)
+ORIENT['MFU_XS'] = 'alt'; LOADS['MFU_XS'] = dict(LOADS['S2'], L=4.8); CONN['MFU_XS'] = CONN['S2']
+BUILD['MFU_XH'] = dict(BUILD['MFU_X'])     # MFU_X as heavy storage: specified L = 8.5 kPa (warehouse racking)
+ORIENT['MFU_XH'] = 'alt'; LOADS['MFU_XH'] = dict(LOADS['S2'], L=8.5); CONN['MFU_XH'] = CONN['S2']
 
 
 def ton_line(key, line):
@@ -329,6 +345,11 @@ def build(key, N=None, removed=False, conn=None, cases=None, with_loads=True, nl
     ops.wipe(); ops.model('basic', '-ndm', 3, '-ndf', 6)
     R = Reg(); R.key = key; R.N = N; R.b = b
     nx, ny, sx, sy = b['nx'], b['ny'], b['sx'], b['sy']
+    bxs = [float(w) for w in b.get('bx', [sx] * nx)]; bys = [float(w) for w in b.get('by', [sy] * ny)]
+    X2 = [0.0]
+    for w in bxs: X2 += [X2[-1] + w / 2.0, X2[-1] + w]
+    Yg = [0.0]
+    for w in bys: Yg.append(Yg[-1] + w)
     tag = [0]
     def newtag():
         tag[0] += 1; return tag[0]
@@ -340,7 +361,7 @@ def build(key, N=None, removed=False, conn=None, cases=None, with_loads=True, nl
             for j in range(ny + 1):
                 if i2 % hx and k == 0 and not (b.get('c3b') == 'V' and j == ny // 2 and i2 in (nx - 1, nx + 1)):
                     continue
-                t = newtag(); xyz = (i2 * sx / hx, j * sy, k * H)
+                t = newtag(); xyz = ((X2[i2] if hx == 2 else i2 * sx), Yg[j], k * H)
                 ops.node(t, *xyz); R.nodes[t] = xyz; R.grid[(i2, j, k)] = t
     for i in range(nx + 1):
         for j in range(ny + 1):
@@ -458,9 +479,9 @@ def build(key, N=None, removed=False, conn=None, cases=None, with_loads=True, nl
                     if sysn == 'mf' and ('X', k) in BEAMSEC.get(key, {}):
                         sgx = comp_sec('mf', BEAMSEC[key][('X', k)])
                     rel = None
-                    if sysn == 'mf':     # pin the end that meets a column's weak axis
+                    if sysn == 'mf':     # pin the end that meets a column's weak axis ('alt': webs stay moment-connected)
                         ci = i2 // 2 if i2 % 2 == 0 else (i2 + 1) // 2
-                        if not strong_x(key, ci, j) or (ci, j) in GRAVCOL.get(key, ()):
+                        if (not strong_x(key, ci, j) and ORIENT.get(key) != 'alt') or (ci, j) in GRAVCOL.get(key, ()):
                             rel = ['-releasey', 1 if i2 % 2 == 0 else 2]
                     if lk:   # split: link (C3 to link node, rigid at C3) + beam outside the link
                         ln = R.links[('x', j, -1 if i2 == 2 * ic - 1 else 1, k)]
@@ -478,7 +499,7 @@ def build(key, N=None, removed=False, conn=None, cases=None, with_loads=True, nl
                     if b.get('lay') and bay in xbays: e['line'] = xbays[bay]
             # Y beams every 3 m: gridlines (connect columns) and midlines (pinned infill)
             for i2 in range(nx * 2 + 1):
-                trib = (sx / 2) * (0.5 if i2 in (0, nx * 2) else 1.0)
+                trib = (X2[min(i2 + 1, nx * 2)] - X2[max(i2 - 1, 0)]) / 2.0
                 w = {c: q[c] * trib for c in q}
                 on_grid = i2 % 2 == 0
                 sb = sg if (sysn == 'mf' and on_grid) else comp_sec(sysn, INFILL.get(key, 'W310x33'))
@@ -614,7 +635,7 @@ def build(key, N=None, removed=False, conn=None, cases=None, with_loads=True, nl
                     R.elems.append(dict(tag=t, kind='wall', sec='WALL_EQ', n1=na, n2=nb, L=math.dist(R.nodes[na], R.nodes[nb]), w={}))
     # rigid diaphragms
     for k in range(1, N + 1):
-        m = newtag(); xyz = (nx * sx / 2, ny * sy / 2 + 1.0, k * H)
+        m = newtag(); xyz = (X2[-1] / 2, Yg[-1] / 2 + 1.0, k * H)
         ops.node(m, *xyz); ops.fix(m, 0, 0, 1, 1, 1, 0)
         slaves = [R.grid[(i2, j, k)] for i2 in range(nx * hx + 1) for j in range(ny + 1)] + \
                  [t for (d, ln, sg_, kk), t in R.links.items() if kk == k]
@@ -626,9 +647,22 @@ def build(key, N=None, removed=False, conn=None, cases=None, with_loads=True, nl
     return R
 
 
+def plan_dims(b):
+    """total plan dimensions (mm): (along X, along Y)"""
+    return sum(b.get('bx', [b['sx']] * b['nx'])), sum(b.get('by', [b['sy']] * b['ny']))
+
+
+def col_trib(b, i, j):
+    """tributary area of column (i, j), m2 per storey, from the actual bay widths"""
+    bxs = b.get('bx', [b['sx']] * b['nx']); bys = b.get('by', [b['sy']] * b['ny'])
+    wx = ((bxs[i - 1] if i > 0 else 0.0) + (bxs[i] if i < b['nx'] else 0.0)) / 2.0
+    wy = ((bys[j - 1] if j > 0 else 0.0) + (bys[j] if j < b['ny'] else 0.0)) / 2.0
+    return wx * wy / 1e6
+
+
 def wind_forces(R):
     """NBC 2020 static wind, Winnipeg q50 = 0.45 kPa, Cg = 2.0, Cp net 1.3; returns storey forces (N)."""
-    q = SITE.get(R.key, {}).get('q50', 0.45) * 1e-3; Bw = R.b['nx'] * R.b['sx']
+    q = SITE.get(R.key, {}).get('q50', 0.45) * 1e-3; Bw = sum(R.b.get('by', [R.b['sy']] * R.b['ny']))
     F = {}
     for k in range(1, R.N + 1):
         z = k * H / 1000.0

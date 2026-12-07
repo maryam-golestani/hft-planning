@@ -84,7 +84,7 @@ def sysof(v):
 
 
 NSTOREY = {}
-OCC = {}
+OCC = {'MFU_S': dict(llr='3'), 'MFU_XS': dict(llr='3'), 'MFU_XH': dict(llr='3')}
 GRAV_C3 = set()
 ORIENT_S2 = 'repo'
 IE = 1.0
@@ -130,7 +130,7 @@ def S_of_T(SA, T):
 # ======================================================================================
 def register(v, sec):
     base, site = VARIANTS[v]
-    model.LOADS[v] = dict(model.LOADS[model.BUILD[v]['ref']], S=round(SITES[site]['S'], 3))
+    model.LOADS[v] = dict(model.LOADS.get(v) or model.LOADS[model.BUILD[v]['ref']], S=round(SITES[site]['S'], 3))
     model.SITE[v] = dict(name=SITES[site]['name'], q50=SITES[site]['q50'])
     model.COLSEC[v] = dict(sec['col'])
     model.INFILL[v] = sec.get('infill', 'W310x33')
@@ -148,7 +148,7 @@ def register(v, sec):
 # ======================================================================================
 def storey_weights(v):
     b = model.BUILD[v]; ld = model.LOADS[v]; N = b['N']
-    A = b['nx'] * b['sx'] * b['ny'] * b['sy'] / 1e6               # m2
+    A = model.plan_dims(b)[0] * model.plan_dims(b)[1] / 1e6       # m2
     ncol = (b['nx'] + 1) * (b['ny'] + 1)
     colw = ncol * H * 1.0 / 1e3                                    # kN per storey (model self-weight 1 N/mm)
     W = {}
@@ -186,7 +186,7 @@ def corner_disp(R):
 
 def periods(v, W):
     R = build(v, cases=None)
-    b = R.b; Lx, Ly = b['nx'] * b['sx'], b['ny'] * b['sy']
+    b = R.b; Lx, Ly = model.plan_dims(b)
     for k, m in R.masters.items():
         ms = (W[k]['D'] + 0.25 * W[k]['S']) * 1e3 / G_ACC
         ops.mass(m, ms, ms, 0, 0, 0, ms * (Lx ** 2 + Ly ** 2) / 12)
@@ -237,7 +237,7 @@ def dyn_wind(v, T):
     out = {}
     for d in ('X', 'Y'):
         f0 = 1.0 / T[d]
-        w = (b['ny'] * b['sy'] if d == 'X' else b['nx'] * b['sx']) / 1000.0     # face width normal to the wind
+        w = (model.plan_dims(b)[1] if d == 'X' else model.plan_dims(b)[0]) / 1000.0   # face width normal to the wind
         x = np.linspace(1e-4, 914.0 / Ht, 4000)
         B = 4.0 / 3.0 * float(np.trapezoid(1.0 / (1 + x * Ht / 457.0) / (1 + x * w / 122.0) * x / (1 + x * x) ** (4.0 / 3.0), x))
         sz = math.pi / 3.0 / (1 + 8 * f0 * Ht / (3 * VH)) / (1 + 10 * f0 * w / VH)
@@ -248,7 +248,7 @@ def dyn_wind(v, T):
         out[d] = dict(f0=round(f0, 3), B=round(B, 3), s=round(sz, 4), F=round(Fg, 4), gp=round(gp, 2),
                       Cg=round(1 + gp * sig, 2), K=K, CeH=round(CeH, 3), beta=beta, VH=round(VH, 1))
     flow = min(out['X']['f0'], out['Y']['f0'])
-    wmin = min(b['nx'] * b['sx'], b['ny'] * b['sy']) / 1000.0
+    wmin = min(model.plan_dims(b)) / 1000.0
     out['sensitive'] = bool(0.25 <= flow < 1.0 or Ht > 60.0 or Ht > 4.0 * wmin)
     out['very_sensitive'] = bool(flow <= 0.25 or Ht > 6.0 * wmin)
     return out
@@ -257,7 +257,7 @@ def dyn_wind(v, T):
 def wind_dyn_forces(v, Cg, d):
     """storey wind forces (N) by the Dynamic Procedure: q50 x Ce_dyn(z) x Cg(computed) x Cp 1.3"""
     b = model.BUILD[v]; q = model.SITE.get(v, {}).get('q50', 0.45) * 1e-3
-    Bw = b['ny'] * b['sy'] if d == 'X' else b['nx'] * b['sx']
+    Bw = model.plan_dims(b)[1] if d == 'X' else model.plan_dims(b)[0]
     out = {}
     for k in range(1, b['N'] + 1):
         z = k * H / 1000.0
@@ -269,7 +269,7 @@ def run_units(v, W, E, WF=None):
     """solve every unit case; returns forces[case][tag], disp[case][k], corners[case][k], R (last), wind forces.
     Tension-only bracing (model.TONLY): gravity cases without braces (slack), lateral cases solved per sign with
     the braces in compression removed (iterated), stored as 'EX+' / 'EX-' etc. = response to the load in that sign."""
-    b = model.BUILD[v]; N = b['N']; Dn = {'X': b['ny'] * b['sy'], 'Y': b['nx'] * b['sx']}
+    b = model.BUILD[v]; N = b['N']; Lx, Ly = model.plan_dims(b); Dn = {'X': Ly, 'Y': Lx}
     F, D, C = {}, {}, {}
     tonly = v in model.TONLY
     def lat(name, loads):
@@ -580,8 +580,7 @@ def llr_col(v, R, e):
     if OCC.get(v, {}).get('llr') != '3':
         return ambient.llr_col(R, e)
     i, j, k = e['grid']; b = R.b
-    fx = 0.5 if i in (0, b['nx']) else 1.0; fy = 0.5 if j in (0, b['ny']) else 1.0
-    A = b['sx'] * b['sy'] / 1e6 * fx * fy * (R.N - k)
+    A = model.col_trib(b, i, j) * (R.N - k)
     return min(1.0, 0.5 + math.sqrt(20 / A)) if A > 80 else 1.0
 
 
@@ -859,7 +858,8 @@ def mrf_capacity(v, R, F, E, G5, MF, CB, mem, llr, W):
                 rb = rbs(s); Mbp = Rsh * RYFY_W * rb['Z']; xh = rb['x']
             else:
                 Mbp = Rsh * RYFY_W * s['Zx']; xh = s['d'] / 2
-            span = b['sx'] if d == 'X' else b['sy']
+            bxs = b.get('bx', [b['sx']] * b['nx']); bys = b.get('by', [b['sy']] * b['ny'])
+            span = bxs[e['bay'][0]] if d == 'X' else bys[e['jj']]
             if d == 'X':
                 bi = e['bay'][0]; ii = bi + 1 if bi == i else bi; far = rigid(ii, j, 'X')
             else:
