@@ -553,8 +553,10 @@ def design_mf(key, verbose=True):
     sum(M'pc) >= sum(M'pb) at every joint in both directions (M'pc = 1.18 phi Mpc (1 - Cf/(phi A Fy)) <= phi Mpc,
     M'pb = 1.1 Ry Mp), panel-zone shear (X frames, strong-axis joints) reported."""
     b = model.BUILD[key]; site = b['site']; N = b['N']; sp = SITES[site]; design = key == 'S2E'
-    Rd, Ro = (2.0, 1.3) if design else (1.5, 1.3)
-    sysn = 'Type LD MRF (CSA S16 27.4)' if design else 'moment frame, conventional construction (Rd 1.5, Ro 1.3), check only'
+    Rd, Ro = (2.0, 1.3) if design else (3.5, 1.5) if key == 'S2E_R' else (1.5, 1.3)
+    sysn = ('Type LD MRF (CSA S16 27.4)' if design else
+            'Type MD MRF (CSA S16 27.3), S2E revised: sections from designs.py, check only' if key == 'S2E_R' else
+            'moment frame, conventional construction (Rd 1.5, Ro 1.3), check only')
     RdRo = {'x': Rd * Ro, 'y': Rd * Ro}
     if design:
         MFSEC[key] = {g: 'W410x60' for g in range(3)}; COLSEC[key] = {}
@@ -939,7 +941,7 @@ def main():
     if '--mf' in keys:     # S2 seismic check (Winnipeg) and S2E design (Vancouver)
         summ = json.load(open('out/lateral.json')); latf = json.load(open(model.LAT_FILE))
         d = json.load(open(model.DESIGN_FILE)) if os.path.exists(model.DESIGN_FILE) else {}
-        for key in [k for k in ('S2', 'S2E') if k in keys] or ('S2', 'S2E'):     # python lateral.py --mf [S2] [S2E]
+        for key in [k for k in ('S2', 'S2E', 'S2E_R') if k in keys] or ('S2', 'S2E', 'S2E_R'):     # python lateral.py --mf [S2] [S2E] [S2E_R]
             LAT.pop(key, None)
             S = design_lmrf(key) if key == 'S2E' else design_mf(key)
             if key == 'S2E':

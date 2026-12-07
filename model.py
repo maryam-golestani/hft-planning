@@ -66,6 +66,18 @@ SEC = {  # A, Ix(strong), Iy(weak), J, Zx, Zy, rx, ry
 # I_e = I_s + 0.85 (I_t - I_s) (full shear connection).  Braced building beams: positive moment -> I_e.
 # Moment-frame girders: hogging at the columns -> I = 0.6 I_e + 0.4 I_s (AISC 360 Comm. I3 practice).
 # Flexural strength checks still use the bare steel section (conservative).
+# Extra W shapes for S2E_R (CISC Handbook properties, data/cisc_shapes.json), added only where SEC lacks them
+def _add_cisc(names):
+    import json as _j, os as _o
+    f = _o.path.join(_o.path.dirname(_o.path.abspath(__file__)), 'data', 'cisc_shapes.json')
+    if not _o.path.exists(f): return
+    d = _j.load(open(f))
+    for n in names:
+        if n not in SEC and n in d:
+            SEC[n] = dict({k: d[n][k] for k in ('A', 'Ix', 'Iy', 'J', 'Zx', 'Zy', 'Sx', 'rx', 'ry', 'd', 'w', 'b', 't')}, E=200000.0, G=77000.0)
+
+
+_add_cisc(['W310x313', 'W310x500', 'W310x454', 'W310x415', 'W360x79', 'W360x45'])
 COMPOSITE = True
 COMP_I = {('braced', 'W410x46'): 3.03, ('braced', 'W310x33'): 3.83,
           ('mf', 'W410x60'): 2.04, ('mf', 'W310x33'): 3.83}
@@ -131,6 +143,7 @@ BUILD['S01']['site'] = 'Winnipeg'
 # CSA S16 Type LD MRF for NBC 2020 seismic loads (numerical case; the physical S2 is unchanged)
 BUILD['S2']['site'] = 'Winnipeg'
 BUILD['S2E'] = dict(BUILD['S2'], site='Vancouver'); LOADS['S2E'] = LOADS['S2']; CONN['S2E'] = CONN['S2']
+BUILD['S2E_R'] = dict(BUILD['S2'], site='Vancouver'); LOADS['S2E_R'] = LOADS['S2']; CONN['S2E_R'] = CONN['S2']
 MFSEC = {}                         # key -> {group: girder section} for the moment-frame girders (S2E), bare name
 MFSEC_Y = {}                       # key -> {group: section} for the Y-direction gridline beams (weak-axis frames), default MFSEC
 # S2E (2026-12-04): C3 (W310x97) is Class 3 (flange b/2t = 9.9 > 170/sqrt(Fy) = 9.09), so it cannot be a CSA S16 27.4.2.1
@@ -138,11 +151,21 @@ MFSEC_Y = {}                       # key -> {group: section} for the Y-direction
 # their beam-to-column connections stay moment-resisting in the building, but the SFRS is designed on a model with those
 # connections released (build(..., sfrs_only=True)), and the gridline members are checked for drift compatibility (27.1.4).
 MF_NONSFRS = {'S2E'}
+# S2E_R (2026-12-06, M): S2E revised toward CSA S16-24. S2E (Type LD MRF) misses 27.4.2.1 (C3 Class 3), 27.4.2.2
+# (strong column, 0.25 / 0.43 at C3), 27.4.3 (panel zone 7.8 at C3) and 27.4.4.2(b) (weak-axis beam-to-web moment
+# connections). S2E_R is the same building redesigned as a Type MD MRF (Rd 3.5, Ro 1.5; 27.3 -> 27.2) with
+# designs.py (maryam-golestani/hft-planning, seismic branch): capacity-designed columns (27.2.3.2, both axes),
+# strong column in both directions, RBS girders, base-hinge axial limits. Remaining deviations: C3 W310x97 is Class 3
+# (project constraint, taken as Class 2), panel-zone doubler at C3's top joint, weak-axis connections need the CISC
+# guide or qualification tests. Same hazard as S2E (Adams et al. 2019, site class C).
+MFSEC['S2E_R'] = {0: 'W360x79', 1: 'W360x79', 2: 'W360x79'}
+S2E_R_COLS = {(0, 0, 0): 'W310x179', (0, 0, 1): 'W310x179', (0, 0, 2): 'W310x179', (0, 1, 0): 'W310x226', (0, 1, 1): 'W310x226', (0, 1, 2): 'W310x253', (0, 2, 0): 'W310x226', (0, 2, 1): 'W310x226', (0, 2, 2): 'W310x253', (0, 3, 0): 'W310x226', (0, 3, 1): 'W310x226', (0, 3, 2): 'W310x253', (0, 4, 0): 'W310x179', (0, 4, 1): 'W310x179', (0, 4, 2): 'W310x179', (1, 0, 0): 'W310x226', (1, 0, 1): 'W310x226', (1, 0, 2): 'W310x253', (1, 1, 0): 'W310x253', (1, 1, 1): 'W310x253', (1, 1, 2): 'W310x313', (1, 2, 0): 'W310x253', (1, 2, 1): 'W310x253', (1, 2, 2): 'W310x313', (1, 3, 0): 'W310x253', (1, 3, 1): 'W310x253', (1, 3, 2): 'W310x313', (1, 4, 0): 'W310x226', (1, 4, 1): 'W310x226', (1, 4, 2): 'W310x253', (2, 0, 0): 'W310x226', (2, 0, 1): 'W310x226', (2, 0, 2): 'W310x253', (2, 1, 0): 'W310x253', (2, 1, 1): 'W310x253', (2, 1, 2): 'W310x313', (2, 2, 0): 'W310x500', (2, 2, 1): 'W310x253', (2, 2, 2): 'W310x313', (2, 3, 0): 'W310x253', (2, 3, 1): 'W310x253', (2, 3, 2): 'W310x313', (2, 4, 0): 'W310x226', (2, 4, 1): 'W310x226', (2, 4, 2): 'W310x253', (3, 0, 0): 'W310x226', (3, 0, 1): 'W310x226', (3, 0, 2): 'W310x253', (3, 1, 0): 'W310x253', (3, 1, 1): 'W310x253', (3, 1, 2): 'W310x313', (3, 2, 0): 'W310x253', (3, 2, 1): 'W310x253', (3, 2, 2): 'W310x313', (3, 3, 0): 'W310x253', (3, 3, 1): 'W310x253', (3, 3, 2): 'W310x313', (3, 4, 0): 'W310x226', (3, 4, 1): 'W310x226', (3, 4, 2): 'W310x253', (4, 0, 0): 'W310x179', (4, 0, 1): 'W310x179', (4, 0, 2): 'W310x179', (4, 1, 0): 'W310x226', (4, 1, 1): 'W310x226', (4, 1, 2): 'W310x253', (4, 2, 0): 'W310x226', (4, 2, 1): 'W310x226', (4, 2, 2): 'W310x253', (4, 3, 0): 'W310x226', (4, 3, 1): 'W310x226', (4, 3, 2): 'W310x253', (4, 4, 0): 'W310x179', (4, 4, 1): 'W310x179', (4, 4, 2): 'W310x179'}
 TONLY = ('X_end', 'diag_ten')      # tension-only brace layouts (wind)
 TON_K = {'X_end': 0.5, 'diag_ten': 1.0}   # area factor when C3 pushes up (W2: the pair goes into tension; W1: one diagonal)
 EBF_E = 1000.0                     # link length (mm)
 LINKSEC = {}                       # key -> {group: section} for the gridline-C beams beside C3 (E2)
 COLSEC = {}                        # key -> {(i, j, group): section} column overrides from lateral design
+COLSEC['S2E_R'] = dict(S2E_R_COLS)
 # brace sections per (line, storey group): line 'px' perimeter X bays, 'py' perimeter Y bays, 'c' bays beside C3;
 # group 0/1/2 = storeys 1-4 / 5-8 / 9-12.  Filled by braced_c3.py design(); default = original S01 rule.
 BRSEC = {}
@@ -228,7 +251,7 @@ def col_section(key, k, i, j, b):
     """Column section for storey k (1-based) at grid (i, j)."""
     if b['mat'] == 'timber':
         return 'GL297x298'
-    if key in ('S2', 'S2E'):
+    if key in ('S2', 'S2E', 'S2E_R'):
         c3 = (i, j) == (b['nx'] // 2, b['ny'] // 2)
         ov = COLSEC.get(key, {}).get((i, j, min(2, (k - 1) * 3 // b['N'])))
         if c3 and k == 1:

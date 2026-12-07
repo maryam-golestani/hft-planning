@@ -14,7 +14,8 @@
   "Wind V x / y (kN)",
   "Earthquake",
   "C3 governing combination, η",
-  "K_NS (kN/mm)"
+  "K_NS (kN/mm)",
+  "C3 fire protection"
  ],
  "rows": [
   [
@@ -32,7 +33,8 @@
    "1594 / 1617, dynamic",
    "not required (Winnipeg, S_a(0.2) = 0.08 g)",
    "1.25D+1.5L+1.0S: 3209 kN, η 1.02",
-   "0 (standard test)"
+   "0 (standard test)",
+   "2 × 15.9 mm Type X (31.8 mm), board box"
   ],
   [
    "W1",
@@ -49,7 +51,8 @@
    "1600 / 1626, dynamic",
    "not required (Winnipeg, S_a(0.2) = 0.08 g)",
    "1.25D+1.5L+1.0S: 3182 kN, η 1.01",
-   "15.3"
+   "15.3",
+   "2 × 15.9 mm Type X (31.8 mm), board box"
   ],
   [
    "W2",
@@ -66,7 +69,8 @@
    "1603 / 1626, dynamic",
    "not required (Winnipeg, S_a(0.2) = 0.08 g)",
    "1.25D+1.5L+1.0S: 3209 kN, η 1.02",
-   "149.7"
+   "149.7",
+   "2 × 15.9 mm Type X (31.8 mm), board box"
   ],
   [
    "S1E",
@@ -83,7 +87,8 @@
    "1532 / 1546, dynamic",
    "ELF, site class C, R_d R_o 2.6, V 5250 / 5023 kN",
    "1.25D+1.5L+1.0S: 1897 kN, η 0.60",
-   "436.7"
+   "436.7",
+   "2 × 15.9 mm Type X (31.8 mm), board box"
   ],
   [
    "E2",
@@ -100,7 +105,8 @@
    "1540 / 1546, dynamic",
    "ELF, site class C, R_d R_o 2.6, V 5126 / 5023 kN",
    "1.0D+0.5L+0.25S+1.0E (+X, +T): 969 kN, η 0.58",
-   "308.6"
+   "308.6",
+   "2 × 15.9 mm Type X (31.8 mm), board box"
   ],
   [
    "S2",
@@ -115,9 +121,10 @@
    "2.4 kPa office, LLR 0.533",
    "1.72 (roof)",
    "678 / 719, dynamic",
-   "not required (Winnipeg, S_a(0.2) = 0.08 g)",
+   "ELF, site class C, R_d R_o 1.9500000000000002, V 148 / 132 kN",
    "1.25D+1.4W+0.5L (+Y): 1368 kN, η 0.66",
-   "70.5"
+   "70.5",
+   "1 × 15.9 mm Type X, board box"
   ],
   [
    "S2E",
@@ -133,8 +140,9 @@
    "1.72 (roof)",
    "607 / 676, static",
    "ELF, site class C, R_d R_o 2.6, V 3967 / 2735 kN",
-   "1.0D+0.5L+0.25S+1.0E (+Y, -T): 950 kN, η 0.97",
-   "124.2"
+   "1.0D+0.5L+0.25S+1.0E (-Y, +T): 950 kN, η 0.97",
+   "124.2",
+   "1 × 15.9 mm Type X, board box"
   ],
   [
    "T0",
@@ -151,7 +159,8 @@
    "361 / 361, static",
    "not required (Winnipeg, S_a(0.2) = 0.08 g)",
    "1.25D+1.5L+1.0S: 999 kN, η 0.99",
-   "0 (standard test)"
+   "0 (standard test)",
+   "1 × 15.9 mm Type X, directly fixed"
   ],
   [
    "T1",
@@ -168,7 +177,8 @@
    "361 / 361, static",
    "not required (Winnipeg, S_a(0.2) = 0.08 g)",
    "1.25D+1.5L+1.0S: 999 kN, η 0.99",
-   "7.8"
+   "7.8",
+   "1 × 15.9 mm Type X, directly fixed"
   ],
   [
    "T2",
@@ -185,7 +195,8 @@
    "1291 / 1291, static",
    "not required (Winnipeg, S_a(0.2) = 0.08 g)",
    "1.25D+1.5L+1.0S: 945 kN, η 0.96",
-   "34.9"
+   "34.9",
+   "1 × 15.9 mm Type X, directly fixed"
   ]
  ],
  "sections": [
@@ -321,7 +332,7 @@
    [
     [
      "Protection",
-     "Specimens: one layer 15.9 mm (5/8\") Type X gypsum, as purchased. NBC 2020 encapsulated mass timber above 6 storeys (T2) would need 2 h columns, normally two layers."
+     "Type X gypsum 15.9 mm (5/8\"): two layers (31.8 mm) on C3 in the 12-storey steel buildings S0, W1, W2, S1E, E2 (M, 2026-12-04; NBC D-2.6.1.F gives 2 h for M/D = 79 >= 75); one layer in S2, S2E and the glulam cases, as purchased. NBC 2020 encapsulated mass timber above 6 storeys (T2) would need 2 h columns, normally two layers."
     ],
     [
      "Fire exposure",
@@ -329,7 +340,7 @@
     ],
     [
      "Section thermal analysis",
-     "2D heat transfer (heat.py, default) or EN simplified: steel EN 1993-1-2 protected-steel with λ = 0.2 W/mK and a 12 min moisture plateau; glulam EN 1995-1-2 reduced section (t_ch = 30.5 min, t_f = 40 min, β_n = 0.7 mm/min, d_0 = 7 mm)."
+     "2D heat transfer (heat.py, default) or EN simplified: steel EN 1993-1-2 protected-steel with λ = 0.2 W/mK and a 12 min moisture plateau per layer (d_p = 15.9 or 31.8 mm); glulam EN 1995-1-2 reduced section (t_ch = 30.5 min, t_f = 40 min, β_n = 0.7 mm/min, d_0 = 7 mm)."
     ],
     [
      "Column model",

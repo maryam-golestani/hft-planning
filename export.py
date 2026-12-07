@@ -95,8 +95,11 @@ for t in CASES:
                             end_reason=r['fail']['why'] if r.get('fail') else 'no failure by 180 min',
                             Fmin_kN=round(min(x['F'] for x in r['hist']))))
         with open(os.path.join(DAT, f'history_{t}_{hm}.csv'), 'w', newline='') as f:
-            w = csv.writer(f); keys = [k for k in r['hist'][0].keys()]; w.writerow(keys)
-            for x in r['hist']: w.writerow([x.get(k) for k in keys])
+            w = csv.writer(f); keys = [k for k in r['hist'][0].keys()]
+            w.writerow([{'kt': 'K_PS_kN_per_mm', 'kns': 'K_NS_kN_per_mm'}.get(k, k) for k in keys] + ['K_NS_over_K_PS'])
+            for x in r['hist']:
+                kn = x.get('kns', r.get('K', 0.0)); kp = x.get('kt')
+                w.writerow([x.get(k) for k in keys] + ['' if kp is None else ('inf' if kp <= 0 else round(kn / kp, 4))])
 with open(os.path.join(DAT, 'summary.csv'), 'w', newline='') as f:
     w = csv.DictWriter(f, fieldnames=list(summary[0].keys())); w.writeheader(); w.writerows(summary)
 if HC:
@@ -147,6 +150,33 @@ for j in range(n, rows * cols): axs[j // cols][j % cols].axis('off')
 axs[0][0].legend(fontsize=8)
 save(fig, 'fig_force_per_case.png', 'C3 axial force per case under the ISO 834 fire: EN simplified (code method) vs 2D heat transfer (heat.py), with the buckling resistance N_b,fi(t) (EN 1993-1-2 / EN 1995-1-2, dash-dot). Reference load D+0.25L+0.25S; braced cases (W1, W2, S1E, E2) and S2E with nonlinear restraint. Dashed: 50% of P0.')
 
+# K_NS/K_PS during the hybrid tests (stability of the hybrid loop): K_PS = specimen axial tangent, K_NS = substructure tangent
+HYB = [t for t in CASES if t not in ('S0', 'T0')]
+def kratio(r):
+    return [(x['t'], (x.get('kns', r.get('K', 0.0)) / x['kt']) if x['kt'] > 0 else float('inf'), x.get('kns', r.get('K', 0.0)), x['kt']) for x in r['hist'] if x.get('kt') is not None]
+cols_ = 3; rows_ = (len(HYB) + cols_ - 1) // cols_
+fig, axs = plt.subplots(rows_, cols_, figsize=(10, 2.5 * rows_), squeeze=False)
+KHEAD = ['Case', 'Section thermal analysis', 'K_NS at start (kN/mm)', 'K_PS at start (kN/mm)', 'K_NS/K_PS at start', 'ratio >= 0.5 (min)', 'ratio >= 1 (min)', 'K_PS <= 0, loss of stability (min)']
+KROWS = []
+for i, t in enumerate(HYB):
+    ax = axs[i // cols_][i % cols_]
+    for hm, c in (('en', C_EN), ('ht', C_HT)):
+        r = run_of(t, hm)
+        if not r or r['hist'][0].get('kt') is None: continue
+        k = kratio(r); ax.semilogy([a for a, b, *_ in k], [min(b, 100) for a, b, *_ in k], color=c, lw=1.5, label=TA[hm])
+        ts = (r.get('crit') or {}).get('stability')
+        if ts is not None: ax.axvline(ts, color=c, lw=0.9, ls=':')
+        first = lambda v: next((a for a, b, *_ in k if b >= v), None)
+        fk = lambda v: '—' if v is None else f'{v:g}'
+        KROWS.append([t, TA[hm], f'{k[0][2]:.1f}', f'{k[0][3]:.0f}', f'{k[0][1]:.3f}', fk(first(0.5)), fk(first(1.0)), fk(ts)])
+    ax.axhline(1, color='0.5', lw=0.8, ls='--'); ax.set_xlim(0, 180); ax.set_ylim(1e-3, 100)
+    ax.set_title(t, fontsize=10, loc='left'); ax.set_xlabel('time (min)'); ax.set_ylabel('K_NS / K_PS')
+for j in range(len(HYB), rows_ * cols_): axs[j // cols_][j % cols_].axis('off')
+axs[0][0].legend(fontsize=7)
+save(fig, 'fig_k_ratio.png', 'Stiffness ratio K_NS/K_PS during each hybrid test (log scale, clipped at 100): K_PS is the specimen axial tangent stiffness (model tangent condensed to the top of C3, minus the substructure), K_NS the substructure tangent (backbone slope for the nonlinear restraint). Dotted vertical lines: K_PS reaches zero (loss of stability), where the ratio goes to infinity. Dashed: ratio = 1.')
+with open(os.path.join(DAT, 'k_ratio_summary.csv'), 'w', newline='') as f:
+    w_ = csv.writer(f); w_.writerow(KHEAD); [w_.writerow(r) for r in KROWS]
+
 fig, ax = plt.subplots(figsize=(8, 0.45 * len(CASES) + 1))
 y = list(range(len(CASES)))[::-1]
 for k, (hm, c, dy) in enumerate((('en', C_EN, 0.18), ('ht', C_HT, -0.18))):
@@ -163,10 +193,17 @@ if HC:
             if isinstance(ser, list) and ser:
                 if m == 'aster': ax.plot([a for a, b in ser][::5], [b for a, b in ser][::5], 'o', ms=3.5, color=c, label=lab)
                 else: ax.plot([a for a, b in ser], [b for a, b in ser], color=c, lw=1.6, label=lab)
+    try:   # two layers (12-storey steel buildings)
+        import fire as _f
+        h2 = (load('heat.json') or {}).get('steel2')
+        if h2: a1.plot([r['t'] for r in h2], [r['T'] for r in h2], '--', color=C_HT, lw=1.4, label='heat.py, 2 layers')
+        e2 = _f.steel_temperature(180, d_p=31.8e-3, t_delay=24.0); a1.plot([r[0] for r in e2], [r[2] for r in e2], '--', color=C_EN, lw=1.4, label='EN, 2 layers')
+    except Exception as ex:
+        print('two-layer curves skipped:', ex)
     a1.set_ylabel('W310x97 mean temperature (°C)'); a2.set_ylabel('glulam char depth (mm)')
     for ax in (a1, a2): ax.set_xlabel('time (min), ISO 834 fire'); ax.set_xlim(0, 180)
     a1.legend(fontsize=8)
-    save(fig, 'fig_section_thermal.png', 'Section thermal analysis under the ISO 834 fire: steel temperature behind one layer of 15.9 mm Type X board, and glulam char depth (board falls off at 40 min).')
+    save(fig, 'fig_section_thermal.png', 'Section thermal analysis under the ISO 834 fire: steel temperature behind one and two layers of 15.9 mm Type X board, and glulam char depth (board falls off at 40 min).')
 
 if BR:
     fig, (a1, a2) = plt.subplots(1, 2, figsize=(10, 3.4))
@@ -393,7 +430,7 @@ for ax, t in zip(axs.flat, OORD):
                 lw=2.4 if e['k'] == 'spec' or e.get('lk') else 0.9 if br else 0.7, ls=':' if e.get('t') else '--' if br else '-')
     ax.set_aspect('equal'); ax.set_title(f"{t}: K_NS/K_PS {R[t]['beta']:.2f}", fontsize=8)
 save(fig, 'fig_overview.png', 'Elevations on the gridline through C3 for every case (C3 orange, braces red dashed, dotted = tension-only, EBF links thick orange). S0 and T0 are standard tests (K = 0) of the same columns.')
-POV = ("One row per scenario, all under the same ISO 834 standard fire with one layer of 15.9 mm Type X gypsum. What the columns mean: "
+POV = ("One row per scenario, all under the same ISO 834 standard fire; C3 has two layers of 15.9 mm Type X in the 12-storey steel buildings (S0, W1, W2, S1E, E2) and one layer in S2, S2E and the glulam cases. What the columns mean: "
        + ' '.join(f"{h.replace(chr(8320), '0')}: {d.replace(chr(8320), '0')}" for h, d in OVDEF[2:]))
 PAPERS.insert(0, ('Overview of all cases', [h for i, h in enumerate(OHEAD) if i != 1], [[v for i, v in enumerate(r) if i != 1] for r in OROWS],
                    POV + ' Scenario names are listed under Cases; data/overview.csv has them in the table.', 'fig_overview.png'))
@@ -447,7 +484,7 @@ try:
 except Exception:
     FRR = None
 if FRR:
-    RHEAD = ['Column', 'Load', 'P (kN)', 'P / factored resistance', 'Failure (min)', '1 h?']
+    RHEAD = ['Column', 'Load', 'P (kN)', 'P / factored resistance', 'Failure (min)', '1 h?', '2 h?']
     RROWS = []
     for c, nm_ in (('S0', 'S0, W310x97'), ('T0', 'T0, glulam 297x298')):
         v = FRR.get(c)
@@ -455,7 +492,7 @@ if FRR:
             if x['heat'] != HM:
                 continue
             lab_ = x['load'].replace('S101 App. C test load Pr/alpha', f"CAN/ULC-S101 App. C test load Pr/alpha (alpha = {v['alpha']:.3f})").replace(' (reference)', ' (reference fire load)')
-            RROWS.append([nm_, lab_, f"{x['P']:.0f}", f"{x['ratio']:.2f}", fv(x['end']) if x['end'] is not None else '> 180', 'yes' if (x['end'] or 999) >= 60 else 'no'])
+            RROWS.append([nm_ + (f", {x.get('layers', 1)} layer" + ('s' if x.get('layers', 1) > 1 else '') if c == 'S0' else ''), lab_, f"{x['P']:.0f}", f"{x['ratio']:.2f}", fv(x['end']) if x['end'] is not None else '> 180', 'yes' if (x['end'] or 999) >= 60 else 'no', 'yes' if (x['end'] or 999) >= 120 else 'no'])
     with open(os.path.join(DAT, 'frr_1h_check.csv'), 'w', newline='') as f:
         w_ = csv.writer(f); w_.writerow(['section_thermal_analysis'] + RHEAD); [w_.writerow([LAB] + r) for r in RROWS]
     PR_ = ("Standard furnace test conditions: ISO 834 / CAN/ULC-S101 fire, constant load, column free to expand (K_NS = 0), one layer of 15.9 mm Type X gypsum, "
@@ -463,13 +500,14 @@ if FRR:
            "reference fire load. Failure is the earliest criterion (all runs end in loss of stability; the EN 1363-1 limits are not reached). "
            "Published support: (1) W310x97: NBC Appendix D Table D-2.6.1.F gives 1 h for 15.9 mm Type X gypsum when M/D >= 55 kg/m2 (M/D per D-2.6.4, heated "
            "perimeter 2(B+H); board fixed per D-2.6.5). C3 has M/D = 97/(2 x (0.305 + 0.308)) = 79, so 1 h is supported, independent of load. "
+           "With two layers (31.8 mm, the 12-storey steel design) the same table needs M/D >= 75 for 2 h, so 2 h is supported, just. "
            "(2) Glulam 297x298: NBC Appendix D D-2.11.2(1)(c), columns on 4 sides, FRR = 0.1 f B (3 - B/D) = 59.5 f min; at full factored load (f = 1.0) the bare "
            "column is just under 60 min, and f rises above 1.0 for a partly loaded column (D+L is 0.71 of Pr; Figure D-2.11.2-A values not checked). D-2.11 gives no "
            "credit for gypsum. (3) CSA O86 Annex B as taught from the CWC Wood Design Manual (glulam char rate 0.70 mm/min, zero-strength layer 7 mm, K_fi = 1.35, "
            "phi = 1.0) credits 30 min to one 15.9 mm Type X layer in its worked examples, so the glulam only needs 30 min of charring resistance, which it clearly has. "
            "ULC/UL listed column designs were not checked. Sources: BC Building Code 2012 Appendix D (same text as NBC 2010); Ontario SB-2 (2024); CWC Chapter 10 "
            "Design for Fire Safety (based on WDM 2017, CSA O86-14, NBC 2015).")
-    PAPERS.insert(3, ('1 h FRR check: standard test conditions, unrestrained', RHEAD, RROWS, PR_, None))
+    PAPERS.insert(3, ('1 h and 2 h FRR check: standard test conditions, unrestrained', RHEAD, RROWS, PR_, None))
 # design assumptions (assumptions.py -> assumptions.json)
 try:
     ASM = load('assumptions.json')
@@ -479,7 +517,7 @@ if ASM:
     plain = lambda x: str(x).replace('_', '').replace('×', 'x').replace('η', 'eta').replace('Δ', 'delta').replace('θ', 'theta').replace('φ', 'phi').replace('α', 'alpha').replace('β', 'beta').replace('±', '+/-').replace('≤', '<=').replace('≥', '>=').replace('√', 'sqrt').replace('–', '-').replace('−', '-').replace('²', '2')
     hi = {h: i for i, h in enumerate(ASM['head'])}
     A1 = ['Case', 'Test', 'Location and code', 'Storeys, height, grid', 'Lateral system', 'Dead floor / roof (kPa)', 'Live, LLR at C3', 'Wind V x / y (kN)', 'Earthquake', 'C3 governing combination, η', 'K_NS (kN/mm)']
-    A2 = ['Case', 'Floor system', 'Columns', 'Braces / walls']
+    A2 = ['Case', 'Floor system', 'Columns', 'Braces / walls', 'C3 fire protection']
     with open(os.path.join(DAT, 'design_assumptions.csv'), 'w', newline='') as f:
         w_ = csv.writer(f); w_.writerow([plain(h) for h in ASM['head']]); [w_.writerow([plain(v) for v in r]) for r in ASM['rows']]
     ATXT = ' '.join(f"{plain(t)}. " + ' '.join(f"{plain(a)}: {plain(b)}" for a, b in it) for t, it in ASM['sections'])
@@ -487,6 +525,12 @@ if ASM:
                       'Common to all cases (snow 1.72 kPa Winnipeg roof, office live 2.4 kPa) and per-case values from the model files. ' + ATXT, None))
     PAPERS.insert(5, ('Design assumptions: member sections', A2, [[plain(r[hi[h]]) for h in A2] for r in ASM['rows']],
                       'Sections per case as modelled. Column groups upsized in the lateral design are listed in the lateral design table.', None))
+PAPERS.insert(3, ('Hybrid stability: K_NS/K_PS during the test', KHEAD, KROWS,
+                  "K_PS is the specimen's current axial tangent stiffness (the model tangent condensed to the top of C3, minus the substructure) and K_NS the "
+                  "substructure tangent (constant for a linear spring, the pushover backbone slope for the nonlinear braced and S2E cases). The ratio grows as the "
+                  "column heats and becomes infinite when K_PS reaches zero (loss of stability); it is the quantity to check against the stability limit of the "
+                  "hybrid control loop. Reference load D+0.25L+0.25S, same runs as the failure table. Full time histories in data/history_<case>_<analysis>.csv "
+                  "(columns K_PS_kN_per_mm, K_NS_kN_per_mm, K_NS_over_K_PS).", 'fig_k_ratio.png'))
 PAPERS.append(('Lateral design basis (NBC 2020 wind and seismic)', LHEAD, LROWS, PL, 'fig_lateral.png'))
 with open(os.path.join(DAT, 'cross_case_comparison.csv'), 'w', newline='') as f:
     w = csv.writer(f); w.writerow(['section_thermal_analysis'] + CHEAD)
@@ -532,7 +576,7 @@ for ax, (a, b, n) in zip(axs, PAIRS):
     ax.plot(*nh(a), color=C_EN, lw=1.6, label='steel W310x97'); ax.plot(*nh(b), color='#b5651d', lw=1.6, label='glulam 297x298')
     ax.axhline(0.5, color='0.6', lw=0.8, ls='--'); ax.set_xlim(0, 180); ax.set_title(f'{a} vs {b}: {n}', fontsize=9, loc='left'); ax.set_xlabel('time (min)')
 axs[0].set_ylabel('F/P0'); axs[0].legend(fontsize=8)
-save(fig, 'fig_paper4_pairs.png', f'Paper 4 draft: steel and glulam C3 at matched design utilization, same ISO 834 fire and 15.9 mm Type X protection ({LAB}). Top: force normalised by P0; bottom: absolute force in kN.')
+save(fig, 'fig_paper4_pairs.png', f'Paper 4 draft: steel and glulam C3 at matched design utilization, same ISO 834 fire, steel with two layers and glulam with one layer of 15.9 mm Type X ({LAB}). Top: force normalised by P0; bottom: absolute force in kN.')
 
 # ---------------- text ----------------
 TITLE = 'HFT planning: virtual hybrid fire tests of column C3'

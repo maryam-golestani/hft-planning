@@ -1,5 +1,5 @@
 """1 h FRR check: S0 (W310x97) and T0 (glulam 297x298), unrestrained (K = 0), ISO 834 / CAN/ULC-S101,
-one layer 15.9 mm Type X gypsum. Loads: D+L, the S101 Appendix C test load Pr/alpha with alpha = (1.25r+1.5)/(r+1), r = D/L,
+one layer 15.9 mm Type X gypsum (steel also with two layers, the 12-storey design; checked against 2 h). Loads: D+L, the S101 Appendix C test load Pr/alpha with alpha = (1.25r+1.5)/(r+1), r = D/L,
 and the reference fire load D+0.25L+0.25S. Both section thermal analyses (EN simplified, heat.py). Writes out/frr_1h.json.
     python frr_1h.py
 """
@@ -19,9 +19,10 @@ for case, key, mat in (('S0', 'S01', 'steel'), ('T0', 'T01', 'timber')):
     out[case] = dict(D=D, L=L, S=S, Pr=Pr, r=r, alpha=alpha, runs=[])
     for hm in ('en', 'ht'):
         fire.HEAT = hm
-        for lab, P in loads.items():
-            res = fire.steel_hybrid(P, 0.0) if mat == 'steel' else fire.timber_hybrid(P, 0.0)
-            c = res['crit']; ts = [v for k, v in c.items() if v is not None and k != 'buckling']
-            out[case]['runs'].append(dict(heat=hm, load=lab, P=round(P, 1), ratio=round(P / Pr, 3), crit=c, end=min(ts) if ts else None))
-            print(case, hm, lab, round(P), c, flush=True)
+        for nl in ((1, 2) if mat == 'steel' else (1,)):   # steel: one layer, and two layers as in the 12-storey buildings (M 2026-12-04)
+            for lab, P in loads.items():
+                res = fire.steel_hybrid(P, 0.0, layers=nl) if mat == 'steel' else fire.timber_hybrid(P, 0.0)
+                c = res['crit']; ts = [v for k, v in c.items() if v is not None and k != 'buckling']
+                out[case]['runs'].append(dict(heat=hm, layers=nl, load=lab, P=round(P, 1), ratio=round(P / Pr, 3), crit=c, end=min(ts) if ts else None))
+                print(case, hm, nl, lab, round(P), c, flush=True)
 json.dump(out, open('out/frr_1h.json', 'w'), indent=1)
