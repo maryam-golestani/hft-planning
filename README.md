@@ -61,3 +61,26 @@ M: S0 (and the S1 reference), W1, W2, S1E, E2 now have 2 x 15.9 mm Type X (31.8 
 
 ## K_NS/K_PS during the hybrid tests (2026-12-04)
 Every fire time step now records `kt` (K_PS, specimen axial tangent) and `kns` (K_NS, substructure tangent: K for linear springs, the Hysteretic spring tangent for the nonlinear restraint). Tool: a fourth chart in the fire history panel and a small-multiples + table section in the overview; exports: `fig_k_ratio.png`, a table, `k_ratio_summary.csv`, and the columns K_PS_kN_per_mm, K_NS_kN_per_mm, K_NS_over_K_PS in each history CSV. All fire runs were rerun (results unchanged).
+
+## Design summary and S2E revised (2026-12-06)
+`python design_summary.py` writes `out/design_summary.json` (run `make_datajs.py` after), shown in the tool's new "Design summary" tab.
+
+For every case it lists:
+- the NBC 2020 / CSA S16-24 / CSA O86 criteria the design meets, misses, did not check, or takes as a project assumption;
+- what each deviation resulted in;
+- how it moves the test parameters: C3 η, K_NS, K_NS/K_PS, P0, peak force, peak time, loss of stability, F < 50% P0 and end of run (EN or heat.py).
+
+Cases that significantly miss criteria:
+- **S2E**, Type LD MRF. It misses 27.4.2.1 (C3 is Class 3), 27.4.2.2 (strong column, 0.25 / 0.43 at C3), 27.4.3 (panel zone 7.8 at C3) and 27.4.4.2(b) (moment connections to column webs).
+- **S1E.** C3 is Class 3 in a braced bay (27.5.5.2), and C3 is designed with RdRo 1.3 although members in compression need 1.0 (27.1.2).
+- **E2.** The W310x97 links are Class 3 (27.7.3.1), C3 is a Class 3 EBF column (27.7.13.1), the link-to-column connections need qualification tests (27.7.9.1), and the force cap for C3 is 1.3 instead of 1.0.
+
+**S2E_R** ("S2E revised", its own tab in the Planner) is S2E redesigned as a Type MD MRF (Rd 3.5, Ro 1.5) with designs.py (maryam-golestani/hft-planning, seismic branch):
+- W360x79 RBS girders and capacity-designed columns;
+- C3 at η 0.93 in the column-stability check;
+- K_NS 92.6 kN/mm, K_NS/K_PS 0.142, P0 1017 kN;
+- peak 2372 kN at 63 min (EN).
+
+It is defined in model.py (MFSEC / COLSEC 'S2E_R'). It is checked by `lateral.py --mf S2E_R` with MD parameters and run by `ambient.py S2E_R` and `braced_c3.py S2E_R --heat=both`. The extra CISC shapes it needs come from data/cisc_shapes.json.
+
+For S1E and E2, a compliant version needs C3 out of the seismic system, which makes them low-restraint cases like W1, so no revised version was added.

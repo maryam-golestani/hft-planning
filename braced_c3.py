@@ -13,7 +13,7 @@ import model
 from model import build, solve, c3_stiffness, wind_forces, SEC, E_S, H, BRSEC, GIRDER_C3
 
 FY, PHI, FYE = 350.0, 0.9, 460.0
-KEYS = ('S1W', 'S1E', 'S1V', 'W1', 'W2', 'E1', 'E2', 'S2E')
+KEYS = ('S1W', 'S1E', 'S1V', 'W1', 'W2', 'E1', 'E2', 'S2E', 'S2E_R')
 REF = {'D': 1.0, 'L': 0.25, 'S': 0.25}          # reference fire load (D + 0.25L + 0.25S)
 
 
@@ -216,7 +216,7 @@ def main():
         for hm in heats:
             fire.HEAT = hm; fire._HT.clear()
             for kind in ('linear', 'nonlinear'):
-                r = fire.steel_hybrid(P0, K, spring=(bb if kind == 'nonlinear' else None), layers=(1 if key == 'S2E' else fire.LAYERS12))
+                r = fire.steel_hybrid(P0, K, spring=(bb if kind == 'nonlinear' else None), layers=(1 if key in ('S2E', 'S2E_R') else fire.LAYERS12))
                 h = r['hist']; Fm = max(x['F'] for x in h)
                 r.update(K=K, load='D+0.25L+0.25S', P0=P0, spring=kind, heat=hm, Fmax=Fm, t_peak=h[[x['F'] for x in h].index(Fm)]['t'],
                          t50=next((x['t'] for x in h if x['F'] < 0.5 * P0), None), Fmin=min(x['F'] for x in h),

@@ -1,0 +1,662 @@
+{
+ "cases": [
+  {
+   "case": "S0",
+   "title": "Steel 12-st braced (perimeter CBF, wind), Winnipeg - standard test",
+   "significant": false,
+   "revised": null,
+   "revised_of": null,
+   "n_missed": 1,
+   "criteria": [
+    {
+     "item": "C3 gravity ULS, 1.25D+1.5L+1.0S (S16 13.3, K = 1.0)",
+     "required": "eta <= 1.00",
+     "actual": "eta = 1.023",
+     "status": "missed",
+     "consequence": "C3 is 2% over its design resistance at pinned ends; with the test fixity (K 0.5-0.65) it is about 0.86"
+    },
+    {
+     "item": "Fire-resistance rating, 12 storeys (NBC 3.2.2)",
+     "required": "2 h",
+     "actual": "2 x 15.9 mm Type X: 132 min unrestrained at D+L",
+     "status": "met",
+     "consequence": "Two layers since 4 Dec: failure times about double (S0 79 -> 161 min EN)"
+    },
+    {
+     "item": "Earthquake loads (NBC 4.1.8), Winnipeg",
+     "required": "checked",
+     "actual": "wind design only",
+     "status": "not checked",
+     "consequence": "Low hazard; wind governs. No effect on C3 or K"
+    }
+   ],
+   "effect": null,
+   "params": {
+    "eta": 1.023,
+    "eta_combo": "C2 1.25D+1.5L+1.0S",
+    "eta_cap": null,
+    "K": 0.0,
+    "beta": 0.0,
+    "P0": 2120,
+    "en": {
+     "P0": 2120,
+     "Fmax": 2120,
+     "ratio": 1.0,
+     "t_peak": 0,
+     "t_stab": 161.0,
+     "t50": null,
+     "t_end": 161.0
+    },
+    "ht": {
+     "P0": 2120,
+     "Fmax": 2120,
+     "ratio": 1.0,
+     "t_peak": 0,
+     "t_stab": 138.0,
+     "t50": null,
+     "t_end": 138.0
+    }
+   }
+  },
+  {
+   "case": "W1",
+   "title": "Steel 12-st, tension-only X braces in the end bays of gridline C, Winnipeg",
+   "significant": false,
+   "revised": null,
+   "revised_of": null,
+   "n_missed": 1,
+   "criteria": [
+    {
+     "item": "C3 gravity ULS (S16 13.3, K = 1.0)",
+     "required": "eta <= 1.00",
+     "actual": "eta = 1.015",
+     "status": "missed",
+     "consequence": "C3 1.5% over at pinned ends; within capacity at the test fixity"
+    },
+    {
+     "item": "Tension-only brace slenderness",
+     "required": "L/r <= 300",
+     "actual": "L/r = 210",
+     "status": "met",
+     "consequence": "-"
+    },
+    {
+     "item": "Fire-resistance rating, 12 storeys",
+     "required": "2 h",
+     "actual": "2 layers Type X",
+     "status": "met",
+     "consequence": "-"
+    }
+   ],
+   "effect": null,
+   "params": {
+    "eta": 1.015,
+    "eta_combo": "C2 1.25D+1.5L+1.0S",
+    "eta_cap": null,
+    "K": 15.3,
+    "beta": 0.023,
+    "P0": 2102,
+    "en": {
+     "P0": 2101,
+     "Fmax": 2355,
+     "ratio": 1.12,
+     "t_peak": 129.0,
+     "t_stab": 161.0,
+     "t50": null,
+     "t_end": 162.0
+    },
+    "ht": {
+     "P0": 2101,
+     "Fmax": 2355,
+     "ratio": 1.12,
+     "t_peak": 118.0,
+     "t_stab": 138.0,
+     "t50": null,
+     "t_end": 139.0
+    }
+   }
+  },
+  {
+   "case": "W2",
+   "title": "Steel 12-st, tension-only diagonals into C3 top, Winnipeg",
+   "significant": false,
+   "revised": null,
+   "revised_of": null,
+   "n_missed": 1,
+   "criteria": [
+    {
+     "item": "C3 gravity ULS (S16 13.3, K = 1.0)",
+     "required": "eta <= 1.00",
+     "actual": "eta = 1.024",
+     "status": "missed",
+     "consequence": "C3 2% over at pinned ends"
+    },
+    {
+     "item": "Tension-only brace slenderness",
+     "required": "L/r <= 300",
+     "actual": "L/r = 210",
+     "status": "met",
+     "consequence": "-"
+    },
+    {
+     "item": "Fire-resistance rating, 12 storeys",
+     "required": "2 h",
+     "actual": "2 layers Type X",
+     "status": "met",
+     "consequence": "-"
+    }
+   ],
+   "effect": null,
+   "params": {
+    "eta": 1.024,
+    "eta_combo": "C2 1.25D+1.5L+1.0S",
+    "eta_cap": null,
+    "K": 149.7,
+    "beta": 0.229,
+    "P0": 2120,
+    "en": {
+     "P0": 2119,
+     "Fmax": 3132,
+     "ratio": 1.48,
+     "t_peak": 81.0,
+     "t_stab": 157.0,
+     "t50": null,
+     "t_end": 162.0
+    },
+    "ht": {
+     "P0": 2119,
+     "Fmax": 3132,
+     "ratio": 1.48,
+     "t_peak": 84.0,
+     "t_stab": 136.0,
+     "t50": null,
+     "t_end": 139.0
+    }
+   }
+  },
+  {
+   "case": "S1E",
+   "title": "Steel 12-st, C3 in a chevron Type LD CBF bay, Vancouver",
+   "significant": true,
+   "revised": null,
+   "revised_of": null,
+   "n_missed": 2,
+   "criteria": [
+    {
+     "item": "Braced-bay column class (S16 27.6.1 -> 27.5.5.2)",
+     "required": "Class 1 or 2",
+     "actual": "C3 W310x97 is Class 3 (flange b/2t 9.9 > 9.09)",
+     "status": "missed",
+     "consequence": "Not permitted with C3 in the braced bay. A compliant version moves C3 out of the braced bays, which turns it into a low-restraint case like W1 (K about 15 kN/mm)"
+    },
+    {
+     "item": "Capacity-design force cap for members in compression (S16 27.1.2)",
+     "required": "R_dR_o = 1.0",
+     "actual": "C3 designed with R_dR_o = 1.3",
+     "status": "missed",
+     "consequence": "C3 seismic axial force underestimated by up to 30%; C3 eta 0.59 would rise"
+    },
+    {
+     "item": "Chevron beam for the unbalanced brace force (27.5.2.4, > 20 m)",
+     "required": "required",
+     "actual": "W920x289 girder beside C3",
+     "status": "met",
+     "consequence": "This beam is what makes S1E the stiffest case: K = 436.7 kN/mm, K_NS/K_PS = 0.667"
+    },
+    {
+     "item": "Height limit, LD V-bracing in SC4 (27.6.2.2)",
+     "required": "<= 60 m",
+     "actual": "45.7 m",
+     "status": "met",
+     "consequence": "-"
+    },
+    {
+     "item": "Fire-resistance rating, 12 storeys",
+     "required": "2 h",
+     "actual": "2 layers Type X",
+     "status": "met",
+     "consequence": "-"
+    }
+   ],
+   "effect": null,
+   "params": {
+    "eta": 0.605,
+    "eta_combo": "C2 1.25D+1.5L+1.0S",
+    "eta_cap": null,
+    "K": 436.7,
+    "beta": 0.667,
+    "P0": 1253,
+    "en": {
+     "P0": 1247,
+     "Fmax": 3322,
+     "ratio": 2.66,
+     "t_peak": 75.0,
+     "t_stab": 170.0,
+     "t50": null,
+     "t_end": null
+    },
+    "ht": {
+     "P0": 1247,
+     "Fmax": 3321,
+     "ratio": 2.66,
+     "t_peak": 78.0,
+     "t_stab": 143.0,
+     "t50": null,
+     "t_end": null
+    }
+   }
+  },
+  {
+   "case": "E2",
+   "title": "Steel 12-st, EBF with links beside C3 + perimeter LD CBF, Vancouver",
+   "significant": true,
+   "revised": null,
+   "revised_of": null,
+   "n_missed": 4,
+   "criteria": [
+    {
+     "item": "Link section class (S16 27.7.3.1)",
+     "required": "Class 1 (Class 2 flanges for shear links)",
+     "actual": "W310x97 links: flange Class 3",
+     "status": "missed",
+     "consequence": "Links not permitted; a Class 1/2 link (e.g. W310x107) is stronger, so link overstrength forces into C3 rise"
+    },
+    {
+     "item": "EBF column class (27.7.13.1)",
+     "required": "Class 1 or 2",
+     "actual": "C3 W310x97 Class 3",
+     "status": "missed",
+     "consequence": "Not permitted with C3 as an EBF column"
+    },
+    {
+     "item": "Link-to-column connection (27.7.9.1)",
+     "required": "qualified by cyclic tests, or link separated from the column (27.7.9.2)",
+     "actual": "links frame directly into C3",
+     "status": "missed",
+     "consequence": "Needs tests or a reinforced beam segment between C3 and the link, which moves the link away from C3 and lowers the link moments in C3"
+    },
+    {
+     "item": "Columns for cumulative probable link forces (27.7.13.2), compression cap (27.1.2)",
+     "required": "0.9-1.0 x probable, cap R_dR_o = 1.0",
+     "actual": "lesser of 1.15 RyVp and R_dR_o = 1.3",
+     "status": "missed",
+     "consequence": "C3 seismic force and link moment underestimated; C3 eta 0.85 would exceed 1.0"
+    },
+    {
+     "item": "Link rotation (27.7.6)",
+     "required": "<= 0.08 rad",
+     "actual": "0.066 rad",
+     "status": "met",
+     "consequence": "-"
+    },
+    {
+     "item": "Fire-resistance rating, 12 storeys",
+     "required": "2 h",
+     "actual": "2 layers Type X",
+     "status": "met",
+     "consequence": "-"
+    }
+   ],
+   "effect": null,
+   "params": {
+    "eta": 0.581,
+    "eta_combo": "C6 1.0D+0.5L+0.25S+1.0E (+X, +T)",
+    "eta_cap": null,
+    "K": 308.6,
+    "beta": 0.472,
+    "P0": 922,
+    "en": {
+     "P0": 919,
+     "Fmax": 3068,
+     "ratio": 3.34,
+     "t_peak": 84.0,
+     "t_stab": 180.0,
+     "t50": null,
+     "t_end": null
+    },
+    "ht": {
+     "P0": 919,
+     "Fmax": 3068,
+     "ratio": 3.34,
+     "t_peak": 86.0,
+     "t_stab": 149.0,
+     "t50": null,
+     "t_end": null
+    }
+   }
+  },
+  {
+   "case": "S2",
+   "title": "Steel 6-st moment frame, Winnipeg (wind; conventional construction)",
+   "significant": false,
+   "revised": null,
+   "revised_of": null,
+   "n_missed": 1,
+   "criteria": [
+    {
+     "item": "SLS wind drift (NBC 4.1.3.5(3))",
+     "required": "h/500",
+     "actual": "h/472",
+     "status": "missed",
+     "consequence": "Slightly flexible; meeting h/500 needs about 6% stiffer girders, which would raise K slightly"
+    },
+    {
+     "item": "C3 ULS (S16 13.8)",
+     "required": "eta <= 1.00",
+     "actual": "eta = 0.655",
+     "status": "met",
+     "consequence": "C3 well below the project target of about 1.0"
+    },
+    {
+     "item": "Fire-resistance rating, 6 storeys",
+     "required": "1 h",
+     "actual": "1 layer Type X",
+     "status": "met",
+     "consequence": "-"
+    }
+   ],
+   "effect": null,
+   "params": {
+    "eta": 0.655,
+    "eta_combo": "C4 1.25D+1.4W+0.5L (+Y)",
+    "eta_cap": null,
+    "K": 70.5,
+    "beta": 0.108,
+    "P0": 1074,
+    "en": {
+     "P0": 1074,
+     "Fmax": 2236,
+     "ratio": 2.08,
+     "t_peak": 67.0,
+     "t_stab": 97.0,
+     "t50": 139.0,
+     "t_end": 164.0
+    },
+    "ht": {
+     "P0": 1074,
+     "Fmax": 2236,
+     "ratio": 2.08,
+     "t_peak": 68.0,
+     "t_stab": 91.0,
+     "t50": 118.0,
+     "t_end": 134.0
+    }
+   }
+  },
+  {
+   "case": "S2E",
+   "title": "Steel 6-st moment frame, Type LD MRF, Vancouver",
+   "significant": true,
+   "revised": "S2E_R",
+   "revised_of": null,
+   "n_missed": 4,
+   "criteria": [
+    {
+     "item": "LD MRF column class (S16 27.4.2.1)",
+     "required": "Class 1 (Class 2 with the strong-column check)",
+     "actual": "C3 W310x97 Class 3",
+     "status": "missed",
+     "consequence": "C3 cannot be a moment-frame column"
+    },
+    {
+     "item": "Strong column (27.4.2.2 -> 27.2.3.3), SC4",
+     "required": "sum Mpc / sum Mpb >= 1.0",
+     "actual": "min 0.254 (Y), 0.431 at C3",
+     "status": "missed",
+     "consequence": "W530x101 girders are far stronger than the columns: hinges would form in the columns"
+    },
+    {
+     "item": "Panel zone (27.4.3 -> 27.2.4.2)",
+     "required": "<= 1.0",
+     "actual": "7.793 at C3",
+     "status": "missed",
+     "consequence": "Doubler plates about 7x the column web at C3 top joint; not practical"
+    },
+    {
+     "item": "Beam-to-column connections (27.4.4.2 b)",
+     "required": "beam flanges welded to column flanges",
+     "actual": "Y beams frame into column webs",
+     "status": "missed",
+     "consequence": "Weak-axis moment connections need the CISC guide or cyclic tests (27.4.4.1)"
+    },
+    {
+     "item": "Seismic drift (NBC 4.1.8.13)",
+     "required": "<= 2.5%",
+     "actual": "1.18% / 1.68%",
+     "status": "met",
+     "consequence": "-"
+    },
+    {
+     "item": "Fire-resistance rating, 6 storeys",
+     "required": "1 h",
+     "actual": "1 layer Type X",
+     "status": "met",
+     "consequence": "-"
+    }
+   ],
+   "effect": "The deep W530x101 girders (sized for the LD forces, R_dR_o = 2.6) are what break the strong-column and panel-zone rules, and they set the restraint: K = 166.7 kN/mm (K_NS/K_PS 0.255), peak 2718 kN at 49.0 min. C3 stays at eta 0.63, well below the 1.0 target.",
+   "params": {
+    "eta": 0.63,
+    "eta_combo": "C6 1.0D+0.5L+0.25S+1.0E (-Y, +T)",
+    "eta_cap": null,
+    "K": 166.7,
+    "beta": 0.255,
+    "P0": 975,
+    "en": {
+     "P0": 973,
+     "Fmax": 2718,
+     "ratio": 2.79,
+     "t_peak": 49.0,
+     "t_stab": 94.0,
+     "t50": 152.0,
+     "t_end": null
+    },
+    "ht": {
+     "P0": 973,
+     "Fmax": 2718,
+     "ratio": 2.79,
+     "t_peak": 53.0,
+     "t_stab": 89.0,
+     "t50": 127.0,
+     "t_end": null
+    }
+   }
+  },
+  {
+   "case": "S2E_R",
+   "title": "S2E revised: Steel 6-st moment frame, Type MD MRF, Vancouver",
+   "significant": false,
+   "revised": null,
+   "revised_of": "S2E",
+   "n_missed": 2,
+   "criteria": [
+    {
+     "item": "MD MRF column class (27.3 -> 27.2.3.1)",
+     "required": "Class 1 or 2",
+     "actual": "C3 W310x97 Class 3, taken as Class 2",
+     "status": "project assumption",
+     "consequence": "Unavoidable with the purchased specimen; every other column is Class 1"
+    },
+    {
+     "item": "Column stability for probable beam moments, both axes (27.2.3.2, NBC 4.1.8.15(7))",
+     "required": "eta <= 1.0",
+     "actual": "C3 eta 0.93 (designs.py)",
+     "status": "met",
+     "consequence": "C3 near the 1.0 target"
+    },
+    {
+     "item": "Strong column (27.2.3.3)",
+     "required": ">= 1.0",
+     "actual": "designs.py: met at every joint with RBS girders; Masoud's check (bare W360x79): min 0.957",
+     "status": "met",
+     "consequence": "-"
+    },
+    {
+     "item": "Panel zone (27.2.4.2)",
+     "required": "<= 1.0 or doubler",
+     "actual": "C3 top joint needs a 29 mm doubler (strong axis)",
+     "status": "missed",
+     "consequence": "Building detail at C3 top joint, outside the furnace specimen"
+    },
+    {
+     "item": "Beam-to-column connections (27.2.5)",
+     "required": "CISC guide or tests",
+     "actual": "Y beams into column webs",
+     "status": "missed",
+     "consequence": "Same layout as S2E"
+    },
+    {
+     "item": "Seismic drift (NBC 4.1.8.13)",
+     "required": "<= 2.5%",
+     "actual": "1.47% / 1.99%",
+     "status": "met",
+     "consequence": "-"
+    },
+    {
+     "item": "Fire-resistance rating, 6 storeys",
+     "required": "1 h",
+     "actual": "1 layer Type X",
+     "status": "met",
+     "consequence": "-"
+    }
+   ],
+   "effect": "Type MD (R_dR_o = 5.25) needs half the strength of LD, so W360x79 girders replace W530x101: K drops to 92.6 kN/mm (K_NS/K_PS 0.142), the peak to 2372 kN at 63.0 min, and C3 reaches eta 0.93 in the capacity check.",
+   "params": {
+    "eta": 0.511,
+    "eta_combo": "C4 1.25D+1.4W+0.5L (-Y)",
+    "eta_cap": 0.933,
+    "K": 92.6,
+    "beta": 0.142,
+    "P0": 1017,
+    "en": {
+     "P0": 1016,
+     "Fmax": 2372,
+     "ratio": 2.34,
+     "t_peak": 63.0,
+     "t_stab": 97.0,
+     "t50": 147.0,
+     "t_end": null
+    },
+    "ht": {
+     "P0": 1016,
+     "Fmax": 2372,
+     "ratio": 2.34,
+     "t_peak": 65.0,
+     "t_stab": 91.0,
+     "t50": 123.0,
+     "t_end": null
+    }
+   }
+  },
+  {
+   "case": "T0",
+   "title": "Glulam 4-st, CLT floors - standard test (T1: hybrid)",
+   "significant": false,
+   "revised": null,
+   "revised_of": null,
+   "n_missed": 0,
+   "criteria": [
+    {
+     "item": "C3 ULS (CSA O86)",
+     "required": "eta <= 1.00",
+     "actual": "eta = 0.993",
+     "status": "met",
+     "consequence": "C3 at the target"
+    },
+    {
+     "item": "Fire-resistance rating, 4 storeys",
+     "required": "1 h",
+     "actual": "T0 117 / 112 min with 1 layer Type X",
+     "status": "met",
+     "consequence": "-"
+    }
+   ],
+   "effect": null,
+   "params": {
+    "eta": 0.993,
+    "eta_combo": "C2 1.25D+1.5L+1.0S",
+    "eta_cap": null,
+    "K": 0.0,
+    "beta": 0.0,
+    "P0": 616,
+    "en": {
+     "P0": 616,
+     "Fmax": 616,
+     "ratio": 1.0,
+     "t_peak": 0.0,
+     "t_stab": 113.0,
+     "t50": null,
+     "t_end": 113.0
+    },
+    "ht": {
+     "P0": 616,
+     "Fmax": 616,
+     "ratio": 1.0,
+     "t_peak": 0.0,
+     "t_stab": 126.0,
+     "t50": null,
+     "t_end": 126.0
+    }
+   }
+  },
+  {
+   "case": "T2",
+   "title": "Glulam 11-st point-supported CLT (EMTC), CLT shear walls",
+   "significant": false,
+   "revised": null,
+   "revised_of": null,
+   "n_missed": 1,
+   "criteria": [
+    {
+     "item": "C3 ULS (CSA O86)",
+     "required": "eta <= 1.00",
+     "actual": "eta = 0.958",
+     "status": "met",
+     "consequence": "-"
+    },
+    {
+     "item": "Fire-resistance rating, EMTC (NBC 2020)",
+     "required": "2 h columns, encapsulation",
+     "actual": "1 layer Type X (as purchased)",
+     "status": "missed",
+     "consequence": "The test column is under-protected for this building: real failure time would be longer; force history (no rise) unaffected"
+    },
+    {
+     "item": "CLT wall connections and hold-downs",
+     "required": "designed",
+     "actual": "not designed (assumed stiffness)",
+     "status": "not checked",
+     "consequence": "C3 load and K insensitive to them (Masoud)"
+    }
+   ],
+   "effect": null,
+   "params": {
+    "eta": 0.958,
+    "eta_combo": "C2 1.25D+1.5L+1.0S",
+    "eta_cap": null,
+    "K": 34.9,
+    "beta": 0.144,
+    "P0": 582,
+    "en": {
+     "P0": 582,
+     "Fmax": 582,
+     "ratio": 1.0,
+     "t_peak": 0.0,
+     "t_stab": 135.0,
+     "t50": 135.0,
+     "t_end": 137.0
+    },
+    "ht": {
+     "P0": 582,
+     "Fmax": 582,
+     "ratio": 1.0,
+     "t_peak": 0.0,
+     "t_stab": 154.0,
+     "t50": 154.0,
+     "t_end": 158.0
+    }
+   }
+  }
+ ],
+ "note": "Review of the designs against NBC 2020 / CSA S16-24 / CSA O86 (2026-12-06). Status: met, missed, not checked, project assumption."
+}
