@@ -197,8 +197,8 @@ for _k, _sp in (('MFS_B6', 6000.), ('MFS_B7', 7000.), ('MFS_B8', 8000.)):
 BUILD['MFS_12'] = dict(BUILD['MF12_WPG']); ORIENT['MFS_12'] = 'alt'   # 12-storey symmetric Winnipeg moment frame
 # Unequal bays: 5 m bays on both sides of C3 (stiffer restraint, K ~ EI/L^3), outer bays 6 m (MFU_65) or 7 m (MFU_75);
 # symmetric 'alt' orientation, 6 storeys, Winnipeg
-for _k, _bo in (('MFU_65', 6000.), ('MFU_75', 7000.)):
-    BUILD[_k] = dict(BUILD['MF6_WPG'], bx=[_bo, 5000., 5000., _bo], by=[_bo, 5000., 5000., _bo]); ORIENT[_k] = 'alt'
+for _k, _bo in (('MFU_65', 6000.), ('MFU_75', 7000.)):     # repo orientation (geometry symmetric, design as the repo)
+    BUILD[_k] = dict(BUILD['MF6_WPG'], bx=[_bo, 5000., 5000., _bo], by=[_bo, 5000., 5000., _bo])
 TONLY_LINES = {'M_W1': {'cx'}, 'M_W2': {'cx'}, 'B8_DT': {'cx'}}   # keys whose tension-only braces are on some lines only
 for _k, _v in list(BUILD.items()):
     if _v.get('ref'):
@@ -206,7 +206,7 @@ for _k, _v in list(BUILD.items()):
 TONLY.update({'W1_6', 'W1_12', 'W2_6', 'W2_12', 'M_W1', 'M_W2', 'B8_DT'})
 # MFU_S: MFU_65 with storage / light-industrial floors (Group F3: 1 h fire resistance allowed to 6 storeys,
 # NBC 3.2.2.84), L = 4.8 kPa, live-load reduction case (3)
-BUILD['MFU_S'] = dict(BUILD['MFU_65']); ORIENT['MFU_S'] = 'alt'
+BUILD['MFU_S'] = dict(BUILD['MFU_65'])
 LOADS['MFU_S'] = dict(LOADS['S2'], L=4.8); CONN['MFU_S'] = CONN['S2']
 # MFU_X: 5 m bays beside C3 along X (stiff girders), 7 m beside C3 along Y (tributary back to 5 x 7 = 35 m2);
 # plan 24 x 24 m, office, symmetric 'alt'
