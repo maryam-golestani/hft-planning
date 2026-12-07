@@ -141,6 +141,7 @@ def register(v, sec):
         model.BRSEC[v] = {tuple(k): s for k, s in sec['brace'].items()}
         model.BRBEAM[v] = {tuple(k): s for k, s in sec['chev'].items()}
     model.BRSKIP[v] = set(sec.get('skip', ()))
+    model.MFBEAMSEC[v] = {k2: s2 for k2, s2 in sec.get('mfbeam', {}).items()}
 
 
 # ======================================================================================
@@ -516,7 +517,7 @@ def check_all(v, sec, verbose=False):
             r = max(r, V / s16.Vr_w(s))
             if r > best[0]: best = (r, dict(combo=cb['name'] + ' %s%s' % ('+' if cb['sign'] > 0 else '-', cb['dir']),
                                             M=round(M / 1e6, 1), V=round(V / 1e3), N=round(f[0] / 1e3)))
-        mem[t] = dict(kind=e['kind'], sec=e['sec'], ratio=round(best[0], 3), gov=best[1], k=e.get('k'), line=e.get('line'))
+        mem[t] = dict(kind=e['kind'], sec=e['sec'], ratio=round(best[0], 3), gov=best[1], k=e.get('k'), line=e.get('line'), lat=e.get('lat'))
     # ---- braces (elastic + limits)
     for e in R.elems:
         if e['kind'] != 'brace': continue
@@ -968,7 +969,7 @@ def col_type(i, j, b):
 
 def initial(v):
     base, site = VARIANTS[v]; b = dict(model.BUILD[v]); N = b['N']
-    sec = dict(col={}, beam={}, brace={}, chev={}, groups={})
+    sec = dict(col={}, beam={}, brace={}, chev={}, mfbeam={}, groups={})
     if base == 'S2':
         for i in range(b['nx'] + 1):
             for j in range(b['ny'] + 1):
@@ -977,6 +978,8 @@ def initial(v):
         for d in ('X', 'Y'):
             for k in range(1, N + 1):
                 sec['beam'][(d, k)] = BEAMMIN.get(v) or ('W410x60' if k < N else 'W360x39')
+                if v in model.MFLINES:
+                    sec['mfbeam'][(d, k)] = 'W410x60'
     else:
         for i in range(b['nx'] + 1):
             for j in range(b['ny'] + 1):
@@ -1057,7 +1060,8 @@ def design(v, maxit=40, verbose=True):
         for t, m in mem.items():
             if m['kind'] in ('girder', 'beam', 'link') and m['ratio'] > 1.0 and not (m['kind'] == 'beam' and base == 'S01' and not m.get('line')):
                 if base == 'S2':
-                    changes.add(('b', 'XY', (m['k'] - 1) // 2))
+                    grp_ = 'mb' if (m.get('lat') and v in model.MFLINES) else 'b'
+                    changes.add((grp_, 'XY', (m['k'] - 1) // 2))
                 elif m.get('line'):
                     g_ = ('chev', m['line'], (m['k'] - 1) // 2); changes.add(g_)
                     NEED[g_] = max(NEED.get(g_, 0), m['ratio'])
@@ -1074,9 +1078,9 @@ def design(v, maxit=40, verbose=True):
             if name in ('drift', 'U2') or name.startswith(('wind drift', 'wind accel')):
                 if base == 'S2':
                     for tier_ in range((N + 1) // 2):
-                        changes.add(('b', 'XY', tier_))
-                        if name.endswith('Y') and tier_ >= 1:                 # Y stiffness: column weak-axis bending
-                            for ty in ('int', 'edge', 'corner'): changes.add(('c', ty, tier_))      # (above C3's tier)
+                        changes.add(('mb' if v in model.MFLINES else 'b', 'XY', tier_))
+                        if name.endswith('Y'):                                # Y stiffness: column weak-axis bending
+                            for ty in ('int', 'edge', 'corner'): changes.add(('c', ty, tier_))
                 else:
                     for line in ('cx', 'cy', 'px', 'py'):
                         for g in range(3): changes.add(('brace', line, g))
@@ -1088,9 +1092,9 @@ def design(v, maxit=40, verbose=True):
             print(v, 'it', it, 'changes', sorted(map(str, changes))[:8], 'C3', res['C3']['ratio'], 'drift', res['drift'], flush=True)
         if not changes:
             break
-        before = json.dumps({d_ + str(k): x for d_ in ('col', 'beam', 'brace', 'chev') for k, x in sec[d_].items()}, sort_keys=True) + sec.get('infill', '') + (sec.get('gird') or '')
+        before = json.dumps({d_ + str(k): x for d_ in ('col', 'beam', 'brace', 'chev', 'mfbeam') for k, x in sec[d_].items()}, sort_keys=True) + sec.get('infill', '') + (sec.get('gird') or '')
         apply_changes(v, sec, changes, b); NEED.clear()
-        after = json.dumps({d_ + str(k): x for d_ in ('col', 'beam', 'brace', 'chev') for k, x in sec[d_].items()}, sort_keys=True) + sec.get('infill', '') + (sec.get('gird') or '')
+        after = json.dumps({d_ + str(k): x for d_ in ('col', 'beam', 'brace', 'chev', 'mfbeam') for k, x in sec[d_].items()}, sort_keys=True) + sec.get('infill', '') + (sec.get('gird') or '')
         if before == after:
             break                     # remaining failures cannot be fixed by resizing (e.g. the fixed C3 section)
     res['infill'] = sec.get('infill', 'W310x33')
@@ -1098,7 +1102,8 @@ def design(v, maxit=40, verbose=True):
     res['gravity_C3'] = v in GRAV_C3
     res['occupancy'] = OCC.get(v, {}).get('name', 'office D')
     res['sections'] = {'col': {str(k): s for k, s in sec['col'].items()}, 'beam': {str(k): s for k, s in sec['beam'].items()},
-                       'brace': {str(k): s for k, s in sec['brace'].items()}, 'chev': {str(k): s for k, s in sec['chev'].items()}}
+                       'brace': {str(k): s for k, s in sec['brace'].items()}, 'chev': {str(k): s for k, s in sec['chev'].items()},
+                       'mfbeam': {str(k): s for k, s in sec.get('mfbeam', {}).items()}}
     res['history'] = hist
     res['RBS'] = bool(RBS.get(v))
     res['converged'] = not changes
@@ -1130,11 +1135,12 @@ def apply_changes(v, sec, changes, b):
                 if (i, j, k) == (ic, jc, 1): continue
                 if col_group(v, i, j, k, b) == ch:
                     sec['col'][(i, j, k)] = bump_to(COLS, s, f ** 0.8, 'A') if f > 1.1 else bump(COLS, s)
-        elif ch[0] == 'b':
+        elif ch[0] in ('b', 'mb'):
+            grp = 'beam' if ch[0] == 'b' else 'mfbeam'
             _, _, tier = ch
-            for (d, k), s in list(sec['beam'].items()):
+            for (d, k), s in list(sec[grp].items()):
                 if (k - 1) // 2 == tier:
-                    sec['beam'][(d, k)] = bump(BEAMS, s)
+                    sec[grp][(d, k)] = bump(BEAMS, s)
         elif ch[0] == 'gird':
             cur = sec.get('gird') or 'W410x46'; f = min(2.0, max(1.0, NEED.get(ch, 1.0)))
             sec['gird'] = bump_to(BEAMS_Z, cur, f, 'Zx')

@@ -137,6 +137,10 @@ ORIENT = {}    # key -> 'checker': column strong axis along X where (i + j) is e
                #        moment-frame beams are pinned where they meet a column's weak axis
 SITE = {}      # key -> dict(name, q50 (kPa)); roof snow is set in LOADS[key]['S']
 GIRDSEC = {}  # key -> bare section for the gravity girders of braced buildings (default W410x46, sized for 6 m bays)
+MFLINES = {}  # key -> dict(X=set of j gridlines whose X girders are moment frames, Y=set of i gridlines whose Y
+              #            gridline beams are): absent = every line is a moment frame. Beams of the other (gravity)
+              #            lines connect through shear tabs, 2 EI/L, like the braced buildings.
+MFBEAMSEC = {}  # key -> {('X'|'Y', k): bare section} for the beams of the lateral lines (gravity lines use BEAMSEC)
 INFILL = {}    # key -> bare section for infill beams (and braced-building Y gridline beams), default W310x33
 GRAVCOL = {}   # key -> set of (i, j): moment-frame columns made gravity-only (all beams pinned to them)
 BRSKIP = {}    # key -> set of brace ids left out of the model (tension-only braces that would be in compression)
@@ -206,6 +210,15 @@ for _k, _v in list(BUILD.items()):
 TONLY.update({'W1_6', 'W1_12', 'W2_6', 'W2_12', 'M_W1', 'M_W2', 'B8_DT'})
 # MFU_S: MFU_65 with storage / light-industrial floors (Group F3: 1 h fire resistance allowed to 6 storeys,
 # NBC 3.2.2.84), L = 4.8 kPa, live-load reduction case (3)
+# Lateral-system layouts on the two kept geometries (office, Winnipeg, repo orientation, 6 storeys):
+#   MFP_66 / MFP_65  Tremblay-style: moment frames on the perimeter gridlines only (X frames on j = 0, 4;
+#                    Y frames on i = 0, 4); every interior line, C3's included, is a gravity frame on shear tabs
+#   MFC_66 / MFC_65  the inverse: only the two central gridlines through C3 are moment frames; perimeter gravity
+_B65 = [6000., 5000., 5000., 6000.]
+for _k, _bx, _ln in (('MFP_66', None, dict(X={0, 4}, Y={0, 4})), ('MFP_65', _B65, dict(X={0, 4}, Y={0, 4})),
+                     ('MFC_66', None, dict(X={2}, Y={2})), ('MFC_65', _B65, dict(X={2}, Y={2}))):
+    BUILD[_k] = dict(BUILD['MF6_WPG'], **(dict(bx=list(_bx), by=list(_bx)) if _bx else {}))
+    MFLINES[_k] = _ln; LOADS[_k] = dict(LOADS['S2']); CONN[_k] = CONN['S2']
 BUILD['MFU_S'] = dict(BUILD['MFU_65'])
 LOADS['MFU_S'] = dict(LOADS['S2'], L=4.8); CONN['MFU_S'] = CONN['S2']
 # MFU_X: 5 m bays beside C3 along X (stiff girders), 7 m beside C3 along Y (tributary back to 5 x 7 = 35 m2);
@@ -476,10 +489,17 @@ def build(key, N=None, removed=False, conn=None, cases=None, with_loads=True, nl
                     bay = (i2 // 2, j)
                     if key in BRBEAM and bay in xbays:
                         sgx = BRBEAM[key].get((xbays[bay], k), sgx)
+                    lat_x = key not in MFLINES or j in MFLINES[key]['X']
                     if sysn == 'mf' and ('X', k) in BEAMSEC.get(key, {}):
                         sgx = comp_sec('mf', BEAMSEC[key][('X', k)])
+                    if sysn == 'mf' and lat_x and ('X', k) in MFBEAMSEC.get(key, {}):
+                        sgx = comp_sec('mf', MFBEAMSEC[key][('X', k)])
                     rel = None
-                    if sysn == 'mf':     # pin the end that meets a column's weak axis ('alt': webs stay moment-connected)
+                    if sysn == 'mf' and not lat_x:     # gravity line: shear tabs (2 EI/L) at the column ends
+                        kg = 2.0 * E_S * SEC[SEC[sgx].get('bare', sgx)]['Ix'] / bxs[i2 // 2]
+                        if i2 % 2 == 0: a = spring_end(n1, 4, kg)
+                        else: c = spring_end(n2, 4, kg)
+                    elif sysn == 'mf':   # pin the end that meets a column's weak axis ('alt': webs stay moment-connected)
                         ci = i2 // 2 if i2 % 2 == 0 else (i2 + 1) // 2
                         if (not strong_x(key, ci, j) and ORIENT.get(key) != 'alt') or (ci, j) in GRAVCOL.get(key, ()):
                             rel = ['-releasey', 1 if i2 % 2 == 0 else 2]
@@ -495,7 +515,7 @@ def build(key, N=None, removed=False, conn=None, cases=None, with_loads=True, nl
                             x.update(half=True, bay=bay, gj=j, k=k, line=xbays[bay])
                         continue
                     e = elastic(a, c, sgx, 'girder', 2, {}, rel); e['ends'] = (n1, n2); e['half'] = True
-                    e['bay'] = bay; e['gj'] = j; e['k'] = k
+                    e['bay'] = bay; e['gj'] = j; e['k'] = k; e['lat'] = lat_x
                     if b.get('lay') and bay in xbays: e['line'] = xbays[bay]
             # Y beams every 3 m: gridlines (connect columns) and midlines (pinned infill)
             for i2 in range(nx * 2 + 1):
@@ -527,18 +547,25 @@ def build(key, N=None, removed=False, conn=None, cases=None, with_loads=True, nl
                         e = beam((i2, j, k), (i2, j + 1, k), sby, 'beam', conn * E_S * SEC[SEC[sby].get('bare', sby)]['Ix'] / sy, w)
                         e.update(gi=i2, k=k, jj=j, line=ybays[(i2 // 2, j)])
                         continue
+                    sbu = sb; lat_y = True
                     if on_grid:
                         kb = None if sysn == 'mf' else conn * E_S * SEC[SEC[sb].get('bare', sb)]['Ix'] / sy
                         kind = 'beam'
-                        if sysn == 'mf':   # pin ends that meet a column's weak axis
+                        if sysn == 'mf':
+                            lat_y = key not in MFLINES or (i2 // 2) in MFLINES[key]['Y']
+                            if lat_y and ('Y', k) in MFBEAMSEC.get(key, {}):
+                                sbu = comp_sec('mf', MFBEAMSEC[key][('Y', k)])
+                            if not lat_y:   # gravity line: shear tabs, 2 EI/L
+                                kb = 2.0 * E_S * SEC[SEC[sbu].get('bare', sbu)]['Ix'] / bys[j]
                             pin = [n for n, jj in ((1, j), (2, j + 1)) if strong_x(key, i2 // 2, jj)
                                    or (i2 // 2, jj) in GRAVCOL.get(key, ())]
                             if pin and ORIENT.get(key) == 'checker':
                                 rel = ['-releasey', 3 if len(pin) == 2 else pin[0]]
                     else:
                         kb = kinf; kind = 'infill'
-                    e = beam((i2, j, k), (i2, j + 1, k), sb, kind, kb, w, rel)
+                    e = beam((i2, j, k), (i2, j + 1, k), sbu, kind, kb, w, rel)
                     e['gi'] = i2; e['k'] = k; e['jj'] = j
+                    if on_grid and sysn == 'mf': e['lat'] = lat_y
         elif sysn == 'glulam':
             for j in range(ny + 1):
                 trib = sy * (0.5 if j in (0, ny) else 1.0)

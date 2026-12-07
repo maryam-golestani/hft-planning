@@ -18,7 +18,8 @@ REF = 'Fire D+0.25L+0.25S'
 
 def load_design(key):
     r = json.load(open(f'out/design_{key}.json'))
-    sec = {k: {ast.literal_eval(a): b for a, b in r['sections'][k].items()} for k in ('col', 'beam', 'brace', 'chev')}
+    sec = {k: {ast.literal_eval(a): b for a, b in r['sections'][k].items()}
+           for k in ('col', 'beam', 'brace', 'chev', 'mfbeam') if k in r['sections']}
     sec['infill'] = r.get('infill', 'W310x33')
     if r.get('gird'): sec['gird'] = r['gird']
     designs.register(key, sec)
