@@ -132,6 +132,8 @@ COLSEC = {}    # key -> {(i, j, k): section}, overrides col_section()
 BEAMSEC = {}   # key -> {('X' | 'Y', k): bare section} for moment-frame girders/beams on gridlines
 BRBEAM = {}    # key -> {(line, k): bare section} chevron beams in braced X bays ('px' perimeter, 'c' beside C3)
 ORIENT = {}    # key -> 'checker': column strong axis along X where (i + j) is even, along Y otherwise;
+               #        'alt': same checkerboard orientations, but every beam end stays moment-connected
+               #               (symmetric moment frame: both directions get the same mix of strong/weak columns);
                #        moment-frame beams are pinned where they meet a column's weak axis
 SITE = {}      # key -> dict(name, q50 (kPa)); roof snow is set in LOADS[key]['S']
 GIRDSEC = {}  # key -> bare section for the gravity girders of braced buildings (default W410x46, sized for 6 m bays)
@@ -187,6 +189,12 @@ BUILD['MF6_WPG_K'] = dict(BUILD['MF6_WPG'])     # MF6_WPG with deeper girders (d
 for _k, _t in (('B8_CH', 'chevron'), ('B8_V', 'V'), ('B8_DT', 'diag_ten')):
     BUILD[_k] = dict(N=6, nx=4, ny=4, sx=8000., sy=8000., sys='braced', mat='steel', lay='m', c3b=_t, site='WPG',
                      ref='S01', e=1000.0, fam=('W' if _t == 'diag_ten' else 'CBF'), masoud='B8')
+# Symmetric Winnipeg moment frames (ORIENT 'alt': column strong axes alternate in a checkerboard so X and Y have
+# the same lateral stiffness; C3 at (2,2) keeps its strong axis along X; every beam end stays moment-connected):
+# MFS_B6 / MFS_B7 / MFS_B8 = 6 storeys with 6 / 7 / 8 m bays, Winnipeg
+for _k, _sp in (('MFS_B6', 6000.), ('MFS_B7', 7000.), ('MFS_B8', 8000.)):
+    BUILD[_k] = dict(BUILD['MF6_WPG'], sx=_sp, sy=_sp); ORIENT[_k] = 'alt'
+BUILD['MFS_12'] = dict(BUILD['MF12_WPG']); ORIENT['MFS_12'] = 'alt'   # 12-storey symmetric Winnipeg moment frame
 TONLY_LINES = {'M_W1': {'cx'}, 'M_W2': {'cx'}, 'B8_DT': {'cx'}}   # keys whose tension-only braces are on some lines only
 for _k, _v in list(BUILD.items()):
     if _v.get('ref'):
@@ -200,7 +208,7 @@ def ton_line(key, line):
 
 
 def strong_x(key, i, j):
-    return ORIENT.get(key) != 'checker' or (i + j) % 2 == 0
+    return ORIENT.get(key) not in ('checker', 'alt') or (i + j) % 2 == 0
 
 
 # ---------- square HSS (CSA G40.21 350W class C), properties from b and t (rounded-corner area ~0.95 x sharp) ----------

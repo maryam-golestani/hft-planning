@@ -225,7 +225,47 @@ def esfp(v, W, T):
     return out
 
 
-def run_units(v, W, E):
+def dyn_wind(v, T):
+    """NBC 2020 4.1.7.2 dynamic-sensitivity classification and 4.1.7.8 Dynamic Procedure gust factor, open terrain
+    (NBC Structural Commentaries along-wind formulation: K = 0.08, Ce = (z/10)^0.28, V = 39.2 sqrt(q) at 10 m,
+    mean-speed exponent 0.14, damping 1% for the bare steel frame). Verify the constants against the Commentaries."""
+    import numpy as np
+    b = model.BUILD[v]; N = b['N']; Ht = N * H / 1000.0
+    q = model.SITE.get(v, {}).get('q50', 0.45)
+    K = 0.08; V = 39.2 * math.sqrt(q); VH = V * (Ht / 10.0) ** 0.14
+    CeH = max(1.0, (Ht / 10.0) ** 0.28); beta = 0.010
+    out = {}
+    for d in ('X', 'Y'):
+        f0 = 1.0 / T[d]
+        w = (b['ny'] * b['sy'] if d == 'X' else b['nx'] * b['sx']) / 1000.0     # face width normal to the wind
+        x = np.linspace(1e-4, 914.0 / Ht, 4000)
+        B = 4.0 / 3.0 * float(np.trapezoid(1.0 / (1 + x * Ht / 457.0) / (1 + x * w / 122.0) * x / (1 + x * x) ** (4.0 / 3.0), x))
+        sz = math.pi / 3.0 / (1 + 8 * f0 * Ht / (3 * VH)) / (1 + 10 * f0 * w / VH)
+        x0 = 1220.0 * f0 / VH; Fg = x0 * x0 / (1 + x0 * x0) ** (4.0 / 3.0)
+        sig = math.sqrt(K / CeH * (B + sz * Fg / beta))
+        nu = f0 * math.sqrt(sz * Fg / (sz * Fg + beta * B))
+        gp = math.sqrt(2 * math.log(3600 * nu)) + 0.577 / math.sqrt(2 * math.log(3600 * nu))
+        out[d] = dict(f0=round(f0, 3), B=round(B, 3), s=round(sz, 4), F=round(Fg, 4), gp=round(gp, 2),
+                      Cg=round(1 + gp * sig, 2), K=K, CeH=round(CeH, 3), beta=beta, VH=round(VH, 1))
+    flow = min(out['X']['f0'], out['Y']['f0'])
+    wmin = min(b['nx'] * b['sx'], b['ny'] * b['sy']) / 1000.0
+    out['sensitive'] = bool(0.25 <= flow < 1.0 or Ht > 60.0 or Ht > 4.0 * wmin)
+    out['very_sensitive'] = bool(flow <= 0.25 or Ht > 6.0 * wmin)
+    return out
+
+
+def wind_dyn_forces(v, Cg, d):
+    """storey wind forces (N) by the Dynamic Procedure: q50 x Ce_dyn(z) x Cg(computed) x Cp 1.3"""
+    b = model.BUILD[v]; q = model.SITE.get(v, {}).get('q50', 0.45) * 1e-3
+    Bw = b['ny'] * b['sy'] if d == 'X' else b['nx'] * b['sx']
+    out = {}
+    for k in range(1, b['N'] + 1):
+        z = k * H / 1000.0
+        out[k] = q * max(0.9, (z / 10.0) ** 0.28) * Cg * 1.3 * Bw * H * (0.5 if k == b['N'] else 1.0)
+    return out
+
+
+def run_units(v, W, E, WF=None):
     """solve every unit case; returns forces[case][tag], disp[case][k], corners[case][k], R (last), wind forces.
     Tension-only bracing (model.TONLY): gravity cases without braces (slack), lateral cases solved per sign with
     the braces in compression removed (iterated), stored as 'EX+' / 'EX-' etc. = response to the load in that sign."""
@@ -242,8 +282,10 @@ def run_units(v, W, E):
     if tonly: model.BRSKIP[v] = set(allb)
     for c in ('D', 'L', 'S'):
         R = build(v, cases={c: 1.0}); solve(); F[c] = extract(R); D[c] = node_disp(R); C[c] = corner_disp(R)
-    wf = model.wind_forces(R0)
+    wf0 = model.wind_forces(R0)
+    wfs = {d: (WF or {}).get(d) or wf0 for d in ('X', 'Y')}
     for d, ix in (('X', 0), ('Y', 1)):
+        wf = wfs[d]
         vec = lambda f, ix=ix: [f if i == ix else 0.0 for i in range(6)]
         for sg in ((1, -1) if tonly else (1,)):
             sfx = ('+' if sg > 0 else '-') if tonly else ''
@@ -263,7 +305,7 @@ def run_units(v, W, E):
             for c in ('D', 'L', 'S'):
                 R = lat('N' + d + c + sfx, {k: vec(sg * 0.005 * W[k][c] * 1e3) for k in W})
     model.BRSKIP[v] = set()
-    return F, D, C, R, wf
+    return F, D, C, R, wfs
 
 
 TSKIP = {}
@@ -361,7 +403,9 @@ def check_all(v, sec, verbose=False):
     W = storey_weights(v)
     T = periods(v, W)
     E = esfp(v, W, T)
-    F, D, C, R, wf = run_units(v, W, E)
+    dyn = dyn_wind(v, T)
+    WF = {d: wind_dyn_forces(v, dyn[d]['Cg'], d) for d in ('X', 'Y')} if dyn['sensitive'] else None
+    F, D, C, R, wf = run_units(v, W, E, WF)
     N = R.N
     tonly = v in model.TONLY
     SG = ('+', '-') if tonly else ('',)
@@ -376,7 +420,7 @@ def check_all(v, sec, verbose=False):
     for d, ix in (('X', 0), ('Y', 1)):
         for sx_ in SG:
             sg = -1 if sx_ == '-' else 1
-            VS['W' + d + sx_] = {k: sg * sum(wf[m] for m in range(k, N + 1)) for k in range(1, N + 1)}
+            VS['W' + d + sx_] = {k: sg * sum(wf[d][m] for m in range(k, N + 1)) for k in range(1, N + 1)}
             VS['E' + d + sx_] = {k: sg * sum(E[d]['F'][m] for m in range(k, N + 1)) * 1e3 for k in range(1, N + 1)}
             for c in ('D', 'L', 'S'):
                 VS['N' + d + c + sx_] = {k: sg * sum(0.005 * W[m][c] for m in range(k, N + 1)) * 1e3 for k in range(1, N + 1)}
@@ -389,6 +433,7 @@ def check_all(v, sec, verbose=False):
     res = dict(variant=v, site=st['name'], system=sy['name'], SC=E['SC'], clause27=c27, periods=T,
                esfp={d: {k: x for k, x in E[d].items() if k != 'F'} for d in ('X', 'Y')}, RdRo=E['RdRo'])
     res['esfp_F'] = {d: {k: round(f, 1) for k, f in E[d]['F'].items()} for d in ('X', 'Y')}
+    res['wind_dyn'] = dyn
     # U2 per combination
     U2s = {}
     for i, cb in enumerate(CB):
@@ -415,6 +460,17 @@ def check_all(v, sec, verbose=False):
     if max(dr[d]['seis'] for d in dr) > 0.025: fails.append(('drift', None, max(dr[d]['seis'] for d in dr) / 0.025))
     for d in dr:
         if dr[d]['wind_h_over'] and dr[d]['wind_h_over'] < 500: fails.append(('wind drift ' + d, None, 500 / dr[d]['wind_h_over']))
+    if dyn['sensitive']:
+        # along-wind acceleration (Commentary): a = 4 pi^2 f0^2 gp sqrt(K s F / (CeH beta)) x mean 10-yr top deflection;
+        # q10 taken as 0.75 q50, office comfort limit 2.5% g (1-in-10-yr) - verify both against the Commentaries
+        for d, ix in (('X', 0), ('Y', 1)):
+            p = dyn[d]
+            top = max(abs(D['W' + d + sx_][N][ix]) for sx_ in SG)
+            d10 = top / p['Cg'] * 0.75
+            a = 4 * math.pi ** 2 * p['f0'] ** 2 * p['gp'] * math.sqrt(p['K'] * p['s'] * p['F'] / (p['CeH'] * p['beta'])) * d10
+            p['accel_pct_g'] = round(a / 9810 * 100, 2); p['defl10_mm'] = round(d10, 1)
+            if a / 9810 > 0.025: fails.append(('wind accel ' + d, None, a / 9810 / 0.025))
+    if dyn.get('very_sensitive'): res['note_wind'] = 'very dynamically sensitive (4.1.7.2(3)): wind tunnel required'
     if c27 and res['U2_max_seis'] > 1.4: fails.append(('U2', None, res['U2_max_seis'] / 1.4))
     if c27 and sc4 and max(dr[d]['B'] for d in dr) > 1.7: res['note_B'] = 'B > 1.7: dynamic analysis required (NBC 4.1.8.7)'
     # ---------------- members ----------------
@@ -776,8 +832,9 @@ def mrf_capacity(v, R, F, E, G5, MF, CB, mem, llr, W):
     chk = model.ORIENT.get(v) == 'checker'
     def rigid(i, j, d):
         if (i, j) in grav: return False
+        if not chk: return True                    # 'repo' and 'alt': every unreleased end is a moment connection
         sx = model.strong_x(v, i, j)
-        return sx if d == 'X' else (not sx if chk else True)
+        return sx if d == 'X' else not sx
     joints = {}                                     # (i, j, k, dir) -> list of beams with a moment connection there
     for e in R.elems:
         if e['kind'] == 'girder' and e.get('half'):
@@ -1014,11 +1071,11 @@ def design(v, maxit=40, verbose=True):
                 changes.add(('brace', m['line'], min(2, (m['k'] - 1) * 3 // N)))
         # drift
         for name, _, r in res['fails']:
-            if name in ('drift', 'U2') or name.startswith('wind drift'):
+            if name in ('drift', 'U2') or name.startswith(('wind drift', 'wind accel')):
                 if base == 'S2':
                     for tier_ in range((N + 1) // 2):
                         changes.add(('b', 'XY', tier_))
-                        if name.startswith('wind drift Y') and tier_ >= 1:   # Y stiffness: column weak-axis bending
+                        if name.endswith('Y') and tier_ >= 1:                 # Y stiffness: column weak-axis bending
                             for ty in ('int', 'edge', 'corner'): changes.add(('c', ty, tier_))      # (above C3's tier)
                 else:
                     for line in ('cx', 'cy', 'px', 'py'):
