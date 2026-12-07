@@ -134,6 +134,7 @@ BRBEAM = {}    # key -> {(line, k): bare section} chevron beams in braced X bays
 ORIENT = {}    # key -> 'checker': column strong axis along X where (i + j) is even, along Y otherwise;
                #        moment-frame beams are pinned where they meet a column's weak axis
 SITE = {}      # key -> dict(name, q50 (kPa)); roof snow is set in LOADS[key]['S']
+GIRDSEC = {}  # key -> bare section for the gravity girders of braced buildings (default W410x46, sized for 6 m bays)
 INFILL = {}    # key -> bare section for infill beams (and braced-building Y gridline beams), default W310x33
 GRAVCOL = {}   # key -> set of (i, j): moment-frame columns made gravity-only (all beams pinned to them)
 BRSKIP = {}    # key -> set of brace ids left out of the model (tension-only braces that would be in compression)
@@ -180,11 +181,17 @@ for _k, (_t, _s, _f) in MASOUD.items():
 for _k, _f in (('MFV_MD', 'MF'), ('MFV_LD', 'MFLD')):
     BUILD[_k] = dict(N=6, nx=4, ny=4, sx=6000., sy=6000., sys='mf', mat='steel', site='VAN20', ref='S2', fam=_f, masoud='S2E')
 BUILD['MF6_WPG_K'] = dict(BUILD['MF6_WPG'])     # MF6_WPG with deeper girders (designs.BEAMMIN) for a stiffer C3 restraint
-TONLY_LINES = {'M_W1': {'cx'}, 'M_W2': {'cx'}}   # keys whose tension-only braces are on some lines only
+# 6-storey Winnipeg wind-braced buildings with 8 m x 8 m bays (1.78x the 6 m tributary area, so C3 = W310x97 reaches
+# eta about 0.9 at 6 storeys / 1 h), Masoud's perimeter bracing plus gridline-C bracing tied to C3's line:
+#   B8_CH chevrons beside C3, B8_V V braces into C3's top, B8_DT tension-only diagonals into C3's top
+for _k, _t in (('B8_CH', 'chevron'), ('B8_V', 'V'), ('B8_DT', 'diag_ten')):
+    BUILD[_k] = dict(N=6, nx=4, ny=4, sx=8000., sy=8000., sys='braced', mat='steel', lay='m', c3b=_t, site='WPG',
+                     ref='S01', e=1000.0, fam=('W' if _t == 'diag_ten' else 'CBF'), masoud='B8')
+TONLY_LINES = {'M_W1': {'cx'}, 'M_W2': {'cx'}, 'B8_DT': {'cx'}}   # keys whose tension-only braces are on some lines only
 for _k, _v in list(BUILD.items()):
     if _v.get('ref'):
         LOADS[_k] = dict(LOADS[_v['ref']]); CONN[_k] = CONN[_v['ref']]
-TONLY.update({'W1_6', 'W1_12', 'W2_6', 'W2_12', 'M_W1', 'M_W2'})
+TONLY.update({'W1_6', 'W1_12', 'W2_6', 'W2_12', 'M_W1', 'M_W2', 'B8_DT'})
 
 
 def ton_line(key, line):
@@ -408,7 +415,7 @@ def build(key, N=None, removed=False, conn=None, cases=None, with_loads=True, nl
         q = {'D': (ld['Droof'] if roof else ld['D']) * kPa, 'L': 0.0 if roof else ld['L'] * kPa, 'S': ld['S'] * kPa if roof else 0.0}
         sysn = b['sys']
         if sysn in ('braced', 'mf'):
-            sg0 = 'W410x46' if sysn == 'braced' else 'W410x60'
+            sg0 = GIRDSEC.get(key, 'W410x46') if sysn == 'braced' else 'W410x60'
             sg = comp_sec(sysn, sg0)
             if sysn == 'mf' and conn != 1.0:  # conn scales the (composite) girder I for the sweep
                 base = sg

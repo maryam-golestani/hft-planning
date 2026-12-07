@@ -134,6 +134,7 @@ def register(v, sec):
     model.SITE[v] = dict(name=SITES[site]['name'], q50=SITES[site]['q50'])
     model.COLSEC[v] = dict(sec['col'])
     model.INFILL[v] = sec.get('infill', 'W310x33')
+    if sec.get('gird'): model.GIRDSEC[v] = sec['gird']
     if base == 'S2':
         model.BEAMSEC[v] = {(d, k): s for (d, k), s in sec['beam'].items()}
     else:
@@ -1006,6 +1007,8 @@ def design(v, maxit=40, verbose=True):
                 elif m.get('chev'):
                     g_ = ('chev', m['chev'][0], (m['k'] - 1) // 2); changes.add(g_)
                     NEED[g_] = max(NEED.get(g_, 0), m['ratio'])
+                elif m['kind'] == 'girder' and base == 'S01':     # gravity girders of braced buildings
+                    changes.add(('gird',)); NEED[('gird',)] = max(NEED.get(('gird',), 0), m['ratio'])
         for t, m in mem.items():
             if m['kind'] == 'brace' and (m['ratio'] > 1.0 or any(('b/t' in x or '> 200' in x or '> 300' in x or 'KL/r' in x) for x in m['limits'])):
                 changes.add(('brace', m['line'], min(2, (m['k'] - 1) * 3 // N)))
@@ -1028,12 +1031,13 @@ def design(v, maxit=40, verbose=True):
             print(v, 'it', it, 'changes', sorted(map(str, changes))[:8], 'C3', res['C3']['ratio'], 'drift', res['drift'], flush=True)
         if not changes:
             break
-        before = json.dumps({d_ + str(k): x for d_ in ('col', 'beam', 'brace', 'chev') for k, x in sec[d_].items()}, sort_keys=True) + sec.get('infill', '')
+        before = json.dumps({d_ + str(k): x for d_ in ('col', 'beam', 'brace', 'chev') for k, x in sec[d_].items()}, sort_keys=True) + sec.get('infill', '') + (sec.get('gird') or '')
         apply_changes(v, sec, changes, b); NEED.clear()
-        after = json.dumps({d_ + str(k): x for d_ in ('col', 'beam', 'brace', 'chev') for k, x in sec[d_].items()}, sort_keys=True) + sec.get('infill', '')
+        after = json.dumps({d_ + str(k): x for d_ in ('col', 'beam', 'brace', 'chev') for k, x in sec[d_].items()}, sort_keys=True) + sec.get('infill', '') + (sec.get('gird') or '')
         if before == after:
             break                     # remaining failures cannot be fixed by resizing (e.g. the fixed C3 section)
     res['infill'] = sec.get('infill', 'W310x33')
+    res['gird'] = sec.get('gird')
     res['gravity_C3'] = v in GRAV_C3
     res['occupancy'] = OCC.get(v, {}).get('name', 'office D')
     res['sections'] = {'col': {str(k): s for k, s in sec['col'].items()}, 'beam': {str(k): s for k, s in sec['beam'].items()},
@@ -1074,6 +1078,9 @@ def apply_changes(v, sec, changes, b):
             for (d, k), s in list(sec['beam'].items()):
                 if (k - 1) // 2 == tier:
                     sec['beam'][(d, k)] = bump(BEAMS, s)
+        elif ch[0] == 'gird':
+            cur = sec.get('gird') or 'W410x46'; f = min(2.0, max(1.0, NEED.get(ch, 1.0)))
+            sec['gird'] = bump_to(BEAMS_Z, cur, f, 'Zx')
         elif ch[0] == 'inf':
             cur = sec.get('infill', 'W310x33'); f = min(2.0, max(1.0, NEED.get(ch, 1.0)))
             sec['infill'] = bump_to(INF_LIST, cur, f, 'Zx')
