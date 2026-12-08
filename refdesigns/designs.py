@@ -86,14 +86,14 @@ def sysof(v):
 NSTOREY = {}
 OCC = {'MFU_S': dict(llr='3'), 'MFU_XS': dict(llr='3'), 'MFU_XH': dict(llr='3')}
 GRAV_C3 = set()
-C3SEC = {'MFV_107': 'W310x107'}      # per-variant design section for C3 (default W310x97); the test still uses the W310x97 specimen
+C3SEC = {'MFV_107': 'W310x107', 'MW1_107': 'W310x107', 'MW3_107': 'W310x107', 'MV3_107': 'W310x107'}      # per-variant design section for C3 (default W310x97); the test still uses the W310x97 specimen
 ORIENT_S2 = 'repo'
 IE = 1.0
 # Reduced beam section (RBS, CISC "Moment Connections for Seismic Applications") for the Montreal moment-frame beams:
 # flange cut c = 0.25 bf, a = 0.625 bf, b = 0.75 d -> Z_RBS = Zx - 2 c tf (d - tf), hinge at x = a + b/2 from the column face.
 RBS = {k: True for k in VARIANTS if k.startswith('MF') and k.endswith('MTL')}
 RBS['M_S2E'] = True
-RBS['MFV_MD'] = RBS['MFV_LD'] = RBS['MFV_107'] = True
+RBS['MFV_MD'] = RBS['MFV_LD'] = RBS['MFV_107'] = RBS['MV3_107'] = True
 # Minimum girder size, chosen to raise the restraint at C3 (K_NS) above the code minimum: MF6_WPG_K is MF6_WPG with
 # W530x101 girders and Y beams on every floor (K_NS/K_PS about 0.2 instead of 0.1); sizing may still increase them.
 BEAMMIN = {'MF6_WPG_K': 'W530x101'}   # 6-storey Vancouver moment frames on Masoud's hazard set          # Masoud's S2 moved to Vancouver: same treatment as the Montreal moment frames
@@ -838,6 +838,8 @@ def mrf_capacity(v, R, F, E, G5, MF, CB, mem, llr, W):
         return sx if d == 'X' else not sx
     joints = {}                                     # (i, j, k, dir) -> list of beams with a moment connection there
     for e in R.elems:
+        if e.get('lat') is False:                  # gravity line in an MFLINES building: shear tabs, not
+            continue                                # moment connections -> no 27.3/27.2 joint, no SCWB there
         if e['kind'] == 'girder' and e.get('half'):
             for n in e['ends']:
                 g = n2g.get(n)

@@ -221,6 +221,15 @@ for _k, _bx, _ln in (('MFP_66', None, dict(X={0, 4}, Y={0, 4})), ('MFP_65', _B65
                      ('MFC_66', None, dict(X={2}, Y={2})), ('MFC_65', _B65, dict(X={2}, Y={2}))):
     BUILD[_k] = dict(BUILD['MF6_WPG'], **(dict(bx=list(_bx), by=list(_bx)) if _bx else {}))
     MFLINES[_k] = _ln; LOADS[_k] = dict(LOADS['S2']); CONN[_k] = CONN['S2']
+# MW1_107 / MW3_107: Winnipeg (wind, SC0) with only the middle gridline {2}, or the middle three {1,2,3}, as
+# lateral lines both ways; MV3_107: the Vancouver (Masoud's S2E hazard) Type MD MRF with only the middle three
+# gridlines as the SFRS. All three design C3 as W310x107 (designs.C3SEC); the test substitutes the W310x97 specimen.
+for _k, _ln in (('MW1_107', dict(X={2}, Y={2})), ('MW3_107', dict(X={1, 2, 3}, Y={1, 2, 3}))):
+    BUILD[_k] = dict(BUILD['MF6_WPG'], fam='MF')
+    MFLINES[_k] = _ln; LOADS[_k] = dict(LOADS['S2']); CONN[_k] = CONN['S2']
+BUILD['MV3_107'] = dict(BUILD['MFV_107'])
+MFLINES['MV3_107'] = dict(X={1, 2, 3}, Y={1, 2, 3})
+LOADS['MV3_107'] = dict(LOADS['MFV_107'] if 'MFV_107' in LOADS else LOADS['S2']); CONN['MV3_107'] = CONN['S2']
 BUILD['MFU_S'] = dict(BUILD['MFU_65'])
 LOADS['MFU_S'] = dict(LOADS['S2'], L=4.8); CONN['MFU_S'] = CONN['S2']
 # MFU_X: 5 m bays beside C3 along X (stiff girders), 7 m beside C3 along Y (tributary back to 5 x 7 = 35 m2);

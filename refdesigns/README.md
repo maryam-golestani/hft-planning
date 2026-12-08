@@ -20,7 +20,7 @@ web tool after a rerun, copy the changed `ambient_<key>.json` to the repo's
 `out/`, rebuild `out/refdesigns.json` (six-key subset of `designs.json` with
 `bays`/`lateral_lines` added), and run `python make_datajs.py` in the root.
 
-## The seven designs
+## The nine designs
 
 All: 6 storeys, office, Winnipeg (seismic SC0), 4×4 bays, storey 3.8 m
 (ground 4.5 m), C3 = W310×97 fixed at ground-storey mid-plan, repo column
@@ -38,6 +38,8 @@ Type X, ISO 834, EN 1993-1-2, linear spring K_NS (K_PS = EA/L = 654 kN/mm).
 | MFC_66  | central MRFs through C3, perimeter gravity    | 6-6-6-6 | 0.89 | 162.0| 0.248 | 960     | 2692           | > 180 min  |
 | MFC_65  | central MRFs through C3, perimeter gravity    | 6-5-5-6 | 0.71 | 158.5| 0.242 | 654     | —              | > 180 min  |
 | MFV_107 | Vancouver Type MD MRF, all gridlines; C3 designed as W310×107 | 6-6-6-6 | 0.97 | 88.6 | 0.135 | 1077 | 2376 at 63 | > 180 min  |
+| MW1_107 | Winnipeg, only the middle gridline (C) each way is a moment frame; C3 designed W310×107 (as-97: 0.79) | 6-6-6-6 | 0.58 | 108.4 | 0.166 | 988 | 2455 | > 180 min |
+| MW3_107 | Winnipeg, middle three gridlines (B/C/D) as moment frames; C3 designed W310×107 (as-97: 0.92) | 6-6-6-6 | 0.66 | 86.9 | 0.133 | 1065 | 2357 at 64 | > 180 min |
 
 Reading the family: the lateral layout, not member upsizing, is the
 code-legitimate lever on K_NS. Perimeter MRFs leave the C3 gridlines on shear
@@ -46,6 +48,29 @@ girders at C3's top (K ≈ 74–103); putting the MRFs on the two central
 gridlines concentrates the stiffest beams at C3 (K ≈ 160). The 6-5-5-6
 variants shorten the bays beside C3 (beam axial-restraint stiffness ∝ 1/L³
 through EI/L³ of the girders), but lose tributary area, so η and P0 drop.
+
+The design-with-107 / check-with-97 scheme (check97.py, out/check97.json): a
+design converges with C3 = W310×107, then check_all reruns once with the
+W310×97 specimen swapped in and nothing resized. Results: MW1_107 0.792,
+MW3_107 0.923, MFV_107 1.001 (within the 2% tolerance), MV3_107 1.087.
+
+MW1_107 / MW3_107 answer the Winnipeg layout question: only the middle
+gridline, or the middle three, as the lateral system. Both pass every
+NBC 2020 / CSA S16-24 check. The middle-only layout needs heavier gravity
+columns for wind drift (h/500), which as a side effect brings torsion B down
+to 1.50 from MFC_66's 1.72; its C3 ends lightly worked (0.58 designed / 0.79
+as 97) because the stiffened neighbours take wind moment off it. The
+middle-three layout is the better-behaved version: B 1.50/1.29, drift
+h/1056, C3 at 0.66 designed / 0.92 as the 97 specimen.
+
+MV3_107 (Vancouver, middle three gridlines as the SFRS, Type MD MRF): NOT
+feasible. Torsion (B 1.51 < 1.7) and seismic drift (2.2% < 2.5%) pass, but
+concentrating the SFRS on three frames grows the RBS girders, and their
+probable moments land on C3 from both axes at once: the fixed specimen
+column fails 27.2.3.2 at 1.05 designed as W310×107 (1.09 as W310×97), and
+it cannot be upsized. The design file is kept (out/design_MV3_107.json,
+converged: false) as the record; the Vancouver answer is all five gridlines
+= MFV_107.
 
 MFV_107 (Vancouver, Masoud's S2E hazard, Type MD MRF, Rd 3.5 Ro 1.5): the
 clean fix for the column-class problem. W310×97 is Class 3 (flange b/2t =

@@ -1,0 +1,228 @@
+{
+ "MW1_107": {
+  "designed_c3": "W310x107",
+  "ratio": 0.792,
+  "gov": {
+   "case": "b",
+   "cls": 3,
+   "Cr": 3135,
+   "U1x": 1.0,
+   "combo": "C4 1.25D+1.4W+0.5L +Y",
+   "Cf": 1185,
+   "Mx": 0.0,
+   "My": 62.3,
+   "U2": 1.106
+  },
+  "Cr": 3135,
+  "loads": {
+   "1.4D": {
+    "P": 1215,
+    "ratio": 0.388
+   },
+   "1.25D+1.5L+1.0S": {
+    "P": 1436,
+    "ratio": 0.458
+   },
+   "1.0D+0.5L+0.25S": {
+    "P": 981,
+    "ratio": 0.313
+   },
+   "D+L": {
+    "P": 1067,
+    "ratio": 0.34
+   },
+   "D+0.5L (reduced L)": {
+    "P": 968,
+    "ratio": 0.309
+   },
+   "D+0.25L (unreduced L)": {
+    "P": 961,
+    "ratio": 0.307
+   },
+   "D+0.25L (reduced L)": {
+    "P": 918,
+    "ratio": 0.293
+   },
+   "D+0.25L+0.25S (unreduced L)": {
+    "P": 974,
+    "ratio": 0.311
+   },
+   "D": {
+    "P": 868,
+    "ratio": 0.277
+   }
+  },
+  "fails": [],
+  "flange_class": 3,
+  "note": "SC0 / wind-governed: no Clause 27 column class limit applies; W310x97 checked with its own Class 3 (S-based) resistances"
+ },
+ "MW3_107": {
+  "designed_c3": "W310x107",
+  "ratio": 0.923,
+  "gov": {
+   "case": "b",
+   "cls": 3,
+   "Cr": 3135,
+   "U1x": 1.0,
+   "combo": "C4 1.25D+1.4W+0.5L -Y",
+   "Cf": 1279,
+   "Mx": 0.0,
+   "My": 77.5,
+   "U2": 1.1
+  },
+  "Cr": 3135,
+  "loads": {
+   "1.4D": {
+    "P": 1313,
+    "ratio": 0.419
+   },
+   "1.25D+1.5L+1.0S": {
+    "P": 1551,
+    "ratio": 0.495
+   },
+   "1.0D+0.5L+0.25S": {
+    "P": 1059,
+    "ratio": 0.338
+   },
+   "D+L": {
+    "P": 1152,
+    "ratio": 0.367
+   },
+   "D+0.5L (reduced L)": {
+    "P": 1045,
+    "ratio": 0.333
+   },
+   "D+0.25L (unreduced L)": {
+    "P": 1038,
+    "ratio": 0.331
+   },
+   "D+0.25L (reduced L)": {
+    "P": 991,
+    "ratio": 0.316
+   },
+   "D+0.25L+0.25S (unreduced L)": {
+    "P": 1053,
+    "ratio": 0.336
+   },
+   "D": {
+    "P": 938,
+    "ratio": 0.299
+   }
+  },
+  "fails": [],
+  "flange_class": 3,
+  "note": "SC0 / wind-governed: no Clause 27 column class limit applies; W310x97 checked with its own Class 3 (S-based) resistances"
+ },
+ "MFV_107": {
+  "designed_c3": "W310x107",
+  "ratio": 1.001,
+  "gov": {
+   "case": "b",
+   "cls": 2,
+   "Cr": 3135,
+   "U1x": 1.0,
+   "combo": "27.2.3.2 column stability (both axes)",
+   "Cf": 1071,
+   "Mx": 114,
+   "My": 125
+  },
+  "Cr": 3135,
+  "loads": {
+   "1.4D": {
+    "P": 1329,
+    "ratio": 0.424
+   },
+   "1.25D+1.5L+1.0S": {
+    "P": 1567,
+    "ratio": 0.5
+   },
+   "1.0D+0.5L+0.25S": {
+    "P": 1071,
+    "ratio": 0.342
+   },
+   "D+L": {
+    "P": 1165,
+    "ratio": 0.372
+   },
+   "D+0.5L (reduced L)": {
+    "P": 1057,
+    "ratio": 0.337
+   },
+   "D+0.25L (unreduced L)": {
+    "P": 1050,
+    "ratio": 0.335
+   },
+   "D+0.25L (reduced L)": {
+    "P": 1003,
+    "ratio": 0.32
+   },
+   "D+0.25L+0.25S (unreduced L)": {
+    "P": 1064,
+    "ratio": 0.339
+   },
+   "D": {
+    "P": 949,
+    "ratio": 0.303
+   }
+  },
+  "fails": [],
+  "flange_class": 3,
+  "note": "W310x97 flange b/2t = 9.9 > 9.09: Class 3, so 27.2.3.1 (Class 1/2 MD MRF column) is not met by the section itself; ratios above take the specimen as Class 2 (project convention)"
+ },
+ "MV3_107": {
+  "designed_c3": "W310x107",
+  "ratio": 1.087,
+  "gov": {
+   "case": "b",
+   "cls": 2,
+   "Cr": 3135,
+   "U1x": 1.0,
+   "combo": "27.2.3.2 column stability (both axes)",
+   "Cf": 1021,
+   "Mx": 131,
+   "My": 145
+  },
+  "Cr": 3135,
+  "loads": {
+   "1.4D": {
+    "P": 1266,
+    "ratio": 0.404
+   },
+   "1.25D+1.5L+1.0S": {
+    "P": 1493,
+    "ratio": 0.476
+   },
+   "1.0D+0.5L+0.25S": {
+    "P": 1021,
+    "ratio": 0.326
+   },
+   "D+L": {
+    "P": 1111,
+    "ratio": 0.354
+   },
+   "D+0.5L (reduced L)": {
+    "P": 1008,
+    "ratio": 0.321
+   },
+   "D+0.25L (unreduced L)": {
+    "P": 1001,
+    "ratio": 0.319
+   },
+   "D+0.25L (reduced L)": {
+    "P": 956,
+    "ratio": 0.305
+   },
+   "D+0.25L+0.25S (unreduced L)": {
+    "P": 1014,
+    "ratio": 0.324
+   },
+   "D": {
+    "P": 904,
+    "ratio": 0.288
+   }
+  },
+  "fails": [],
+  "flange_class": 3,
+  "note": "W310x97 flange b/2t = 9.9 > 9.09: Class 3, so 27.2.3.1 (Class 1/2 MD MRF column) is not met by the section itself; ratios above take the specimen as Class 2 (project convention)"
+ }
+}

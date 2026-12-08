@@ -122,3 +122,14 @@ is the shape used. C3 eta 0.965 (27.2.3.2 capacity-design stability, Cr 3473), K
 peak 2376 kN at 63 min, survives the full 180 min (the fire model's 1-DOF column is the W310x97 specimen in every case, so the
 run already represents the substitution). Same RBS girders and column family as MFV_MD; only the column above C3 relaxes
 W310x500 -> W310x454. Own Planner tab + Reference designs row.
+
+## Middle-frame layouts, 107-design / 97-check scheme (2026-12-07, branch maryam)
+M: three more reference-design studies with the refdesigns/ pipeline, all on Masoud's current base (main 3705810 / maryam 2644148;
+his S2 loads and S2E hazard), full NBC 2020 / CSA S16-24 checks (dynamic wind, seismic, drift, torsion, Clause 27 where it applies;
+mrf_capacity is now MFLINES-aware: shear-tab beams are not moment connections, gravity columns get no 27.2 joint checks). Every new
+design uses C3 = W310x107 (Class 2) and is then re-checked once with the W310x97 specimen swapped in (check97.py, out/check97.json).
+Winnipeg: MW1_107 (middle gridline only: passes, eta 0.58 designed / 0.79 as 97, K_NS 108.4, B 1.50 after drift-driven column
+upsizing) and MW3_107 (middle three gridlines: passes, eta 0.66 / 0.92 as 97, K_NS 86.9, B 1.50/1.29, P0 1065). Vancouver: MV3_107
+(middle three as SFRS) is NOT feasible - B and drift pass but the concentrated RBS girder capacities fail the fixed C3 in 27.2.3.2
+at 1.05 (1.09 as 97) - so all five gridlines (MFV_107, 0.97 designed / 1.00 as 97) stands as the Vancouver design. MW1/MW3 are
+Planner tabs + Reference designs rows (new "C3 checked as W310x97" column); MV3_107 kept as a finding (design_MV3_107.json).
