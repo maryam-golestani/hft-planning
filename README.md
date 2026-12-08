@@ -133,3 +133,11 @@ upsizing) and MW3_107 (middle three gridlines: passes, eta 0.66 / 0.92 as 97, K_
 (middle three as SFRS) is NOT feasible - B and drift pass but the concentrated RBS girder capacities fail the fixed C3 in 27.2.3.2
 at 1.05 (1.09 as 97) - so all five gridlines (MFV_107, 0.97 designed / 1.00 as 97) stands as the Vancouver design. MW1/MW3 are
 Planner tabs + Reference designs rows (new "C3 checked as W310x97" column); MV3_107 kept as a finding (design_MV3_107.json).
+
+## MFP_66 / MFC_66 redesigned: resize artifact removed (2026-12-07, branch maryam)
+M: the first MFP_66 and MFC_66 were designed while the drift/acceleration resize blocked storey 1-2 column bumps, so all wind
+stiffening piled into storeys 3-6 (upper columns at W310x500 under light lower storeys). Redesigned with the fixed handler:
+schedules taper normally and the published numbers change to MFP_66 eta 0.79, K_NS 14.9, P0 1111, fire fail 115 min; MFC_66
+eta 0.81, K_NS 111.1 (beta 0.170, was 162/0.248 with the artifact), P0 978, B 1.50/1.37 (the old "B 1.72 at the NBC threshold"
+caveat is gone), peak 2466 kN at 61 min, > 180 min. MFC_66 and MW1_107 (same layout, 107-designed) now agree (K 111 vs 108).
+Tool tables, notes and refdesigns.json updated.

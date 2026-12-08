@@ -31,11 +31,11 @@ Type X, ISO 834, EN 1993-1-2, linear spring K_NS (K_PS = EA/L = 654 kN/mm).
 
 | key     | lateral system                              | bays (m) | C3 η | K_NS | K/654 | P0 (kN) | peak (kN, min) | end of run |
 |---------|---------------------------------------------|----------|------|------|-------|---------|----------------|------------|
-| MFP_66  | perimeter MRFs, interior gravity (shear tabs) | 6-6-6-6 | 0.91 | 15.2 | 0.023 | 1119    | 1485 at 100    | 115 min    |
+| MFP_66  | perimeter MRFs, interior gravity (shear tabs) | 6-6-6-6 | 0.79 | 14.9 | 0.023 | 1111    | 1472 at 77     | 115 min    |
 | MFP_65  | perimeter MRFs, interior gravity              | 6-5-5-6 | 0.71 | 23.8 | 0.036 | 778     | —              | > 180 min  |
 | MF6_WPG | moment connections on all gridlines           | 6-6-6-6 | 0.95 | 73.8 | 0.113 | 1078    | 2266 at 66     | 176 min    |
 | MFU_65  | moment connections on all gridlines           | 6-5-5-6 | 0.93 | 103.1| 0.158 | 782     | —              | > 180 min  |
-| MFC_66  | central MRFs through C3, perimeter gravity    | 6-6-6-6 | 0.89 | 162.0| 0.248 | 960     | 2692           | > 180 min  |
+| MFC_66  | central MRFs through C3, perimeter gravity    | 6-6-6-6 | 0.81 | 111.1| 0.170 | 978     | 2466 at 61     | > 180 min  |
 | MFC_65  | central MRFs through C3, perimeter gravity    | 6-5-5-6 | 0.71 | 158.5| 0.242 | 654     | —              | > 180 min  |
 | MFV_107 | Vancouver Type MD MRF, all gridlines; C3 designed as W310×107 | 6-6-6-6 | 0.97 | 88.6 | 0.135 | 1077 | 2376 at 63 | > 180 min  |
 | MW1_107 | Winnipeg, only the middle gridline (C) each way is a moment frame; C3 designed W310×107 (as-97: 0.79) | 6-6-6-6 | 0.58 | 108.4 | 0.166 | 988 | 2455 | > 180 min |
@@ -45,7 +45,7 @@ Reading the family: the lateral layout, not member upsizing, is the
 code-legitimate lever on K_NS. Perimeter MRFs leave the C3 gridlines on shear
 tabs (K ≈ 15–24); making every connection moment-resisting adds all four
 girders at C3's top (K ≈ 74–103); putting the MRFs on the two central
-gridlines concentrates the stiffest beams at C3 (K ≈ 160). The 6-5-5-6
+gridlines concentrates the stiffest beams at C3 (K ≈ 110). The 6-5-5-6
 variants shorten the bays beside C3 (beam axial-restraint stiffness ∝ 1/L³
 through EI/L³ of the girders), but lose tributary area, so η and P0 drop.
 
@@ -86,11 +86,18 @@ version in the fork); only the column above C3 relaxes W310×500 → W310×454.
 There is no CISC W310×101 — that name is the soft-metric W12×68 — so the
 next shape above the specimen, W310×107, is used.
 
+Resize-artifact note (2026-12-07): MFP_66 and MFC_66 were first designed
+while the drift/acceleration resize still blocked storey 1-2 column bumps,
+so their wind stiffening piled into storeys 3-6 (every upper column reached
+W310x500). Both were redesigned with the fixed handler: column steel now
+tapers normally (MFP_66 226->179, MFC_66 342->226), and the honest numbers
+are MFP_66 eta 0.79 / K 14.9, MFC_66 eta 0.81 / K 111.1 / B 1.50. The old
+MFC_66 figures (K 162, B 1.72 "at the NBC threshold") included the artifact:
+with the corrected schedule the heavier ground-storey gravity columns keep
+torsion in check and the central-MRF layout no longer sits at the limit.
+
 Caveats carried with the central-MRF pair: nothing in NBC/S16 requires the
-SFRS on the perimeter and the plan is symmetric, so the layout is allowed,
-but it is torsionally soft — MFC_66's B = 1.72 sits at the NBC 1.7 threshold
-(static procedure still permitted with the forces NBC prescribes), and
-partial-wind torsion (Case B) is resisted mostly by the shear-tab perimeter
-frames, which were not designed as an SFRS. Tremblay's ENGR 522 practice is
-the MFP pair (SFRS on the perimeter, interior gravity columns on shear tabs);
-the all-gridline space frame is a common idealization, heavier on connections.
+SFRS on the perimeter and the plan is symmetric, so the layout is allowed;
+partial-wind torsion (NBC Case B) is still resisted partly by the shear-tab
+gravity frames, which were not designed as an SFRS - state this when the
+layout is presented.
