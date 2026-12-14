@@ -150,16 +150,19 @@ for case, src, key, K, grp, site, N, gyp, mat in MAS:
 # C moderate: C3 over by 5-15 %, or a code provision only partly applied, or the design did not converge
 # D major: C3 over by > 15 %, a code limit exceeded (height / system), or the design is not usable
 C97 = json.load(open('out/check97.json')) if os.path.exists('out/check97.json') else {}
+CL3 = 'C3 (W310×97) is Class 3 but is part of the seismic SFRS; S16-24 requires Class 1/2 for these columns'
 SPECIAL = {
-    'M_S1E': ('B', 'C3 is Class 3 in a braced bay; S16 27.5.5.3 wants Class 1/2 — accepted as a project assumption'),
-    'M_S1VE': ('B', 'C3 is Class 3 in a braced bay; S16 27.5.5.3 wants Class 1/2 — accepted as a project assumption'),
-    'M_E1': ('B', 'C3 is Class 3 in a braced bay; S16 27.5.5.3 wants Class 1/2 — accepted as a project assumption'),
+    'M_S1E': ('C', CL3 + ' (27.5.5.3, LD CBF braced-bay column). Strength is fine (0.52)'),
+    'M_S1VE': ('C', CL3 + ' (27.5.5.3, LD CBF braced-bay column). Strength is fine (0.48)'),
+    'M_E1': ('C', CL3 + ' (27.5.5.3, LD CBF braced-bay column). Strength is fine (0.48)'),
+    'M_E2': ('C', CL3 + ' (Type D EBF column, 27.7). Strength 0.975'),
+    'MFV_107': ('C', 'designed with W310×107 (Class 2); the W310×97 specimen is Class 3 in the Type MD MRF (27.2.3.1 needs Class 1/2) and at 1.001 in strength'),
     'MFC_G13': ('D', 'design did not converge; C3 in the MRF is wind-governed and sheds gravity — not usable'),
-    'S1E': ('C', 'his: Clause 27 capacity design applied to C3 only (the other braced-bay columns are not capacity-designed); C3 Class 3 in a braced bay'),
-    'E1': ('B', 'his: C3 Class 3 in a braced bay (Type LD CBF) — project assumption'),
+    'S2E': ('D', 'his: C3 is in the Type LD MRF but is Class 3 (27.4 needs Class 1, or Class 2 with the strong-column check); his own output shows strong-column/weak-beam ratio 0.25 (min, needs ≥ 1.0; 0.43 at C3’s joint) and C3 panel-zone demand 7.8× the capacity (doublers needed, not designed)'),
+    'S1E': ('C', 'his: ' + CL3 + ' (27.5.5.3); Clause 27 capacity design applied to C3 only, not to the other braced-bay columns'),
+    'E1': ('C', 'his: ' + CL3 + ' (27.5.5.3, LD CBF braced-bay column)'),
+    'E2': ('C', 'his: ' + CL3 + ' (Type D EBF column, 27.7)'),
     'T2': ('D', 'his: CLT platform shear walls are limited to 30 m (NBC 2020 Table 4.1.8.9); T2 is 41.9 m'),
-    'S2E': ('A', 'his own checks pass (not rechecked by us)'),
-    'E2': ('A', 'his own checks pass; our redesign M_E2 also passes (0.975)'),
 }
 
 
@@ -238,7 +241,7 @@ notes = [('Notes', ''),
          ('Fmax', 'Largest C3 force in the hybrid fire run (EN 1993-1-2 heating, linear K_NS spring; Masoud’s timber_hybrid for glulam). Glulam does not expand, so Fmax = P0.'),
          ('Gypsum', '15.9 mm Type X layers on C3: 2 on the 10+ storey steel buildings, 1 on the 6-storey ones. EMTC = encapsulated mass timber construction.'),
          ('Gravity-target options', 'Designs sized so C3 sits near 100 % with a gravity combination governing: M_S01_11, M_S1W_G65, M_S1V_G72, MFP_G11 (wind still governs, see status), TA4_P_G62, TA4_C_G73, TB8_3350_P, TB8_4000_C.'),
-         ('Design-criteria grade', 'A = fully meets NBC 2020 + CSA S16-24 / O86:24 as designed. B = minor: C3 over by up to 5 %, compliant only through a stated project assumption (e.g. Class 3 C3 in a braced bay), or at the limit with the W310×97 swap. C = moderate: C3 over by 5–15 %, a code provision only partly applied, or the design did not converge. D = major: C3 over by more than 15 %, a code limit exceeded (height or system), or not usable. Masoud’s rows are graded from his own checks unless we rechecked them.'),
+         ('Design-criteria grade', 'A = fully meets NBC 2020 + CSA S16-24 / O86:24 as designed. B = minor: C3 over by up to 5 %. C = moderate: C3 over by 5–15 %, a code requirement not met although strength is fine (e.g. Class 3 C3 in a seismic SFRS), a provision only partly applied, or the design did not converge. D = major: C3 over by more than 15 %, a code limit exceeded (height or system), or not usable. Masoud’s rows are graded from his own checks unless we rechecked them.'),
          ('Formulas', 'Columns M, S and U are live formulas on K/L, Q/R and T/R.')]
 for i, (a, b_) in enumerate(notes, 1):
     n.cell(i, 1, a).font = Font(name=F, bold=True); c = n.cell(i, 2, b_); c.font = Font(name=F); c.alignment = Alignment(wrap_text=True, vertical='top')
