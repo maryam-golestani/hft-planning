@@ -499,6 +499,7 @@ def design(lay, maxit=25, verbose=True):
 CASES = {  # key: (bays, bay mm, storeys, layout)
     'TA4_P': (4, 6000.0, 4, 'P'), 'TA4_C': (4, 6000.0, 4, 'C'),
     'TA5_P': (4, 6000.0, 5, 'P'),
+    'TA4_P_G64': (4, 6400.0, 4, 'P'), 'TA4_C_G70': (4, 7000.0, 4, 'C'), 'TA4_P_G62': (4, 6200.0, 4, 'P'), 'TA4_C_G73': (4, 7300.0, 4, 'C'), 'TA4_C_G71': (4, 7100.0, 4, 'C'),     # gravity-governed, C3 about 100 %
 }
 
 
@@ -506,7 +507,7 @@ if __name__ == '__main__':
     for key in sys.argv[1:]:
         if key in CASES: nx, s_, n, lay = CASES[key]
         else:                              # e.g. TB8_3200_P = 12 storeys, 8 x 8 bays of 3200 mm, layout P
-            p, s_, lay = key.split('_'); nx, n, s_ = int(p[2:] or 4), 12, float(s_)
+            p, s_, lay = key.split('_')[:3]; nx, n, s_ = int(p[2:] or 4), 12, float(s_)
         configure(nx, s_, n)
         r = design(lay, maxit=int(__import__("os").environ.get("MAXIT", 30))); r.update(key=key, bays=nx, bay=s_, storeys=n, storey_h=H)
         json.dump(r, open(f'out/timber_{key}.json', 'w'), indent=1, default=str)

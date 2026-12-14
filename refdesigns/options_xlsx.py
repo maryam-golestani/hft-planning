@@ -1,0 +1,197 @@
+"""Excel workbook of every option so far (ours + Masoud's).   python options_xlsx.py /tmp/hd.json out.xlsx"""
+import json, re, sys, html as H, os
+from openpyxl import Workbook
+from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
+from openpyxl.utils import get_column_letter
+import model
+
+hd = json.load(open(sys.argv[1])); OUTF = sys.argv[2]
+D = json.load(open('out/designs.json'))
+KPS_S, KPS_T, KPS_TM = 654.4, 260.0, 242.5          # EA/L: W310x97; our glulam (3.5 m); Masoud's glulam (3.81 m model)
+CU_S, CU_T, CU_TM = 3484.0, 1600.0, 1542.0
+
+# scenario / status text from the tool's options table
+page = open('../hfp-tool-draft.html').read()
+i0 = page.index('<h3>All options'); tab = page[i0:page.index('</table>', i0)]
+TXT = {}
+for r in re.findall(r'<tr[^>]*>.*?</tr>', tab, flags=re.S):
+    c = [H.unescape(re.sub('<[^>]+>', '', re.sub(r'<sub>(.*?)</sub>', r'\1', x))).strip() for x in re.findall(r'<td[^>]*>(.*?)</td>', r, flags=re.S)]
+    if len(c) == 13: TXT[c[0].replace(' Masoud', '').strip()] = dict(scen=c[2], status=c[12])
+
+rows = []
+
+
+def bays(b):
+    if b.get('bx'): return '-'.join(f'{x / 1000:g}' for x in b['bx']) + ' m'
+    return f"{b.get('nx', 4)} × {b.get('sx', 6000) / 1000:g} m"
+
+
+def fire_lin(e):
+    r = [x for x in e['fire'] if x.get('spring') == 'linear'][0]; h = r['hist']
+    m = max(h, key=lambda x: x['F']); f = r.get('fail')
+    end = f"{f['t']:.0f} min" if f else '> 180 min'
+    return m['F'], (m['t'] if m['F'] > h[0]['F'] * 1.001 else 0), end
+
+
+NEW = {'M_S01_6': ('perimeter bracing only, 6 storeys (braced twin of MFP_66)', 'meets code; pairs with MFP_66'),
+       'M_S1W_6': ('chevrons beside C3, 6 storeys (braced twin of MFC_66)', 'meets code'),
+       'MFP_G11': ('perimeter MRFs, C3 on shear tabs, 11 storeys — gravity-target option', 'C3 at 0.99 but wind+gravity governs (gravity alone 0.91): wind bending from drift always adds ~0.1'),
+       'MFC_G13': ('central MRFs through C3, 13 storeys — gravity-target option', 'not converged; C3 in the MRF sheds gravity to the stiff frame and is wind-governed — not usable'),
+       'M_S01_11': ('perimeter bracing only, 11 storeys — gravity-target option', ''),
+       'M_S1W_G65': ('chevrons beside C3, 6.5 m bays — gravity-target option', ''),
+       'M_S1V_G72': ('V braces into C3’s top, 7.2 m bays — gravity-target option', '')}
+
+
+def grp_steel(k):
+    b = model.BUILD[k]
+    if b['sys'] == 'mf': return 'Steel moment frame'
+    if b.get('c3b') in ('none', 'X_end') or k.startswith('M_S01') or k == 'M_W1': return 'Steel braced — low restraint'
+    return 'Steel braced — high restraint'
+
+
+for k, e in D.items():
+    if k == 'steel_T': continue
+    b = model.BUILD[k]
+    Fm, tp, end = fire_lin(e)
+    t = TXT.get(k, {}); n = NEW.get(k, ('', ''))
+    gl = e['C3']['loads'].get('1.25D+1.5L+1.0S', {}).get('ratio')
+    gov = re.sub(r'^C\w*\s+', '', e['C3']['gov'].get('combo', '')); gov = re.sub(r'\s+[+-][XY]$', '', gov)
+    rows.append(dict(case=k, by='Ours', grp=grp_steel(k), site={'WPG': 'Winnipeg'}.get(b['site'], 'Vancouver'),
+                     scen=t.get('scen') or n[0], N=b['N'], bays=bays(b), gyp=2 if b['N'] >= 10 else 1,
+                     sec='W310×97' + (' (designed W310×107)' if k.endswith('_107') else ''), K=e['Kc3'], KPS=KPS_S,
+                     eta=e['C3']['ratio'], gov=gov, grav=gl, P0=e['P0'], Cu=CU_S, Fmax=Fm, tpk=tp, end=end,
+                     status=(t.get('status') or n[1] or ('meets NBC 2020 / S16-24' if e['converged'] and e['C3']['ratio'] <= 1.0 else ''))))
+    if not e['converged']: rows[-1]['status'] = (rows[-1]['status'] + '; design not converged').strip('; ')
+    if e['C3']['ratio'] > 1.0 and 'over' not in rows[-1]['status']: rows[-1]['status'] = f"C3 over capacity ({e['C3']['ratio']:.2f}); " + rows[-1]['status']
+
+# heated braces into C3 (M_S1V)
+if os.path.exists('out/firebrace_M_S1V.json'):
+    fb = json.load(open('out/firebrace_M_S1V.json')); e = D['M_S1V']
+    for tag, nm, sc in (('protected', 'M_S1V_BF', 'M_S1V with the two storey-1 braces into C3’s top heated (protected like C3)'),
+                        ('unprotected', 'M_S1V_BFu', 'same, braces unprotected (sensitivity)')):
+        s = fb[tag]['summary']; f = s['fail']
+        rows.append(dict(case=nm, by='Ours', grp='Steel braced — high restraint', site='Winnipeg', scen=sc, N=12, bays='4 × 6 m', gyp=2,
+                         sec='W310×97', K=fb[tag]['K_all'], KPS=KPS_S, eta=e['C3']['ratio'], gov='1.25D+1.5L+0.4W',
+                         grav=e['C3']['loads']['1.25D+1.5L+1.0S']['ratio'], P0=fb[tag]['hist'][0]['F'], Cu=CU_S, Fmax=s['Fmax'], tpk=s['t_peak'],
+                         end=(f"{f['t']:.0f} min" if f else '> 180 min'),
+                         status=f"restraint falls to K = {fb[tag]['K_rest']} kN/mm after the heated braces buckle; load comes back to C3 when they do"))
+
+# timber (ours)
+TSC = {'P': 'glulam chevrons in the middle half of each facade', 'C': 'perimeter chevrons + chevrons in the two bays beside C3'}
+for f in sorted(os.listdir('out')):
+    m = re.match(r'timber_(T[AB]\d.*)\.json$', f)
+    if not m or f.startswith('timber_TB_'): continue
+    k = m.group(1); r = json.load(open('out/' + f)); c = r['C3']; fi = r.get('fire') or {}
+    lay = r['layout']; N = r['storeys']; bay = r['bay']
+    end = f"{fi['fail']['t']:.0f} min" if fi.get('fail') else '> 180 min'
+    st = []
+    if not r['converged']: st.append('design not converged')
+    if c['ratio'] > 1.0: st.append(f"C3 over capacity ({c['ratio']:.2f}) — superseded")
+    if '_G' in k or (N == 12 and bay not in (3200.0, 3600.0)): st.insert(0, 'gravity-target option')
+    st.append('Winnipeg only (NBC timber braced-frame height limits); ductile dowel connections')
+    rows.append(dict(case=k, by='Ours', grp='Mass timber', site='Winnipeg', scen=f"{N} storeys, {r['bays']} × {bay / 1000:g} m bays, {TSC[lay]}",
+                     N=N, bays=f"{r['bays']} × {bay / 1000:g} m", gyp='EMTC', sec='glulam 297×298', K=r['K'], KPS=KPS_T, eta=c['ratio'],
+                     gov=re.sub(r'^C\d\s+', '', c['gov']) + (' (K_D 0.65)' if 'C1' in c['gov'] else ''), grav=c['grav'], P0=c['P0'], Cu=CU_T,
+                     Fmax=fi.get('Fmax', c['P0']), tpk=0, end=end, status='; '.join(st)))
+
+# Masoud's latest cases
+BC, FI = hd['braced_c3.json'], hd['fire.json']
+
+
+def mgov(key):
+    a = hd[f'ambient_{key}.json']['c3']
+    u, n = max((v['u'], n) for n, v in a.items() if not n.startswith('Fire'))
+    g = a.get('C2 1.25D+1.5L+1.0S', {}).get('u')
+    return u, re.sub(r'\s*\(.*\)$', '', re.sub(r'^C\d+\s+', '', n)), g
+
+
+def lin(runs, K=None):
+    for r in runs:
+        if r.get('spring', 'linear') == 'linear' and r.get('heat', 'en') == 'en' and r['load'] == 'D+0.25L+0.25S' and \
+                (K is None or abs(float(r['K']) - K) < 0.05):
+            return r
+
+
+def mend(r):
+    f = r.get('fail')
+    if f and f != 'None':
+        f = eval(f) if isinstance(f, str) else f; return f"{f['t']:.0f} min"
+    return '> 180 min'
+
+
+MAS = [('S2', 'fire', 'S2', 70.525, 'Steel moment frame', 'Winnipeg', 6, 1, 's'), ('S2E', 'bc', 'S2E', None, 'Steel moment frame', 'Vancouver', 6, 1, 's'),
+       ('S0', 'fire', 'S01', 0.0, 'Steel braced — low restraint', 'Winnipeg', 12, 2, 's'), ('S1', 'fire', 'S01', 15.104, 'Steel braced — low restraint', 'Winnipeg', 12, 2, 's'),
+       ('W1', 'bc', 'W1', None, 'Steel braced — low restraint', 'Winnipeg', 12, 2, 's'),
+       ('S1W', 'bc', 'S1W', None, 'Steel braced — high restraint', 'Winnipeg', 12, 2, 's'), ('S1V', 'bc', 'S1V', None, 'Steel braced — high restraint', 'Winnipeg', 12, 2, 's'),
+       ('W2', 'bc', 'W2', None, 'Steel braced — high restraint', 'Winnipeg', 12, 2, 's'), ('S1E', 'bc', 'S1E', None, 'Steel braced — high restraint', 'Vancouver', 12, 2, 's'),
+       ('E1', 'bc', 'E1', None, 'Steel braced — high restraint', 'Vancouver', 12, 2, 's'), ('E2', 'bc', 'E2', None, 'Steel braced — high restraint', 'Vancouver', 12, 2, 's'),
+       ('T0', 'fire', 'T01', 0.0, 'Mass timber', 'Winnipeg', 4, 1, 't'), ('T1', 'fire', 'T01', 7.83, 'Mass timber', 'Winnipeg', 4, 1, 't'),
+       ('T2', 'fire', 'T2', 34.943, 'Mass timber', 'Winnipeg', 11, 1, 't')]
+MBAYS = {'T2': '3 × 4 m grid'}
+for case, src, key, K, grp, site, N, gyp, mat in MAS:
+    u, g, gr = mgov(key)
+    if src == 'bc':
+        v = BC[key]; r = lin(v['runs']); K = v['K']; P0 = v['P0']
+    else:
+        v = FI[case]; r = lin(v['runs'], K); P0 = float(v['P0'])
+    m = max(r['hist'], key=lambda x: x['F'])
+    t = TXT.get(case, {})
+    rows.append(dict(case=case, by='Masoud', grp=grp, site=site, scen=t.get('scen', ''), N=N, bays=MBAYS.get(case, '4 × 6 m'), gyp=gyp,
+                     sec='W310×97' if mat == 's' else 'glulam 297×298', K=K, KPS=KPS_S if mat == 's' else KPS_TM, eta=u, gov=g, grav=gr,
+                     P0=P0, Cu=CU_S if mat == 's' else CU_TM, Fmax=m['F'], tpk=(m['t'] if m['F'] > P0 * 1.001 else 0), end=mend(r),
+                     status=t.get('status', '')))
+
+ORDER = ['Steel moment frame', 'Steel braced — low restraint', 'Steel braced — high restraint', 'Mass timber']
+rows.sort(key=lambda r: (ORDER.index(r['grp']), r['by'] != 'Masoud', r['case']))
+
+# ---------- workbook ----------
+wb = Workbook(); ws = wb.active; ws.title = 'All options'
+F = 'Arial'; thin = Side(style='thin', color='BFBFBF')
+hdr = ['Case', 'By', 'Frame type', 'Site', 'Scenario', 'Storeys', 'Bays', 'Gypsum layers on C3', 'C3 section',
+       'K_NS (kN/mm)', 'K_PS = EA/L (kN/mm)', 'Stiffness ratio K_NS/K_PS', 'C3 utilization in design (worst)',
+       'Governing load combination', 'Gravity-only utilization (1.25D+1.5L+1.0S)', 'P0 = D+0.25L+0.25S (kN)', 'Cu, no φ (kN)',
+       'Utilization at start of fire P0/Cu', 'Fmax in hybrid fire run (kN)', 'Max utilization during fire Fmax/Cu',
+       'Time of Fmax (min)', 'End of run', 'Status / notes']
+ws.append(hdr)
+for c in ws[1]:
+    c.font = Font(name=F, bold=True, color='FFFFFF'); c.fill = PatternFill('solid', fgColor='404040')
+    c.alignment = Alignment(wrap_text=True, vertical='center', horizontal='center'); c.border = Border(top=thin, bottom=thin, left=thin, right=thin)
+blue = PatternFill('solid', fgColor='DCE9FB'); grpfill = PatternFill('solid', fgColor='EDEDED')
+cur = None; rr = 2
+for r in rows:
+    if r['grp'] != cur:
+        cur = r['grp']; ws.cell(rr, 1, cur).font = Font(name=F, bold=True)
+        for cc in range(1, len(hdr) + 1): ws.cell(rr, cc).fill = grpfill
+        rr += 1
+    vals = [r['case'], r['by'], r['grp'], r['site'], r['scen'], r['N'], r['bays'], r['gyp'], r['sec'], round(r['K'], 2), r['KPS'],
+            f'=J{rr}/K{rr}', round(r['eta'], 3), r['gov'], (round(r['grav'], 3) if r['grav'] is not None else None), round(r['P0'], 1), r['Cu'],
+            f'=P{rr}/Q{rr}', round(r['Fmax'], 1), f'=S{rr}/Q{rr}', r['tpk'], r['end'], r['status']]
+    for cc, v in enumerate(vals, 1):
+        c = ws.cell(rr, cc, v); c.font = Font(name=F, size=10, color=('0B3D91' if r['by'] == 'Masoud' else '000000'))
+        c.alignment = Alignment(wrap_text=cc in (5, 14, 23), vertical='top'); c.border = Border(top=thin, bottom=thin, left=thin, right=thin)
+        if r['by'] == 'Masoud': c.fill = blue
+    for cc, fmt in ((10, '0.00'), (11, '0.0'), (12, '0.000'), (13, '0.00'), (15, '0.00'), (16, '#,##0'), (17, '#,##0'), (18, '0.00'), (19, '#,##0'), (20, '0.00'), (21, '0')):
+        ws.cell(rr, cc).number_format = fmt
+    if r['eta'] > 1.0 + 1e-9: ws.cell(rr, 13).font = Font(name=F, size=10, bold=True, color='C00000')
+    rr += 1
+widths = [13, 8, 24, 10, 46, 8, 14, 9, 16, 10, 10, 11, 11, 24, 12, 11, 9, 11, 11, 11, 9, 11, 50]
+for i, w in enumerate(widths, 1): ws.column_dimensions[get_column_letter(i)].width = w
+ws.row_dimensions[1].height = 58; ws.freeze_panes = 'B2'; ws.auto_filter.ref = f'A1:{get_column_letter(len(hdr))}{rr - 1}'
+
+n = wb.create_sheet('Notes')
+notes = [('Notes', ''),
+         ('Blue rows', 'Masoud’s cases, from his current main branch data (data/hfp-data.js); not rechecked by us except where the status says so.'),
+         ('Stiffness ratio', 'K_NS / K_PS: substructure axial stiffness at C3 (building with C3 removed, unit load at C3’s top) over the specimen’s EA/L.'),
+         ('K_PS', 'W310×97: 654.4 kN/mm (L 3759 mm). Glulam 297×298: 260 kN/mm in our timber designs (3.5 m storey), 242.5 kN/mm in Masoud’s model.'),
+         ('C3 utilization in design', 'Worst ratio over all NBC 2020 combinations: CSA S16-24 (steel) or CSA O86:24 (timber), incl. dynamic wind, notional loads, U2 and, in Vancouver, Clause 27 capacity design.'),
+         ('Gravity-only utilization', 'C3 ratio under 1.25D + 1.5L + 1.0S alone (live-load reduction applied).'),
+         ('Cu', 'Unfactored buckling resistance (no φ): W310×97 3484 kN (KL 3.81 m, weak axis); our glulam 1600 kN (KL 3.5 m, K_D 1.0); Masoud’s glulam 1542 kN (KL 3.81 m).'),
+         ('P0', 'C3 force at the start of the fire test, D + 0.25L + 0.25S.'),
+         ('Fmax', 'Largest C3 force in the hybrid fire run (EN 1993-1-2 heating, linear K_NS spring; Masoud’s timber_hybrid for glulam). Glulam does not expand, so Fmax = P0.'),
+         ('Gypsum', '15.9 mm Type X layers on C3: 2 on the 10+ storey steel buildings, 1 on the 6-storey ones. EMTC = encapsulated mass timber construction.'),
+         ('Gravity-target options', 'Designs sized so C3 sits near 100 % with a gravity combination governing: M_S01_11, M_S1W_G65, M_S1V_G72, MFP_G11 (wind still governs, see status), TA4_P_G62, TA4_C_G73, TB8_3350_P, TB8_4000_C.'),
+         ('Formulas', 'Columns L, R and T are live formulas on J/K, P/Q and S/Q.')]
+for i, (a, b_) in enumerate(notes, 1):
+    n.cell(i, 1, a).font = Font(name=F, bold=True); c = n.cell(i, 2, b_); c.font = Font(name=F); c.alignment = Alignment(wrap_text=True, vertical='top')
+n.column_dimensions['A'].width = 26; n.column_dimensions['B'].width = 120
+wb.save(OUTF); print(len(rows), 'rows ->', OUTF)

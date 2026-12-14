@@ -764,3 +764,12 @@ def c3_stiffness(key, N=None, conn=None):
 for _k, _b in BUILD.items():
     if _b.get('site') == 'VAN':
         _b['site'] = 'VAN20'
+
+# 2026-12-14: gravity-governed options (C3 W310x97 at about 100 % under a gravity-principal combination)
+BUILD['MFP_G11'] = dict(BUILD['MFP_66'], N=11); MFLINES['MFP_G11'] = MFLINES['MFP_66']; LOADS['MFP_G11'] = dict(LOADS['MFP_66']); CONN['MFP_G11'] = CONN['MFP_66']
+BUILD['MFC_G13'] = dict(BUILD['MFC_66'], N=13); MFLINES['MFC_G13'] = MFLINES['MFC_66']; LOADS['MFC_G13'] = dict(LOADS['MFC_66']); CONN['MFC_G13'] = CONN['MFC_66']
+BUILD['M_S01_11'] = dict(BUILD['M_S01'], N=11)
+BUILD['M_S1W_G65'] = dict(BUILD['M_S1W'], sx=6500.0, sy=6500.0)
+BUILD['M_S1V_G72'] = dict(BUILD['M_S1V'], sx=7200.0, sy=7200.0)
+for _k in ('M_S01_11', 'M_S1W_G65', 'M_S1V_G72'):
+    LOADS[_k] = dict(LOADS['S01']); CONN[_k] = CONN['S01']
