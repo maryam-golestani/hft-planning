@@ -390,11 +390,12 @@ def design(lay, maxit=25, verbose=True):
                 Dk = abs(dd[k][ix] - (dd[k - 1][ix] if k > 1 else 0)) * 1.4
                 u = max(u, 1.0 / max(0.2, 1 - Pk * Dk / (1.4 * Vk * H)))
             U2[ax] = u
-        combos = [('C1 1.4D', dict(D=1.4), None), ('C2 1.25D+1.5L+0.5S', dict(D=1.25, L=1.5, S=0.5), 'std'),
-                  ('C3 1.25D+1.5S+0.5L', dict(D=1.25, S=1.5, L=0.5), 'std')]
+        combos = [('C1 1.4D', dict(D=1.4), None), ('C2 1.25D+1.5L+1.0S', dict(D=1.25, L=1.5, S=1.0), 'std'),   # NBC 2020 Table 4.1.3.2.-A
+                  ('C3 1.25D+1.5S+1.0L', dict(D=1.25, S=1.5, L=1.0), 'std')]
         for ax in ('X', 'Y'):
             for sg in (1, -1):
                 combos += [(f'C4 1.25D+1.4W+0.5L {"+" if sg > 0 else "-"}{ax}', dict(D=1.25, L=0.5, **{'W' + ax: 1.4 * sg * U2[ax]}), 'short'),
+                           (f'C4s 1.25D+1.4W+0.5S {"+" if sg > 0 else "-"}{ax}', dict(D=1.25, S=0.5, **{'W' + ax: 1.4 * sg * U2[ax]}), 'short'),
                            (f'C5 0.9D+1.4W {"+" if sg > 0 else "-"}{ax}', dict(D=0.9, **{'W' + ax: 1.4 * sg * U2[ax]}), 'short')]
         res = {}; ratio = {}
         for t, e in M.el.items():
@@ -476,7 +477,7 @@ def design(lay, maxit=25, verbose=True):
     # fire-interface quantities
     tC3 = [t for t, e in M.el.items() if e['kind'] == 'spec'][0]
     P0 = (R['D'][0][tC3][0] + 0.25 * R['L'][0][tC3][0] + 0.25 * R['S'][0][tC3][0]) / 1e3
-    Pgrav = (1.25 * R['D'][0][tC3][0] + 1.5 * R['L'][0][tC3][0] * llr(S * S / 1e6 * N) + 0.5 * R['S'][0][tC3][0]) / 1e3
+    Pgrav = (1.25 * R['D'][0][tC3][0] + 1.5 * R['L'][0][tC3][0] * llr(S * S / 1e6 * N) + 1.0 * R['S'][0][tC3][0]) / 1e3
     Mk = build(sec, lay, with_c3=False)
     _, _, uz = run_case(Mk, 'unit'); K = 1000.0 / abs(uz) / 1000.0           # kN/mm
     ops.wipe()

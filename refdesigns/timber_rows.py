@@ -5,7 +5,8 @@ import json, re
 KEYS = [('TA4_P', '4 × 4 bays of 6 m (steel-frame geometry), chevrons in the middle half of each facade'),
         ('TA4_C', 'same + chevrons in the two bays beside C3 (timber twin of steel S1W)'),
         ('TB8_3200_P', '8 × 8 bays of 3.2 m (25.6 m plan), chevrons in the middle half of each facade'),
-        ('TB8_3200_C', 'same + chevrons in the two bays beside C3')]
+        ('TB8_3200_C', 'same + chevrons in the two bays beside C3'),
+        ('TB8_3600_C', '8 \u00d7 8 bays of 3.6 m (28.8 m plan), chevrons in the middle half of each facade + the two bays beside C3 (load matched to TB8_3200_P)')]
 
 
 def row(key, scen):
@@ -25,7 +26,7 @@ def row(key, scen):
 
 
 html = open('../hfp-tool-draft.html').read()
-start = html.index('<tr class="grp"><td colspan="13">Mass timber, braced (to be designed)</td></tr>')
+start = html.index('<tr class="grp"><td colspan="13">Mass timber')
 end = html.index('</table>', start)
 rows = ['<tr class="grp"><td colspan="13">Mass timber braced frames, office (CUrisk O12-CLT construction), C3 = glulam 297×298 on the main floor</td></tr>']
 rows += [row(k, s) for k, s in KEYS]
