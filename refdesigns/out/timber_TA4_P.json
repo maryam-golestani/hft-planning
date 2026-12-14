@@ -1,6 +1,51 @@
 {
  "layout": "P",
  "converged": true,
+ "seismic": {
+  "X": {
+   "T": 0.399,
+   "V_kN": 143.4,
+   "V_W": 0.016,
+   "drift": 0.00022
+  },
+  "Y": {
+   "T": 0.399,
+   "V_kN": 143.4,
+   "V_W": 0.016,
+   "drift": 0.00022
+  }
+ },
+ "storey_check": {
+  "1": {
+   "perimeter_braces": 0.139,
+   "c3_line_braces": 0,
+   "columns": 0.95,
+   "beams": 0.971,
+   "governing_brace": "C4 1.25D+1.4W+0.5L A -X"
+  },
+  "2": {
+   "perimeter_braces": 0.112,
+   "c3_line_braces": 0,
+   "columns": 0.492,
+   "beams": 0.971,
+   "governing_brace": "C4 1.25D+1.4W+0.5L A +X"
+  },
+  "3": {
+   "perimeter_braces": 0.099,
+   "c3_line_braces": 0,
+   "columns": 0.184,
+   "beams": 0.971,
+   "governing_brace": "C2w 1.25D+1.5L+0.4W A +X"
+  },
+  "4": {
+   "perimeter_braces": 0.061,
+   "c3_line_braces": 0,
+   "columns": 0.081,
+   "beams": 0.795,
+   "governing_brace": "C3w 1.25D+1.5S+0.4W A +X"
+  }
+ },
+ "transfer": null,
  "T": {
   "X": 0.3991283351552241,
   "Y": 0.39912322219368346

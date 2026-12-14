@@ -91,7 +91,7 @@ for f in sorted(os.listdir('out')):
     st = []
     if not r['converged']: st.append('design not converged')
     if c['ratio'] > 1.0: st.append(f"C3 over capacity ({c['ratio']:.2f}) — superseded")
-    if k == 'TA4_D3_G645': st.insert(0, 'RECOMMENDED timber match for W2: stiffness ratio ≈ 0.2, C3 near 100 %')
+    if k == 'TA4_D3_G645': st.insert(0, 'RECOMMENDED timber match for W2: stiffness ratio ≈ 0.2, C3 near 100 %; storeys 1–2 shear taken by the perimeter braces (≤ 0.15); level-2 diaphragm transfer 169 kN factored = 3.3 kN/m shear flow (CLT spline detail to be designed)')
     elif '_G' in k or (N == 12 and bay not in (3200.0, 3600.0)): st.insert(0, 'gravity-target option')
     st.append('Winnipeg only (NBC timber braced-frame height limits); ductile dowel connections')
     rows.append(dict(case=k, by='Ours', grp='Mass timber', site='Winnipeg', scen=f"{N} storeys, {r['bays']} × {bay / 1000:g} m bays, {TSC[lay]}",
@@ -260,6 +260,7 @@ notes = [('Notes', ''),
          ('Gypsum', '15.9 mm Type X layers on C3: 2 on the 10+ storey steel buildings, 1 on the 6-storey ones. EMTC = encapsulated mass timber construction.'),
          ('Gravity-target options', 'Designs sized so C3 sits near 100 % with a gravity combination governing: M_S01_11, M_S1W_G65, M_S1V_G72, MFP_G11 (wind still governs, see status), TA4_P_G62, TA4_C_G73, TB8_3350_P, TB8_4000_C.'),
          ('Design-criteria grade', 'A = fully meets NBC 2020 + CSA S16-24 / O86:24 as designed. B = minor: C3 over by up to 5 %. C = moderate: C3 over by 5–15 %, a code requirement not met although strength is fine (e.g. Class 3 C3 in a seismic SFRS), a provision only partly applied, or the design did not converge. D = major: C3 over by more than 15 %, a code limit exceeded (height or system), or not usable. Masoud’s rows are graded from his own checks unless we rechecked them.'),
+         ('Timber checks', 'Our timber designs are checked for NBC 2020 wind cases A–D (incl. 0.15 B eccentricity), wind as companion load (1.25D+1.5L+0.4W), seismic ESFP for Winnipeg (Rd = Ro = 1.5, wind governs), h/500 drift, O86:24 members and ductile brace connections. Not yet designed for any timber option: CLT diaphragm panel connections, chords/collectors, hold-downs and foundations.'),
          ('Formulas', 'Stiffness ratio, utilization at start of fire and max utilization during fire are live formulas on the K_NS, K_PS, P0, Cu and Fmax columns.'),
          ('Red text', 'Options graded C or D (not up to the design criteria in a significant way) are in red.')]
 for i, (a, b_) in enumerate(notes, 1):

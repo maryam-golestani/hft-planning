@@ -228,6 +228,9 @@ def run_case(M, case, Fw=None, ax=None):
     elif case == 'W':
         for k, F in Fw.items():
             ops.load(M.masters[k], F if ax == 'X' else 0.0, F if ax == 'Y' else 0.0, 0, 0, 0, 0)
+    elif case == 'T':           # storey torques (N mm) at the diaphragm masters
+        for k, Mz in Fw.items():
+            ops.load(M.masters[k], 0, 0, 0, 0, 0, Mz)
     elif case == 'unit':        # 1 kN down at C3's top
         ops.load(nid(C3[0], C3[1], 1), 0, 0, -1000.0, 0, 0, 0)
     solve()
@@ -382,7 +385,31 @@ def design(lay, maxit=25, verbose=True):
         for c in ('D', 'L', 'S'):
             R[c] = run_case(M, c)
         for ax in ('X', 'Y'):
-            R['W' + ax] = run_case(M, 'W', wind_forces(W[ax]['Cg'], ax, W[ax]['proc']), ax)
+            Fw_ = wind_forces(W[ax]['Cg'], ax, W[ax]['proc'])
+            R['W' + ax] = run_case(M, 'W', Fw_, ax)
+            Bw_ = NY * S if ax == 'X' else NX * S                    # NBC 4.1.7.3: cases B/D eccentricity 0.15 x width
+            R['TW' + ax] = run_case(M, 'T', {k: F * 0.15 * Bw_ for k, F in Fw_.items()})
+        # seismic, NBC 2020 4.1.8.11 ESFP (timber braced frame with ductile connections, Type LD: Rd = Ro = 1.5)
+        SA = {0.2: 0.054, 0.5: 0.032, 1.0: 0.017, 2.0: 0.0078, 5.0: 0.0021, 10.0: 0.0007}       # Winnipeg, site class C
+        def Sof(Tq):
+            ks = sorted(SA)
+            if Tq <= ks[0]: return SA[ks[0]]
+            for a_, b_ in zip(ks, ks[1:]):
+                if Tq <= b_: return SA[a_] + (SA[b_] - SA[a_]) * (Tq - a_) / (b_ - a_)
+            return SA[ks[-1]]
+        hn = N * H / 1000.0; Ta = 0.025 * hn; RdRo = 1.5 * 1.5
+        wk = {k: ((LD['Droof'] + 0.25 * LD['S']) if k == N else LD['D']) * NX * NY * S * S for k in range(1, N + 1)}
+        Wt = sum(wk.values()); SEIS = {}
+        for ax in ('X', 'Y'):
+            Td = min(T[ax], 2.0 * Ta)
+            V = max(Sof(Td), Sof(2.0)) * Wt / RdRo; V = min(V, 2.0 / 3.0 * SA[0.2] * Wt / RdRo)
+            sw = sum(wk[k] * k * H for k in wk); Fe = {k: V * wk[k] * k * H / sw for k in wk}
+            R['E' + ax] = run_case(M, 'W', Fe, ax)
+            Dn = (NY if ax == 'X' else NX) * S
+            R['TE' + ax] = run_case(M, 'T', {k: F * 0.10 * Dn for k, F in Fe.items()})
+            dd = R['E' + ax][1]; ix = 0 if ax == 'X' else 1
+            dmax = max(abs(dd[k][ix] - (dd[k - 1][ix] if k > 1 else 0)) for k in dd) * RdRo / H
+            SEIS[ax] = dict(T=round(Td, 3), V_kN=round(V / 1e3, 1), V_W=round(V / Wt, 4), drift=round(dmax, 5))
         # SLS drift (q10 ~ 0.75 q50)
         dr = {}
         for ax, ix in (('X', 0), ('Y', 1)):
@@ -400,11 +427,32 @@ def design(lay, maxit=25, verbose=True):
             U2[ax] = u
         combos = [('C1 1.4D', dict(D=1.4), None), ('C2 1.25D+1.5L+1.0S', dict(D=1.25, L=1.5, S=1.0), 'std'),   # NBC 2020 Table 4.1.3.2.-A
                   ('C3 1.25D+1.5S+1.0L', dict(D=1.25, S=1.5, L=1.0), 'std')]
+        # NBC 2020 4.1.7.3 wind load cases A (full), B (75 % + e = 0.15 B), C (75 % both ways), D (75 % of C + e)
+        WL = []
         for ax in ('X', 'Y'):
             for sg in (1, -1):
-                combos += [(f'C4 1.25D+1.4W+0.5L {"+" if sg > 0 else "-"}{ax}', dict(D=1.25, L=0.5, **{'W' + ax: 1.4 * sg * U2[ax]}), 'short'),
-                           (f'C4s 1.25D+1.4W+0.5S {"+" if sg > 0 else "-"}{ax}', dict(D=1.25, S=0.5, **{'W' + ax: 1.4 * sg * U2[ax]}), 'short'),
-                           (f'C5 0.9D+1.4W {"+" if sg > 0 else "-"}{ax}', dict(D=0.9, **{'W' + ax: 1.4 * sg * U2[ax]}), 'short')]
+                u = U2[ax]
+                WL.append((f'A {"+" if sg > 0 else "-"}{ax}', {'W' + ax: sg * u}))
+                for st in (1, -1):
+                    WL.append((f'B {"+" if sg > 0 else "-"}{ax}{"+e" if st > 0 else "-e"}', {'W' + ax: 0.75 * sg * u, 'TW' + ax: 0.75 * st * u}))
+        for sx in (1, -1):
+            for sy in (1, -1):
+                WL.append((f'C {sx:+d}X{sy:+d}Y', {'WX': 0.75 * sx * U2['X'], 'WY': 0.75 * sy * U2['Y']}))
+                for st in (1, -1):
+                    WL.append((f'D {sx:+d}X{sy:+d}Y{"+e" if st > 0 else "-e"}', {'WX': 0.5625 * sx * U2['X'], 'WY': 0.5625 * sy * U2['Y'],
+                                                                             'TWX': 0.5625 * st * U2['X'], 'TWY': 0.5625 * st * U2['Y']}))
+        for wn, wf in WL:
+            w14 = {k: 1.4 * v for k, v in wf.items()}; w04 = {k: 0.4 * v for k, v in wf.items()}
+            combos += [(f'C4 1.25D+1.4W+0.5L {wn}', dict(D=1.25, L=0.5, **w14), 'short'),
+                       (f'C4s 1.25D+1.4W+0.5S {wn}', dict(D=1.25, S=0.5, **w14), 'short'),
+                       (f'C5 0.9D+1.4W {wn}', dict(D=0.9, **w14), 'short'),
+                       (f'C2w 1.25D+1.5L+0.4W {wn}', dict(D=1.25, L=1.5, **w04), 'std'),
+                       (f'C3w 1.25D+1.5S+0.4W {wn}', dict(D=1.25, S=1.5, **w04), 'std')]
+        for ax in ('X', 'Y'):                           # 1.0D + 1.0E + 0.5L + 0.25S, accidental torsion +/-0.10 Dn
+            for sg in (1, -1):
+                for st in (1, -1):
+                    combos.append((f'C6 1.0D+1.0E+0.5L+0.25S {"+" if sg > 0 else "-"}{ax}{"+t" if st > 0 else "-t"}',
+                                   dict(D=1.0, L=0.5, S=0.25, **{'E' + ax: sg * U2[ax], 'TE' + ax: st * U2[ax]}), 'short'))
         res = {}; ratio = {}
         for t, e in M.el.items():
             worst = (0.0, '')
@@ -492,7 +540,24 @@ def design(lay, maxit=25, verbose=True):
     A = SPEC['b'] * SPEC['d']; Kps = SPEC['E'] * A / H / 1000.0
     Pr_g, _ = comp_res(SPEC['b'], SPEC['d'], H, SPEC['fc'], SPEC['E'], 1.0)
     Cu, _ = comp_res(SPEC['b'], SPEC['d'], H, SPEC['fc'], SPEC['E'], 1.0, phi=1.0)
-    out = dict(layout=lay, converged=not changes, T=T, wind=W, U2=U2, drift={k: round(1 / v) for k, v in dr.items()},
+    # storey-by-storey summary and the diaphragm transfer where the C3-line diagonals start
+    c3l = lambda e: e['kind'] == 'brace' and e['ln'] == C3[1] and e['ax'] == 'X' and e['bay'] in (C3[0] - 1, C3[0])
+    storeys = {}
+    for k in range(1, N + 1):
+        el_k = [(t, e) for t, e in M.el.items() if e['k'] == k]
+        storeys[k] = dict(perimeter_braces=round(max([ratio[t][0] for t, e in el_k if e['kind'] == 'brace' and not c3l(e)] or [0]), 3),
+                          c3_line_braces=round(max([ratio[t][0] for t, e in el_k if c3l(e)] or [0]), 3),
+                          columns=round(max([ratio[t][0] for t, e in el_k if e['kind'] == 'col'] or [0]), 3),
+                          beams=round(max([ratio[t][0] for t, e in el_k if e['kind'] == 'beam'] or [0]), 3),
+                          governing_brace=max([(ratio[t][0], ratio[t][1]) for t, e in el_k if e['kind'] == 'brace'] or [(0, '')])[1])
+    kmin = min([e['k'] for e in M.el.values() if c3l(e)] or [0])
+    transfer = None
+    if kmin > 1:
+        Fh = sum(e.get('Pmax', 0.0) * (S / e['L']) for e in M.el.values() if c3l(e) and e['k'] == kmin)
+        depth = NX * S
+        transfer = dict(level=kmin - 1, F_kN=round(Fh / 1e3, 1), shear_flow_kN_per_m=round(Fh / 2 / depth, 2),
+                        note='horizontal force of the lowest C3-line diagonals (factored envelope), carried by the floor diaphragm to the two perimeter braced lines; shear flow = F / 2 / plan depth')
+    out = dict(layout=lay, converged=not changes, seismic=SEIS, storey_check=storeys, transfer=transfer, T=T, wind=W, U2=U2, drift={k: round(1 / v) for k, v in dr.items()},
                C3=dict(ratio=round(spec[0], 3), gov=spec[1], grav=round(Pgrav * 1e3 / Pr_g, 3), P0=round(P0, 1),
                        P0_Cu=round(P0 * 1e3 / Cu, 3), Cu=round(Cu / 1e3), Pr=round(Pr_g / 1e3)),
                K=round(K, 2), Kps=round(Kps, 1), beta=round(K / Kps, 3),

@@ -1,6 +1,107 @@
 {
  "layout": "C",
  "converged": true,
+ "seismic": {
+  "X": {
+   "T": 1.813,
+   "V_kN": 174.1,
+   "V_W": 0.0042,
+   "drift": 0.00053
+  },
+  "Y": {
+   "T": 1.919,
+   "V_kN": 156.3,
+   "V_W": 0.0038,
+   "drift": 0.00052
+  }
+ },
+ "storey_check": {
+  "1": {
+   "perimeter_braces": 0.326,
+   "c3_line_braces": 0.288,
+   "columns": 0.843,
+   "beams": 0.385,
+   "governing_brace": "C4 1.25D+1.4W+0.5L A -Y"
+  },
+  "2": {
+   "perimeter_braces": 0.291,
+   "c3_line_braces": 0.249,
+   "columns": 0.704,
+   "beams": 0.385,
+   "governing_brace": "C4 1.25D+1.4W+0.5L A -Y"
+  },
+  "3": {
+   "perimeter_braces": 0.278,
+   "c3_line_braces": 0.201,
+   "columns": 0.578,
+   "beams": 0.385,
+   "governing_brace": "C4 1.25D+1.4W+0.5L A -Y"
+  },
+  "4": {
+   "perimeter_braces": 0.271,
+   "c3_line_braces": 0.192,
+   "columns": 0.753,
+   "beams": 0.385,
+   "governing_brace": "C4 1.25D+1.4W+0.5L A -Y"
+  },
+  "5": {
+   "perimeter_braces": 0.246,
+   "c3_line_braces": 0.151,
+   "columns": 0.587,
+   "beams": 0.385,
+   "governing_brace": "C4 1.25D+1.4W+0.5L A +Y"
+  },
+  "6": {
+   "perimeter_braces": 0.217,
+   "c3_line_braces": 0.122,
+   "columns": 0.442,
+   "beams": 0.385,
+   "governing_brace": "C4 1.25D+1.4W+0.5L A -Y"
+  },
+  "7": {
+   "perimeter_braces": 0.189,
+   "c3_line_braces": 0.128,
+   "columns": 0.712,
+   "beams": 0.385,
+   "governing_brace": "C4 1.25D+1.4W+0.5L A +Y"
+  },
+  "8": {
+   "perimeter_braces": 0.156,
+   "c3_line_braces": 0.098,
+   "columns": 0.493,
+   "beams": 0.385,
+   "governing_brace": "C4 1.25D+1.4W+0.5L A -Y"
+  },
+  "9": {
+   "perimeter_braces": 0.123,
+   "c3_line_braces": 0.081,
+   "columns": 0.312,
+   "beams": 0.385,
+   "governing_brace": "C4 1.25D+1.4W+0.5L A +Y"
+  },
+  "10": {
+   "perimeter_braces": 0.088,
+   "c3_line_braces": 0.065,
+   "columns": 0.169,
+   "beams": 0.385,
+   "governing_brace": "C4 1.25D+1.4W+0.5L A +Y"
+  },
+  "11": {
+   "perimeter_braces": 0.06,
+   "c3_line_braces": 0.047,
+   "columns": 0.067,
+   "beams": 0.385,
+   "governing_brace": "C4 1.25D+1.4W+0.5L A -X"
+  },
+  "12": {
+   "perimeter_braces": 0.03,
+   "c3_line_braces": 0.029,
+   "columns": 0.013,
+   "beams": 0.242,
+   "governing_brace": "C4s 1.25D+1.4W+0.5S A -X"
+  }
+ },
+ "transfer": null,
  "T": {
   "Y": 1.9192897500616637,
   "X": 1.8134244992355182

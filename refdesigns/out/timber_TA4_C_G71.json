@@ -1,6 +1,51 @@
 {
  "layout": "C",
  "converged": true,
+ "seismic": {
+  "X": {
+   "T": 0.325,
+   "V_kN": 200.8,
+   "V_W": 0.016,
+   "drift": 0.00013
+  },
+  "Y": {
+   "T": 0.398,
+   "V_kN": 200.8,
+   "V_W": 0.016,
+   "drift": 0.0002
+  }
+ },
+ "storey_check": {
+  "1": {
+   "perimeter_braces": 0.177,
+   "c3_line_braces": 0.335,
+   "columns": 0.825,
+   "beams": 0.953,
+   "governing_brace": "C2w 1.25D+1.5L+0.4W A +X"
+  },
+  "2": {
+   "perimeter_braces": 0.158,
+   "c3_line_braces": 0.313,
+   "columns": 0.427,
+   "beams": 0.953,
+   "governing_brace": "C2w 1.25D+1.5L+0.4W A -X"
+  },
+  "3": {
+   "perimeter_braces": 0.139,
+   "c3_line_braces": 0.241,
+   "columns": 0.158,
+   "beams": 0.953,
+   "governing_brace": "C2w 1.25D+1.5L+0.4W A -X"
+  },
+  "4": {
+   "perimeter_braces": 0.091,
+   "c3_line_braces": 0.17,
+   "columns": 0.157,
+   "beams": 0.953,
+   "governing_brace": "C3 1.25D+1.5S+1.0L"
+  }
+ },
+ "transfer": null,
  "T": {
   "Y": 0.39774717997373726,
   "X": 0.324778785123564
@@ -125,7 +170,7 @@
   }
  },
  "brace_force": {
-  "X0": 272,
+  "X0": 285,
   "X1": 150,
   "Y0": 143,
   "Y1": 26
@@ -871,15 +916,15 @@
  "ductile_conn": {
   "X0": {
    "dowel": 12.7,
-   "nR": 3,
-   "nc": 5,
-   "n": 15,
+   "nR": 4,
+   "nc": 4,
+   "n": 16,
    "aL": 89,
    "SP": 76,
-   "Nr": 274,
-   "Pr_brittle": 315,
+   "Nr": 292,
+   "Pr_brittle": 383,
    "mode": "g",
-   "length": 394
+   "length": 317
   },
   "X1": {
    "dowel": 12.7,

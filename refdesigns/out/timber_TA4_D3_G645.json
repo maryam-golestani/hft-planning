@@ -1,6 +1,56 @@
 {
  "layout": "D3",
  "converged": true,
+ "seismic": {
+  "X": {
+   "T": 0.361,
+   "V_kN": 165.7,
+   "V_W": 0.016,
+   "drift": 0.00017
+  },
+  "Y": {
+   "T": 0.377,
+   "V_kN": 165.7,
+   "V_W": 0.016,
+   "drift": 0.00018
+  }
+ },
+ "storey_check": {
+  "1": {
+   "perimeter_braces": 0.146,
+   "c3_line_braces": 0,
+   "columns": 0.76,
+   "beams": 0.972,
+   "governing_brace": "C4 1.25D+1.4W+0.5L A -X"
+  },
+  "2": {
+   "perimeter_braces": 0.122,
+   "c3_line_braces": 0,
+   "columns": 0.406,
+   "beams": 0.972,
+   "governing_brace": "C4 1.25D+1.4W+0.5L A +X"
+  },
+  "3": {
+   "perimeter_braces": 0.11,
+   "c3_line_braces": 0.169,
+   "columns": 0.143,
+   "beams": 0.972,
+   "governing_brace": "C2w 1.25D+1.5L+0.4W A +X"
+  },
+  "4": {
+   "perimeter_braces": 0.069,
+   "c3_line_braces": 0.086,
+   "columns": 0.107,
+   "beams": 0.934,
+   "governing_brace": "C3w 1.25D+1.5S+0.4W A +X"
+  }
+ },
+ "transfer": {
+  "level": 2,
+  "F_kN": 169.0,
+  "shear_flow_kN_per_m": 3.28,
+  "note": "horizontal force of the lowest C3-line diagonals (factored envelope), carried by the floor diaphragm to the two perimeter braced lines; shear flow = F / 2 / plan depth"
+ },
  "T": {
   "Y": 0.3765953142752632,
   "X": 0.36122421713151587
