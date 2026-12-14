@@ -105,6 +105,9 @@ def rbs(s):
 
 W_ALL = sorted([n for n in SEC if n.startswith('W') and 'd' in SEC[n] and 'Cw' in SEC[n]], key=lambda n: SEC[n]['A'])
 COLS = [n for n in W_ALL if n.startswith('W310x') and SEC[n]['A'] >= 12000]               # W310x97 and heavier
+# 2026-12-14: tall Vancouver braced frames need more than W310x500 at the base of the perimeter braced bays (27.5.5.2
+# capacity forces, already capped at RdRo = 1.0 per 27.1.2.2(b)), so W360 jumbo shapes heavier than W310x500 follow
+COLS += sorted([n for n in W_ALL if n.startswith('W360x') and SEC[n]['A'] > SEC['W310x500']['A']], key=lambda n: SEC[n]['A'])
 BEAMS = [n for n in W_ALL if n.split('x')[0] in ('W360', 'W410', 'W460', 'W530', 'W610', 'W690', 'W760', 'W840', 'W920')
          and s16.w_class(SEC[n]) <= 2]
 BEAMS.sort(key=lambda n: SEC[n]['Ix'])

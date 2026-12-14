@@ -182,6 +182,19 @@ for _k, (_t, _s, _f) in MASOUD.items():
     else:
         BUILD[_k] = dict(N=12, nx=4, ny=4, sx=6000., sy=6000., sys='braced', mat='steel', lay='m', c3b=_t, site=_s,
                          ref='S01', e=1000.0, fam=_f, masoud=_k[2:])
+# 2026-12-14 counterparts so every gridline-C bracing layout exists for wind (Winnipeg) and seismic (Vancouver):
+#   M_S01E  his perimeter-only bracing, seismic (Type LD CBF), Vancouver      M_S1VE  V braces beside C3, seismic
+#   M_E1W   diagonals into C3's top, tension-compression, wind              M_E2W   EBF geometry (links elastic), wind
+# and 6-5-5-6 m versions (5 m bays beside C3) of the two key braced cases: M_S01_65, M_S1W_65.
+for _k, (_t, _s, _f) in {'M_S01E': ('none', 'VAN20', 'E1'), 'M_S1VE': ('V', 'VAN20', 'E1'),
+                         'M_E1W': ('diag', 'WPG', 'CBF'), 'M_E2W': ('ebf', 'WPG', 'CBF')}.items():
+    BUILD[_k] = dict(N=12, nx=4, ny=4, sx=6000., sy=6000., sys='braced', mat='steel', lay='m', c3b=_t, site=_s,
+                     ref='S01', e=1000.0, fam=_f, masoud=_k[2:])
+# storey-count variants to match C3's fire load between the low- and high-restraint braced pair (Winnipeg)
+BUILD['M_S01_10'] = dict(BUILD['M_S01'], N=10)
+BUILD['M_S1W_14'] = dict(BUILD['M_S1W'], N=14)
+for _k, _b in (('M_S01_65', 'M_S01'), ('M_S1W_65', 'M_S1W')):
+    BUILD[_k] = dict(BUILD[_b], bx=[6000., 5000., 5000., 6000.], by=[6000., 5000., 5000., 6000.])
 # 6-storey Vancouver moment frames on Masoud's NBC 2020 hazard set (his S2E): his S2 layout, designed by designs.py
 # as a Type MD MRF (MFV_MD) and as a Type LD MRF (MFV_LD)
 # MFV_107: MFV_MD with the specimen designed as W310x107 (Class 2 flange, b/2t = 9.0 < 170/sqrt(350) = 9.09), so the
@@ -742,3 +755,9 @@ def c3_stiffness(key, N=None, conn=None):
     solve()
     u = ops.nodeDisp(R.c3, 3)
     return 1000.0 / u / 1000.0, R   # kN/mm
+
+# 2026-12-14: one Vancouver hazard for every design - Masoud's latest (NBC 2020, his S2E set 'VAN20'); the braced
+# Vancouver cases (his S1E included) had still carried the NBC 2015 placeholder spectrum ('VAN').
+for _k, _b in BUILD.items():
+    if _b.get('site') == 'VAN':
+        _b['site'] = 'VAN20'

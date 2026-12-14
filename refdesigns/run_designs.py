@@ -46,9 +46,16 @@ def summary(key, r, amb):
                 P0_code=round(amb['c3']['Fire D+0.5L+0.25S']['P'], 1), wind_drift_amb=amb['drift'])
 
 
+def layers_for(key):
+    """Type X layers on C3: 2 (31.8 mm board, 24 min delay, Masoud's LAYERS12 convention) for the 12-storey steel
+    buildings, 1 for the 6-storey moment frames."""
+    return 2 if (model.BUILD[key]['N'] >= 12 or model.BUILD[key].get('sys') == 'braced') else 1
+
+
 def fire_runs(key, P0, K, braced):
     runs = []
-    r = fire.steel_hybrid(P0, K); r.update(K=K, spring='linear'); runs.append(r)
+    nl = layers_for(key); tk = dict(d_p=15.9e-3 * nl, t_delay=12.0 * nl)
+    r = fire.steel_hybrid(P0, K, **tk); r.update(K=K, spring='linear', layers=nl); runs.append(r)
     if braced:
         try:
             curve = braced_c3.pushover(key, P0)
@@ -56,7 +63,7 @@ def fire_runs(key, P0, K, braced):
             print(key, 'pushover failed:', ex, flush=True); curve = None
         if curve:
             bb = braced_c3.backbone(curve)
-            r = fire.steel_hybrid(P0, K, spring=bb); r.update(K=K, spring='nonlinear', backbone=bb, pushover=curve); runs.append(r)
+            r = fire.steel_hybrid(P0, K, spring=bb, **tk); r.update(K=K, spring='nonlinear', backbone=bb, pushover=curve, layers=nl); runs.append(r)
     return finish(runs, P0)
 
 
