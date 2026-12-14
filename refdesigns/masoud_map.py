@@ -1,0 +1,21 @@
+"""Which of Masoud's cases each of our designs reproduces ('=') or is derived from ('from')."""
+MAP = {
+    'M_S01': ('=', 'S0/S1'), 'M_W1': ('=', 'W1'), 'M_W2': ('=', 'W2'), 'M_S1W': ('=', 'S1W'), 'M_S1V': ('=', 'S1V'),
+    'M_S1E': ('=', 'S1E'), 'M_E1': ('=', 'E1'), 'M_E2': ('=', 'E2'), 'M_S2': ('=', 'S2'), 'MF6_WPG': ('=', 'S2'),
+    'M_S01E': ('from', 'S0/S1, Vancouver'), 'M_S01_10': ('from', 'S0/S1, 10 st'), 'M_S01_11': ('from', 'S0/S1, 11 st'),
+    'M_S01_6': ('from', 'S0/S1, 6 st'), 'M_S01_65': ('from', 'S0/S1, 6-5-5-6 m'),
+    'M_S1W_65': ('from', 'S1W, 6-5-5-6 m'), 'M_S1W_14': ('from', 'S1W, 14 st'), 'M_S1W_6': ('from', 'S1W, 6 st'), 'M_S1W_G65': ('from', 'S1W, 6.5 m'),
+    'M_S1V_G72': ('from', 'S1V, 7.2 m'), 'M_S1V_BF': ('from', 'S1V, braces heated'), 'M_S1V_BFu': ('from', 'S1V, braces heated'),
+    'M_S1VE': ('from', 'S1V, Vancouver'), 'M_E1W': ('from', 'E1, Winnipeg'), 'M_E2W': ('from', 'E2, Winnipeg'),
+    'MFV_107': ('from', 'S2E'), 'MFP_66': ('from', 'S2 building'), 'MFP_65': ('from', 'S2 building'), 'MFC_66': ('from', 'S2 building'),
+    'MFC_65': ('from', 'S2 building'), 'MFU_65': ('from', 'S2 building'), 'MW1_107': ('from', 'S2 building'), 'MW3_107': ('from', 'S2 building'),
+    'MFP_G11': ('from', 'S2 building'), 'MFC_G13': ('from', 'S2 building'),
+}
+for _k in ('TA4_P', 'TA4_C', 'TA4_P_G62', 'TA4_P_G64', 'TA4_C_G70', 'TA4_C_G71', 'TA4_C_G73'):
+    MAP[_k] = ('from', 'T1 building, braced')
+
+
+def label(k):
+    m = MAP.get(k)
+    if not m: return k
+    return f"{k} (Masoud {m[1]})" if m[0] == '=' else f"{k} (from Masoud {m[1]})"

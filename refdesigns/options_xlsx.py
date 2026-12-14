@@ -4,6 +4,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.utils import get_column_letter
 import model
+from masoud_map import label
 
 hd = json.load(open(sys.argv[1])); OUTF = sys.argv[2]
 D = json.load(open('out/designs.json'))
@@ -163,7 +164,7 @@ for r in rows:
         cur = r['grp']; ws.cell(rr, 1, cur).font = Font(name=F, bold=True)
         for cc in range(1, len(hdr) + 1): ws.cell(rr, cc).fill = grpfill
         rr += 1
-    vals = [r['case'], r['by'], r['grp'], r['site'], r['scen'], r['N'], r['bays'], r['gyp'], r['sec'], round(r['K'], 2), r['KPS'],
+    vals = [(label(r['case']) if r['by'] == 'Ours' else r['case']), r['by'], r['grp'], r['site'], r['scen'], r['N'], r['bays'], r['gyp'], r['sec'], round(r['K'], 2), r['KPS'],
             f'=J{rr}/K{rr}', round(r['eta'], 3), r['gov'], (round(r['grav'], 3) if r['grav'] is not None else None), round(r['P0'], 1), r['Cu'],
             f'=P{rr}/Q{rr}', round(r['Fmax'], 1), f'=S{rr}/Q{rr}', r['tpk'], r['end'], r['status']]
     for cc, v in enumerate(vals, 1):
@@ -174,7 +175,7 @@ for r in rows:
         ws.cell(rr, cc).number_format = fmt
     if r['eta'] > 1.0 + 1e-9: ws.cell(rr, 13).font = Font(name=F, size=10, bold=True, color='C00000')
     rr += 1
-widths = [13, 8, 24, 10, 46, 8, 14, 9, 16, 10, 10, 11, 11, 24, 12, 11, 9, 11, 11, 11, 9, 11, 50]
+widths = [30, 8, 24, 10, 46, 8, 14, 9, 16, 10, 10, 11, 11, 24, 12, 11, 9, 11, 11, 11, 9, 11, 50]
 for i, w in enumerate(widths, 1): ws.column_dimensions[get_column_letter(i)].width = w
 ws.row_dimensions[1].height = 58; ws.freeze_panes = 'B2'; ws.auto_filter.ref = f'A1:{get_column_letter(len(hdr))}{rr - 1}'
 
