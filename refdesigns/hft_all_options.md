@@ -1,6 +1,15 @@
 # HFT test matrix: all options
 
-Blue rows in the web page = Masoud's cases (marked **Masoud** here). Utilizations at/during fire = P0/Cu and Fmax/Cu; Cu (no φ) = 3484 kN for W310×97, 1600 kN for our glulam (3.5 m storey), 1542 kN for Masoud's glulam (3.81 m storey).
+Masoud's cases are marked (Masoud). Utilizations at/during fire = P0/Cu and Fmax/Cu; Cu (no φ) = 3484 kN for W310×97, 1600 kN for our glulam (3.5 m storey), 1542 kN for Masoud's glulam (3.81 m storey).
+
+## Matched brace / moment-frame pairs
+
+| Pair | Moment frame | Braced frame | K_NS/K_PS | Utilization in design | Start of fire P0/Cu | Max in fire Fmax/Cu | End of run |
+|---|---|---|---|---|---|---|---|
+| Low restraint | MFP_66 (perimeter MRFs) | M_S01_6 (perimeter braces, 6 storeys) | 0.023 / 0.013 | 0.79 / 0.53 | 0.32 / 0.32 | 0.42 at 77 / 0.38 at 80 | 115 / 105 min |
+| Higher restraint | MFC_66 (central MRFs through C3) | M_S1W_6 (chevrons beside C3, 6 storeys) | 0.170 / 0.381 | 0.81 / 0.49 | 0.28 / 0.30 | 0.71 at 61 / 0.86 at 41 | > 180 / > 180 min |
+
+## All options
 
 | Case | Site | Scenario | Storeys | Gypsum | KNS/KPS (stiffness ratio) | C3 utilization in design (worst) | Load combination that governs | Utilization at start of fire test, P₀/Cu | Max utilization during fire test, Fmax/Cu (at min) | P₀ (kN) | End of run | Status |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -22,6 +31,7 @@ Blue rows in the web page = Masoud's cases (marked **Masoud** here). Utilization
 | **W1** (Masoud) | Wpg | his physical braced hybrid test: tension-only X braces in the gridline-C end bays | 12 | 2 | 0.023 | 1.01 | 1.25D+1.5L+1.0S | 0.60 | 0.68 at 129 | 2,102 | 162 min | C3 over capacity (1.01) |
 | M_S01 | Wpg | Masoud’s S0/S1: perimeter bracing only, 12 storeys | 12 | 2 | 0.023 | 1.04 | 1.25D+1.5L+0.4W | 0.64 | 0.71 at 123 | 2,238 | 158 min | C3 over capacity (1.04) |
 | M_S01_10 | Wpg | same, 10 storeys | 10 | 2 | 0.020 | 0.87 | 1.25D+1.5L+1.0S | 0.54 | 0.61 at 141 | 1,869 | 170 min | matches S1W load ratio |
+| M_S01_6 | Wpg | perimeter bracing only, 6 storeys (braced twin of MFP_66, same plan) | 6 | 1 | 0.013 | 0.53 | 1.25D+1.5L+1.0S | 0.32 | 0.38 at 80 | 1,112 | 105 min | meets NBC 2020 / S16-24; pairs with MFP_66 |
 | M_S01_65 | Wpg | same, 12 storeys, 6-5-5-6 m bays | 12 | 2 | 0.033 | 0.74 | 1.25D+1.5L+0.4W | 0.46 | 0.58 at 145 | 1,593 | > 180 min | meets NBC 2020 / S16-24 |
 | M_W1 | Wpg | X braces in the gridline-C end bays, tension-only, 12 st | 12 | 2 | 0.024 | 1.03 | 1.25D+1.5L+0.4W | 0.62 | 0.69 at 126 | 2,174 | 160 min | C3 over capacity (1.03) |
 | M_S01E | Van | perimeter bracing only, Type LD CBF, 12 st | 12 | 2 | 0.023 | 1.02 | 1.25D+1.5L+1.0S | 0.64 | 0.71 at 123 | 2,237 | 158 min | C3 over capacity (1.02); W360 jumbo brace columns |
@@ -34,6 +44,7 @@ Blue rows in the web page = Masoud's cases (marked **Masoud** here). Utilization
 | **E2** (Masoud) | Van | his Type D EBF, links beside C3 (Vancouver) | 12 | 2 | 0.472 | 0.58 | 1.0D+0.5L+0.25S+1.0E | 0.26 | 0.89 at 83 | 922 | > 180 min | his design, not rechecked |
 | M_S1W | Wpg | chevrons beside C3 (Masoud’s S1W), 12 st | 12 | 2 | 0.440 | 0.84 | 1.25D+1.5L+0.4W | 0.52 | 0.98 at 72 | 1,807 | > 180 min | meets NBC 2020 / S16-24 |
 | M_S1W_65 | Wpg | chevrons beside C3, 6-5-5-6 m bays | 12 | 2 | 0.700 | 0.67 | 1.25D+1.5L+0.4W | 0.41 | 1.00 at 69 | 1,435 | > 180 min | meets NBC 2020 / S16-24 |
+| M_S1W_6 | Wpg | chevrons beside C3, 6 storeys (braced twin of MFC_66 / MW1_107) | 6 | 1 | 0.381 | 0.49 | 1.25D+1.5L+1.0S | 0.30 | 0.86 at 41 | 1,033 | > 180 min | meets NBC 2020 / S16-24; load matches MFC_66, stiffness ratio about 2× |
 | M_S1W_14 | Wpg | chevrons beside C3, 14 st | 14 | 2 | 0.838 | 0.75 | 1.25D+1.5L+0.4W | 0.47 | 1.05 at 65 | 1,640 | > 180 min | more storeys lowers C3’s share |
 | M_S1V | Wpg | V braces into C3’s top (Masoud’s S1V) | 12 | 2 | 0.675 | 0.70 | 1.25D+1.5L+0.4W | 0.42 | 1.00 at 69 | 1,479 | > 180 min | meets NBC 2020 / S16-24 |
 | M_S1V_BF | Wpg | same building as M_S1V; the two storey-1 V braces framing into C3’s top are in the fire too (board-protected like C3, 2 layers) | 12 | 2 | 0.675 → 0.267 after the braces buckle | 0.70 | 1.25D+1.5L+0.4W | 0.42 | 0.83 at 116 | 1,461 | > 180 min | heated braces lift the floor and unload C3 to 1,215 kN, buckle at about 60–70 min (brace steel ≈ 200 °C) and hand their load back: C3 jumps +60% in 10 min |

@@ -49,7 +49,7 @@ def summary(key, r, amb):
 def layers_for(key):
     """Type X layers on C3: 2 (31.8 mm board, 24 min delay, Masoud's LAYERS12 convention) for the 12-storey steel
     buildings, 1 for the 6-storey moment frames."""
-    return 2 if (model.BUILD[key]['N'] >= 12 or model.BUILD[key].get('sys') == 'braced') else 1
+    return 2 if model.BUILD[key]['N'] >= 10 else 1   # 6-storey braced twins get 1 layer like the moment frames
 
 
 def fire_runs(key, P0, K, braced):

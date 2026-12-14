@@ -193,6 +193,9 @@ for _k, (_t, _s, _f) in {'M_S01E': ('none', 'VAN20', 'E1'), 'M_S1VE': ('V', 'VAN
 # storey-count variants to match C3's fire load between the low- and high-restraint braced pair (Winnipeg)
 BUILD['M_S01_10'] = dict(BUILD['M_S01'], N=10)
 BUILD['M_S1W_14'] = dict(BUILD['M_S1W'], N=14)
+# 2026-12-14: 6-storey braced twins of the 6-storey moment frames (same plan, same storey height)
+BUILD['M_S01_6'] = dict(BUILD['M_S01'], N=6)
+BUILD['M_S1W_6'] = dict(BUILD['M_S1W'], N=6)
 for _k, _b in (('M_S01_65', 'M_S01'), ('M_S1W_65', 'M_S1W')):
     BUILD[_k] = dict(BUILD[_b], bx=[6000., 5000., 5000., 6000.], by=[6000., 5000., 5000., 6000.])
 # 6-storey Vancouver moment frames on Masoud's NBC 2020 hazard set (his S2E): his S2 layout, designed by designs.py
