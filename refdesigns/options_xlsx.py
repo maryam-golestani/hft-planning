@@ -194,11 +194,11 @@ rows.sort(key=lambda r: (ORDER.index(r['grp']), r['by'] != 'Masoud', r['case']))
 # ---------- workbook ----------
 wb = Workbook(); ws = wb.active; ws.title = 'All options'
 F = 'Arial'; thin = Side(style='thin', color='BFBFBF')
-hdr = ['Case', 'By', 'Frame type', 'Site', 'Scenario', 'Storeys', 'Bays', 'Gypsum layers on C3', 'C3 section',
+hdr = ['Case', 'By', 'Design-criteria grade (A–D)', 'Frame type', 'Site', 'Scenario', 'Storeys', 'Bays', 'Gypsum layers on C3', 'C3 section',
        'K_NS (kN/mm)', 'K_PS = EA/L (kN/mm)', 'Stiffness ratio K_NS/K_PS', 'C3 utilization in design (worst)',
        'Governing load combination', 'Gravity-only utilization (1.25D+1.5L+1.0S)', 'P0 = D+0.25L+0.25S (kN)', 'Cu, no φ (kN)',
        'Utilization at start of fire P0/Cu', 'Fmax in hybrid fire run (kN)', 'Max utilization during fire Fmax/Cu',
-       'Time of Fmax (min)', 'End of run', 'Status / notes', 'Design-criteria grade (A–D)', 'Why this grade']
+       'Time of Fmax (min)', 'End of run', 'Status / notes', 'Why this grade']
 ws.append(hdr)
 for c in ws[1]:
     c.font = Font(name=F, bold=True, color='FFFFFF'); c.fill = PatternFill('solid', fgColor='404040')
@@ -210,21 +210,21 @@ for r in rows:
         cur = r['grp']; ws.cell(rr, 1, cur).font = Font(name=F, bold=True)
         for cc in range(1, len(hdr) + 1): ws.cell(rr, cc).fill = grpfill
         rr += 1
-    vals = [(label(r['case']) if r['by'] == 'Ours' else r['case']), r['by'], r['grp'], r['site'], r['scen'], r['N'], r['bays'], r['gyp'], r['sec'], round(r['K'], 2), r['KPS'],
-            f'=J{rr}/K{rr}', round(r['eta'], 3), r['gov'], (round(r['grav'], 3) if r['grav'] is not None else None), round(r['P0'], 1), r['Cu'],
-            f'=P{rr}/Q{rr}', round(r['Fmax'], 1), f'=S{rr}/Q{rr}', r['tpk'], r['end'], r['status'], r['grade'], r['why']]
+    vals = [(label(r['case']) if r['by'] == 'Ours' else r['case']), r['by'], r['grade'], r['grp'], r['site'], r['scen'], r['N'], r['bays'], r['gyp'], r['sec'], round(r['K'], 2), r['KPS'],
+            f'=K{rr}/L{rr}', round(r['eta'], 3), r['gov'], (round(r['grav'], 3) if r['grav'] is not None else None), round(r['P0'], 1), r['Cu'],
+            f'=Q{rr}/R{rr}', round(r['Fmax'], 1), f'=T{rr}/R{rr}', r['tpk'], r['end'], r['status'], r['why']]
     for cc, v in enumerate(vals, 1):
         c = ws.cell(rr, cc, v); c.font = Font(name=F, size=10, color=('0B3D91' if r['by'] == 'Masoud' else '000000'))
-        c.alignment = Alignment(wrap_text=cc in (5, 14, 23, 25), vertical='top', horizontal=('center' if cc == 24 else None)); c.border = Border(top=thin, bottom=thin, left=thin, right=thin)
+        c.alignment = Alignment(wrap_text=cc in (6, 15, 24, 25), vertical='top', horizontal=('center' if cc == 3 else None)); c.border = Border(top=thin, bottom=thin, left=thin, right=thin)
         if r['by'] == 'Masoud': c.fill = blue
-    for cc, fmt in ((10, '0.00'), (11, '0.0'), (12, '0.000'), (13, '0.00'), (15, '0.00'), (16, '#,##0'), (17, '#,##0'), (18, '0.00'), (19, '#,##0'), (20, '0.00'), (21, '0')):
+    for cc, fmt in ((11, '0.00'), (12, '0.0'), (13, '0.000'), (14, '0.00'), (16, '0.00'), (17, '#,##0'), (18, '#,##0'), (19, '0.00'), (20, '#,##0'), (21, '0.00'), (22, '0')):
         ws.cell(rr, cc).number_format = fmt
-    gc = ws.cell(rr, 24); gc.fill = PatternFill('solid', fgColor={'A': 'C6EFCE', 'B': 'FFF2CC', 'C': 'F8CBAD', 'D': 'FF8B8B'}[r['grade']]); gc.font = Font(name=F, size=11, bold=True)
-    if r['eta'] > 1.0 + 1e-9: ws.cell(rr, 13).font = Font(name=F, size=10, bold=True, color='C00000')
+    gc = ws.cell(rr, 3); gc.fill = PatternFill('solid', fgColor={'A': 'C6EFCE', 'B': 'FFF2CC', 'C': 'F8CBAD', 'D': 'FF8B8B'}[r['grade']]); gc.font = Font(name=F, size=11, bold=True)
+    if r['eta'] > 1.0 + 1e-9: ws.cell(rr, 14).font = Font(name=F, size=10, bold=True, color='C00000')
     rr += 1
-widths = [30, 8, 24, 10, 46, 8, 14, 9, 16, 10, 10, 11, 11, 24, 12, 11, 9, 11, 11, 11, 9, 11, 50, 10, 50]
+widths = [30, 8, 10, 24, 10, 46, 8, 14, 9, 16, 10, 10, 11, 11, 24, 12, 11, 9, 11, 11, 11, 9, 11, 50, 50]
 for i, w in enumerate(widths, 1): ws.column_dimensions[get_column_letter(i)].width = w
-ws.row_dimensions[1].height = 58; ws.freeze_panes = 'B2'; ws.auto_filter.ref = f'A1:{get_column_letter(len(hdr))}{rr - 1}'
+ws.row_dimensions[1].height = 58; ws.freeze_panes = 'D2'; ws.auto_filter.ref = f'A1:{get_column_letter(len(hdr))}{rr - 1}'
 
 n = wb.create_sheet('Notes')
 notes = [('Notes', ''),
@@ -239,7 +239,7 @@ notes = [('Notes', ''),
          ('Gypsum', '15.9 mm Type X layers on C3: 2 on the 10+ storey steel buildings, 1 on the 6-storey ones. EMTC = encapsulated mass timber construction.'),
          ('Gravity-target options', 'Designs sized so C3 sits near 100 % with a gravity combination governing: M_S01_11, M_S1W_G65, M_S1V_G72, MFP_G11 (wind still governs, see status), TA4_P_G62, TA4_C_G73, TB8_3350_P, TB8_4000_C.'),
          ('Design-criteria grade', 'A = fully meets NBC 2020 + CSA S16-24 / O86:24 as designed. B = minor: C3 over by up to 5 %, compliant only through a stated project assumption (e.g. Class 3 C3 in a braced bay), or at the limit with the W310×97 swap. C = moderate: C3 over by 5–15 %, a code provision only partly applied, or the design did not converge. D = major: C3 over by more than 15 %, a code limit exceeded (height or system), or not usable. Masoud’s rows are graded from his own checks unless we rechecked them.'),
-         ('Formulas', 'Columns L, R and T are live formulas on J/K, P/Q and S/Q.')]
+         ('Formulas', 'Columns M, S and U are live formulas on K/L, Q/R and T/R.')]
 for i, (a, b_) in enumerate(notes, 1):
     n.cell(i, 1, a).font = Font(name=F, bold=True); c = n.cell(i, 2, b_); c.font = Font(name=F); c.alignment = Alignment(wrap_text=True, vertical='top')
 n.column_dimensions['A'].width = 26; n.column_dimensions['B'].width = 120
