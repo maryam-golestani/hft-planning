@@ -11,8 +11,11 @@ MAP = {
     'MFC_65': ('from', 'S2 building'), 'MFU_65': ('from', 'S2 building'), 'MW1_107': ('from', 'S2 building'), 'MW3_107': ('from', 'S2 building'),
     'MFP_G11': ('from', 'S2 building'), 'MFC_G13': ('from', 'S2 building'),
 }
-for _k in ('TA4_P', 'TA4_C', 'TA4_P_G62', 'TA4_P_G64', 'TA4_C_G70', 'TA4_C_G71', 'TA4_C_G73'):
-    MAP[_k] = ('from', 'T1 building, braced')
+import os as _os, re as _re
+for _f in (_os.listdir('out') if _os.path.isdir('out') else []):
+    _m = _re.match(r'timber_(TA4\w*)\.json$', _f)
+    if _m: MAP[_m.group(1)] = ('from', 'T1 building, braced')
+MAP['M_W2'] = ('=', 'W2')
 
 
 def label(k):

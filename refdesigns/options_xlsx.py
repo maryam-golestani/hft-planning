@@ -79,17 +79,20 @@ if os.path.exists('out/firebrace_M_S1V.json'):
                          status=f"restraint falls to K = {fb[tag]['K_rest']} kN/mm after the heated braces buckle; load comes back to C3 when they do"))
 
 # timber (ours)
-TSC = {'P': 'glulam chevrons in the middle half of each facade', 'C': 'perimeter chevrons + chevrons in the two bays beside C3'}
+TSC = {'P': 'glulam chevrons in the middle half of each facade', 'C': 'perimeter chevrons + chevrons in the two bays beside C3',
+       'C2': 'perimeter chevrons + chevrons beside C3 from storey 2 up', 'D': 'perimeter chevrons + one diagonal per bay beside C3 into C3’s column line',
+       'D2': 'perimeter chevrons + diagonals into C3’s column line from storey 2 up', 'D3': 'perimeter chevrons + diagonals into C3’s column line from storey 3 up (storeys 1–2 beside C3 open)'}
 for f in sorted(os.listdir('out')):
     m = re.match(r'timber_(T[AB]\d.*)\.json$', f)
     if not m or f.startswith('timber_TB_'): continue
     k = m.group(1); r = json.load(open('out/' + f)); c = r['C3']; fi = r.get('fire') or {}
     lay = r['layout']; N = r['storeys']; bay = r['bay']
-    end = f"{fi['fail']['t']:.0f} min" if fi.get('fail') else '> 180 min'
+    end = (f"{fi['fail']['t']:.0f} min" if fi.get('fail') else '> 180 min') if fi else 'fire not run'
     st = []
     if not r['converged']: st.append('design not converged')
     if c['ratio'] > 1.0: st.append(f"C3 over capacity ({c['ratio']:.2f}) — superseded")
-    if '_G' in k or (N == 12 and bay not in (3200.0, 3600.0)): st.insert(0, 'gravity-target option')
+    if k == 'TA4_D3_G645': st.insert(0, 'RECOMMENDED timber match for W2: stiffness ratio ≈ 0.2, C3 near 100 %')
+    elif '_G' in k or (N == 12 and bay not in (3200.0, 3600.0)): st.insert(0, 'gravity-target option')
     st.append('Winnipeg only (NBC timber braced-frame height limits); ductile dowel connections')
     rows.append(dict(case=k, by='Ours', grp='Mass timber', site='Winnipeg', scen=f"{N} storeys, {r['bays']} × {bay / 1000:g} m bays, {TSC[lay]}",
                      N=N, bays=f"{r['bays']} × {bay / 1000:g} m", gyp='EMTC', sec='glulam 297×298', K=r['K'], KPS=KPS_T, eta=c['ratio'],
@@ -159,6 +162,7 @@ SPECIAL = {
     'MFV_107': ('C', 'designed with W310×107 (Class 2); the W310×97 specimen is Class 3 in the Type MD MRF (27.2.3.1 needs Class 1/2) and at 1.001 in strength'),
     'MFC_G13': ('D', 'design did not converge; C3 in the MRF is wind-governed and sheds gravity — not usable'),
     'S2E': ('D', 'his: C3 is in the Type LD MRF but is Class 3 (27.4 needs Class 1, or Class 2 with the strong-column check); his own output shows strong-column/weak-beam ratio 0.25 (min, needs ≥ 1.0; 0.43 at C3’s joint) and C3 panel-zone demand 7.8× the capacity (doublers needed, not designed)'),
+    'W2': ('D', 'our full recheck of the same building (M_W2) gives 1.24: the wind force in the diagonals lands on C3’s top (1.25D+1.4W+0.5L); his 1.02 is the gravity check only'),
     'S1E': ('C', 'his: ' + CL3 + ' (27.5.5.3); Clause 27 capacity design applied to C3 only, not to the other braced-bay columns'),
     'E1': ('C', 'his: ' + CL3 + ' (27.5.5.3, LD CBF braced-bay column)'),
     'E2': ('C', 'his: ' + CL3 + ' (Type D EBF column, 27.7)'),

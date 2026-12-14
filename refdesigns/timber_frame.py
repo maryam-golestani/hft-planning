@@ -62,9 +62,17 @@ def brace_bays(lay):
         for bay in mid: out.append(('ch', 'X', ln, bay))
     for ln in (0, NX):
         for bay in mid: out.append(('ch', 'Y', ln, bay))
-    if lay == 'C':
+    KMIN.clear()
+    if lay in ('C', 'C2'):            # C2: same, but the two bays beside C3 are braced from storey 2 up (open storey 1)
         out += [('ch', 'X', C3[1], C3[0] - 1), ('ch', 'X', C3[1], C3[0])]
+        if lay == 'C2': KMIN.update({out[-1]: 2, out[-2]: 2})
+    if lay in ('D', 'D2', 'D3'):      # D: one diagonal per bay beside C3, outer column base -> C3's column line; D2/D3 from storey 2/3 up
+        out += [('v', 'X', C3[1], C3[0] - 1), ('v', 'X', C3[1], C3[0])]
+        if lay != 'D': KMIN.update({out[-1]: int(lay[1]), out[-2]: int(lay[1])})
     return out
+
+
+KMIN = {}
 
 
 def col_class(i, j, lay, bb):
@@ -171,7 +179,7 @@ def build(sec, lay, with_c3=True, mass=False):
     # braces (pinned trusses)
     ops.uniaxialMaterial('Elastic', 7, GR['16c-E']['E'])
     for kind, ax, ln, bay in M.bb:
-        for k in range(1, N + 1):
+        for k in range(KMIN.get((kind, ax, ln, bay), 1), N + 1):
             b, d = sec['br'][(ax, tier(k))]
             def bn(a, kk):        # node at position a along the line
                 return nid(a, ln, kk) if ax == 'X' else nid(ln, a, kk)
@@ -499,6 +507,7 @@ def design(lay, maxit=25, verbose=True):
 CASES = {  # key: (bays, bay mm, storeys, layout)
     'TA4_P': (4, 6000.0, 4, 'P'), 'TA4_C': (4, 6000.0, 4, 'C'),
     'TA5_P': (4, 6000.0, 5, 'P'),
+    'TA4_C2': (4, 6000.0, 4, 'C2'), 'TA4_D2_G75': (4, 7500.0, 4, 'D2'), 'TA4_D2_G68': (4, 6800.0, 4, 'D2'), 'TA4_D2_G66': (4, 6600.0, 4, 'D2'), 'TA4_D3_G66': (4, 6600.0, 4, 'D3'), 'TA4_D3_G64': (4, 6400.0, 4, 'D3'), 'TA4_D3_G65': (4, 6500.0, 4, 'D3'), 'TA4_D3_G645': (4, 6450.0, 4, 'D3'), 'TA4_D2_G72': (4, 7200.0, 4, 'D2'), 'TA4_D2_G78': (4, 7800.0, 4, 'D2'), 'TA4_D': (4, 6000.0, 4, 'D'), 'TA4_D2': (4, 6000.0, 4, 'D2'),
     'TA4_P_G64': (4, 6400.0, 4, 'P'), 'TA4_C_G70': (4, 7000.0, 4, 'C'), 'TA4_P_G62': (4, 6200.0, 4, 'P'), 'TA4_C_G73': (4, 7300.0, 4, 'C'), 'TA4_C_G71': (4, 7100.0, 4, 'C'),     # gravity-governed, C3 about 100 %
 }
 
