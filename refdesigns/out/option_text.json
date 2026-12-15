@@ -1,0 +1,418 @@
+{
+ "S2": {
+  "scen": "his 6-storey moment frame, all gridlines moment-connected",
+  "status": "his η is a gravity-level check; our full check with dynamic wind gives 0.995 (M_S2)"
+ },
+ "S2E": {
+  "scen": "his Type LD MRF for Vancouver seismic",
+  "status": "not code-compliant: Class 3 C3 in the LD MRF, strong-column/weak-beam 0.25, C3 panel zone 7.8× over (his own output)"
+ },
+ "MF6_WPG": {
+  "scen": "",
+  "status": "meets NBC 2020 / S16-24"
+ },
+ "MFC_65": {
+  "scen": "",
+  "status": "meets NBC 2020 / S16-24"
+ },
+ "MFC_6555": {
+  "scen": "central MRFs through C3, 6-5.5-5.5-6 m bays, 6 storeys",
+  "status": "between MF6_WPG and MFC_65"
+ },
+ "MFC_6555_7": {
+  "scen": "central MRFs through C3, 6-5.5-5.5-6 m bays, 7 storeys",
+  "status": "between MF6_WPG and MFC_65"
+ },
+ "MFC_66": {
+  "scen": "",
+  "status": "meets NBC 2020 / S16-24"
+ },
+ "MFC_66_7": {
+  "scen": "central MRFs through C3, 6 m bays, 7 storeys",
+  "status": "RECOMMENDED in-between moment frame: stiffness ratio 0.21, C3 0.80, start of fire 0.31"
+ },
+ "MFC_66_8": {
+  "scen": "central MRFs through C3, 6 m bays, 8 storeys",
+  "status": "between MF6_WPG and MFC_65: stiffness ratio 0.25, C3 0.82"
+ },
+ "MFC_G13": {
+  "scen": "central MRFs through C3, 13 storeys — gravity-target option",
+  "status": "not converged; C3 in the MRF sheds gravity to the stiff frame and is wind-governed — not usable; design not converged"
+ },
+ "MFP_65": {
+  "scen": "",
+  "status": "meets NBC 2020 / S16-24"
+ },
+ "MFP_66": {
+  "scen": "",
+  "status": "meets NBC 2020 / S16-24"
+ },
+ "MFP_G11": {
+  "scen": "perimeter MRFs, C3 on shear tabs, 11 storeys — gravity-target option",
+  "status": "C3 at 0.99 but wind+gravity governs (gravity alone 0.91): wind bending from drift always adds ~0.1"
+ },
+ "MFU_65": {
+  "scen": "",
+  "status": "meets NBC 2020 / S16-24"
+ },
+ "MFV_107": {
+  "scen": "",
+  "status": "meets NBC 2020 / S16-24"
+ },
+ "MW1_107": {
+  "scen": "",
+  "status": "meets NBC 2020 / S16-24"
+ },
+ "MW3_107": {
+  "scen": "",
+  "status": "meets NBC 2020 / S16-24"
+ },
+ "M_S2": {
+  "scen": "",
+  "status": "meets NBC 2020 / S16-24"
+ },
+ "S0": {
+  "scen": "his standard furnace test of the S0/S1 load (no restraint)",
+  "status": "standard test (β = 0)"
+ },
+ "S1": {
+  "scen": "his 12-storey braced building, perimeter chevrons only",
+  "status": "C3 over capacity (1.02) — 10 storeys fixes it (M_S01_10)"
+ },
+ "W1": {
+  "scen": "his physical braced hybrid test: tension-only X braces in the gridline-C end bays",
+  "status": "C3 over capacity (1.01)"
+ },
+ "M_S01": {
+  "scen": "",
+  "status": "C3 over capacity (1.04); "
+ },
+ "M_S01E": {
+  "scen": "",
+  "status": "C3 over capacity (1.02); "
+ },
+ "M_S01_10": {
+  "scen": "",
+  "status": "meets NBC 2020 / S16-24"
+ },
+ "M_S01_11": {
+  "scen": "perimeter bracing only, 11 storeys — gravity-target option",
+  "status": "meets NBC 2020 / S16-24"
+ },
+ "M_S01_6": {
+  "scen": "perimeter bracing only, 6 storeys (braced twin of MFP_66)",
+  "status": "meets code; pairs with MFP_66"
+ },
+ "M_S01_65": {
+  "scen": "",
+  "status": "meets NBC 2020 / S16-24"
+ },
+ "M_W1": {
+  "scen": "",
+  "status": "C3 over capacity (1.03); "
+ },
+ "E1": {
+  "scen": "his diagonals into C3’s top, Type LD CBF (Vancouver)",
+  "status": "dropped by him as a duplicate"
+ },
+ "E2": {
+  "scen": "his Type D EBF, links beside C3 (Vancouver)",
+  "status": "his design, not rechecked"
+ },
+ "S1E": {
+  "scen": "his chevrons beside C3, Type LD CBF (Vancouver)",
+  "status": "capacity design on C3 only; C3 Class 3 in a braced bay"
+ },
+ "S1V": {
+  "scen": "his V braces into C3’s top",
+  "status": "dropped by him as a duplicate; meets code (our M_S1V)"
+ },
+ "S1W": {
+  "scen": "his chevrons beside C3 (wind)",
+  "status": "dropped by him as a duplicate; meets code (our M_S1W)"
+ },
+ "W2": {
+  "scen": "his tension-only diagonals into C3’s top",
+  "status": "C3 over capacity (1.02)"
+ },
+ "M_E1": {
+  "scen": "",
+  "status": "meets NBC 2020 / S16-24"
+ },
+ "M_E1W": {
+  "scen": "",
+  "status": "meets NBC 2020 / S16-24"
+ },
+ "M_E2": {
+  "scen": "",
+  "status": "meets NBC 2020 / S16-24"
+ },
+ "M_E2W": {
+  "scen": "",
+  "status": "meets NBC 2020 / S16-24"
+ },
+ "M_S1E": {
+  "scen": "",
+  "status": "meets NBC 2020 / S16-24"
+ },
+ "M_S1V": {
+  "scen": "",
+  "status": "meets NBC 2020 / S16-24"
+ },
+ "M_S1VE": {
+  "scen": "",
+  "status": "meets NBC 2020 / S16-24"
+ },
+ "M_S1V_BF": {
+  "scen": "M_S1V with the two storey-1 braces into C3’s top heated (protected like C3)",
+  "status": "restraint falls to K = 174.8 kN/mm after the heated braces buckle; load comes back to C3 when they do"
+ },
+ "M_S1V_BFu": {
+  "scen": "same, braces unprotected (sensitivity)",
+  "status": "restraint falls to K = 174.8 kN/mm after the heated braces buckle; load comes back to C3 when they do"
+ },
+ "M_S1V_G72": {
+  "scen": "V braces into C3’s top, 7.2 m bays — gravity-target option",
+  "status": "meets NBC 2020 / S16-24"
+ },
+ "M_S1W": {
+  "scen": "",
+  "status": "meets NBC 2020 / S16-24"
+ },
+ "M_S1W_14": {
+  "scen": "",
+  "status": "meets NBC 2020 / S16-24"
+ },
+ "M_S1W_6": {
+  "scen": "chevrons beside C3, 6 storeys (braced twin of MFC_66)",
+  "status": "meets code"
+ },
+ "M_S1W_65": {
+  "scen": "",
+  "status": "meets NBC 2020 / S16-24"
+ },
+ "M_S1W_G65": {
+  "scen": "chevrons beside C3, 6.5 m bays — gravity-target option",
+  "status": "meets NBC 2020 / S16-24"
+ },
+ "M_W2": {
+  "scen": "",
+  "status": "C3 over capacity (1.24); "
+ },
+ "M_W2_10": {
+  "scen": "W2 at 10 storeys (same tension-only diagonals into C3’s top)",
+  "status": "W2 fix: drop to 10 storeys"
+ },
+ "M_W2_10K2": {
+  "scen": "W2 at 10 storeys, C3-line diagonals from storey 2 up (storey 1 beside C3 open)",
+  "status": "RECOMMENDED W2 fix: stiffness ratio 0.24 (Masoud’s W2 0.23), C3 0.96"
+ },
+ "M_W2_10K3": {
+  "scen": "W2 at 10 storeys, C3-line diagonals from storey 3 up",
+  "status": "W2 fix: stiffness ratio 0.18, C3 0.93"
+ },
+ "M_W2_11": {
+  "scen": "W2 at 11 storeys",
+  "status": "W2 fix attempt: 11 storeys still over"
+ },
+ "M_W2_65": {
+  "scen": "W2 with 6-5-5-6 m bays (5 m beside C3)",
+  "status": "W2 fix: smaller bays beside C3; stiffness ratio doubles"
+ },
+ "M_W2_K3": {
+  "scen": "W2 with the C3-line diagonals from storey 3 up",
+  "status": "W2 fix attempt: still over at 12 storeys"
+ },
+ "M_W2_K5": {
+  "scen": "W2 with the C3-line diagonals from storey 5 up",
+  "status": "W2 fix attempt: still over at 12 storeys"
+ },
+ "T2": {
+  "scen": "his 11-storey point-supported CLT, 3 × 4 m grid, CLT shear walls",
+  "status": "CLT shear walls limited to 30 m (NBC 2020 Table 4.1.8.9); T2 is 41.9 m"
+ },
+ "T2R_D3_3500": {
+  "scen": "11 storeys, each 3.81 m tall (41.9 m); plan 8 × 8 bays of 3.5 m (28.0 m square); Masoud’s T2 redesigned: glulam beams + CLT, glulam braces instead of CLT shear walls; perimeter chevrons + diagonals into C3’s column line from storey 3 up (storeys 1–2 beside C3 open)",
+  "status": "SUPERSEDED by T2V: 3.5–3.9 m bays everywhere are unrealistic for a glulam beam + CLT floor; Winnipeg only (NBC timber braced-frame height limits); ductile dowel connections"
+ },
+ "T2R_D4_3800": {
+  "scen": "11 storeys, each 3.81 m tall (41.9 m); plan 8 × 8 bays of 3.8 m (30.4 m square); Masoud’s T2 redesigned: glulam beams + CLT, glulam braces instead of CLT shear walls; perimeter chevrons + diagonals into C3’s column line from storey 4 up (storeys below open beside C3)",
+  "status": "SUPERSEDED by T2V: 3.5–3.9 m bays everywhere are unrealistic for a glulam beam + CLT floor; Winnipeg only (NBC timber braced-frame height limits); ductile dowel connections"
+ },
+ "T2R_D4_3900": {
+  "scen": "11 storeys, each 3.81 m tall (41.9 m); plan 8 × 8 bays of 3.9 m (31.2 m square); Masoud’s T2 redesigned: glulam beams + CLT, glulam braces instead of CLT shear walls; perimeter chevrons + diagonals into C3’s column line from storey 4 up (storeys below open beside C3)",
+  "status": "SUPERSEDED by T2V: 3.5–3.9 m bays everywhere are unrealistic for a glulam beam + CLT floor; Winnipeg only (NBC timber braced-frame height limits); ductile dowel connections"
+ },
+ "T2R_D4_4300": {
+  "scen": "11 storeys, each 3.81 m tall (41.9 m); plan 8 × 8 bays of 4.3 m (34.4 m square); Masoud’s T2 redesigned: glulam beams + CLT, glulam braces instead of CLT shear walls; perimeter chevrons + diagonals into C3’s column line from storey 4 up (storeys below open beside C3)",
+  "status": "SUPERSEDED by T2V: 3.5–3.9 m bays everywhere are unrealistic for a glulam beam + CLT floor; C3 over capacity (1.29) — superseded; Winnipeg only (NBC timber braced-frame height limits); ductile dowel connections"
+ },
+ "T2R_D5_3800": {
+  "scen": "11 storeys, each 3.81 m tall (41.9 m); plan 8 × 8 bays of 3.8 m (30.4 m square); Masoud’s T2 redesigned: glulam beams + CLT, glulam braces instead of CLT shear walls; perimeter chevrons + diagonals into C3’s column line from storey 5 up (storeys below open beside C3)",
+  "status": "SUPERSEDED by T2V: 3.5–3.9 m bays everywhere are unrealistic for a glulam beam + CLT floor; Winnipeg only (NBC timber braced-frame height limits); ductile dowel connections"
+ },
+ "T2R_D5_3900": {
+  "scen": "11 storeys, each 3.81 m tall (41.9 m); plan 8 × 8 bays of 3.9 m (31.2 m square); Masoud’s T2 redesigned: glulam beams + CLT, glulam braces instead of CLT shear walls; perimeter chevrons + diagonals into C3’s column line from storey 5 up (storeys below open beside C3)",
+  "status": "SUPERSEDED by T2V: 3.5–3.9 m bays everywhere are unrealistic for a glulam beam + CLT floor; C3 over capacity (1.04) — superseded; Winnipeg only (NBC timber braced-frame height limits); ductile dowel connections"
+ },
+ "T2R_D5_4300": {
+  "scen": "11 storeys, each 3.81 m tall (41.9 m); plan 8 × 8 bays of 4.3 m (34.4 m square); Masoud’s T2 redesigned: glulam beams + CLT, glulam braces instead of CLT shear walls; perimeter chevrons + diagonals into C3’s column line from storey 5 up (storeys below open beside C3)",
+  "status": "SUPERSEDED by T2V: 3.5–3.9 m bays everywhere are unrealistic for a glulam beam + CLT floor; C3 over capacity (1.46) — superseded; Winnipeg only (NBC timber braced-frame height limits); ductile dowel connections"
+ },
+ "T2R_D6_3500": {
+  "scen": "11 storeys, each 3.81 m tall (41.9 m); plan 8 × 8 bays of 3.5 m (28.0 m square); Masoud’s T2 redesigned: glulam beams + CLT, glulam braces instead of CLT shear walls; perimeter chevrons + diagonals into C3’s column line from storey 6 up (storeys below open beside C3)",
+  "status": "SUPERSEDED by T2V: 3.5–3.9 m bays everywhere are unrealistic for a glulam beam + CLT floor; Winnipeg only (NBC timber braced-frame height limits); ductile dowel connections"
+ },
+ "T2V_D4_3900_7200": {
+  "scen": "11 storeys, each 3.81 m tall (41.9 m); plan 6 × 6 bays of 7.2-7.2-3.9-3.9-7.2-7.2 m (small bays only beside C3, both directions) (36.6 m square); Masoud’s T2 redesigned: glulam beams + CLT, glulam braces instead of CLT shear walls; perimeter chevrons + diagonals into C3’s column line from storey 4 up (storeys below open beside C3)",
+  "status": "T2 redesign tuning run (unequal bays); design not converged; Winnipeg only (NBC timber braced-frame height limits); ductile dowel connections"
+ },
+ "T2V_D5_3900_7200": {
+  "scen": "11 storeys, each 3.81 m tall (41.9 m); plan 6 × 6 bays of 7.2-7.2-3.9-3.9-7.2-7.2 m (small bays only beside C3, both directions) (36.6 m square); Masoud’s T2 redesigned: glulam beams + CLT, glulam braces instead of CLT shear walls; perimeter chevrons + diagonals into C3’s column line from storey 5 up (storeys below open beside C3)",
+  "status": "T2 redesign tuning run (unequal bays); design not converged; Winnipeg only (NBC timber braced-frame height limits); ductile dowel connections"
+ },
+ "T2V_D7_3900_6000": {
+  "scen": "11 storeys, each 3.81 m tall (41.9 m); plan 6 × 6 bays of 6-6-3.9-3.9-6-6 m (small bays only beside C3, both directions) (31.8 m square); Masoud’s T2 redesigned: glulam beams + CLT, glulam braces instead of CLT shear walls; perimeter chevrons + diagonals into C3’s column line from storey 7 up (storeys below open beside C3)",
+  "status": "T2 redesign tuning run (unequal bays); Winnipeg only (NBC timber braced-frame height limits); ductile dowel connections"
+ },
+ "T2V_D7_3900_7200": {
+  "scen": "11 storeys, each 3.81 m tall (41.9 m); plan 6 × 6 bays of 7.2-7.2-3.9-3.9-7.2-7.2 m (small bays only beside C3, both directions) (36.6 m square); Masoud’s T2 redesigned: glulam beams + CLT, glulam braces instead of CLT shear walls; perimeter chevrons + diagonals into C3’s column line from storey 7 up (storeys below open beside C3)",
+  "status": "T2 redesign tuning run (unequal bays); design not converged; C3 over capacity (1.11) — superseded; Winnipeg only (NBC timber braced-frame height limits); ductile dowel connections"
+ },
+ "T2V_D8_3900_6000": {
+  "scen": "11 storeys, each 3.81 m tall (41.9 m); plan 6 × 6 bays of 6-6-3.9-3.9-6-6 m (small bays only beside C3, both directions) (31.8 m square); Masoud’s T2 redesigned: glulam beams + CLT, glulam braces instead of CLT shear walls; perimeter chevrons + diagonals into C3’s column line from storey 8 up (storeys below open beside C3)",
+  "status": "RECOMMENDED T2 redesign: 6 m bays with only the bays beside C3 at 3.9 m; stiffness ratio 0.22, C3 0.92; drift h/551; 41.9 m within the 42 m EMTC limit; level-7 diaphragm transfer 1,154 kN factored = 18 kN/m (CLT spline/collector to be designed); braced-bay columns 365×836, up to 55 dowels per brace end; Winnipeg only (NBC timber braced-frame height limits); ductile dowel connections"
+ },
+ "T2V_D8_4100_6000": {
+  "scen": "11 storeys, each 3.81 m tall (41.9 m); plan 6 × 6 bays of 6-6-4.1-4.1-6-6 m (small bays only beside C3, both directions) (32.2 m square); Masoud’s T2 redesigned: glulam beams + CLT, glulam braces instead of CLT shear walls; perimeter chevrons + diagonals into C3’s column line from storey 8 up (storeys below open beside C3)",
+  "status": "T2 redesign tuning run (unequal bays); C3 over capacity (1.17) — superseded; Winnipeg only (NBC timber braced-frame height limits); ductile dowel connections"
+ },
+ "T2V_D9_3900_6000": {
+  "scen": "11 storeys, each 3.81 m tall (41.9 m); plan 6 × 6 bays of 6-6-3.9-3.9-6-6 m (small bays only beside C3, both directions) (31.8 m square); Masoud’s T2 redesigned: glulam beams + CLT, glulam braces instead of CLT shear walls; perimeter chevrons + diagonals into C3’s column line from storey 9 up (storeys below open beside C3)",
+  "status": "alternative T2 redesign with 6 m bays: stiffness ratio 0.18, C3 0.97; Winnipeg only (NBC timber braced-frame height limits); ductile dowel connections"
+ },
+ "T2V_P_3300_6000": {
+  "scen": "11 storeys, each 3.81 m tall (41.9 m); plan 6 × 6 bays of 6-6-3.3-3.3-6-6 m (small bays only beside C3, both directions) (30.6 m square); Masoud’s T2 redesigned: glulam beams + CLT, glulam braces instead of CLT shear walls; glulam chevrons in the middle half of each facade",
+  "status": "T2 redesign tuning run (unequal bays); design not converged; Winnipeg only (NBC timber braced-frame height limits); ductile dowel connections"
+ },
+ "T2V_P_3900_7200": {
+  "scen": "11 storeys, each 3.81 m tall (41.9 m); plan 6 × 6 bays of 7.2-7.2-3.9-3.9-7.2-7.2 m (small bays only beside C3, both directions) (36.6 m square); Masoud’s T2 redesigned: glulam beams + CLT, glulam braces instead of CLT shear walls; glulam chevrons in the middle half of each facade",
+  "status": "T2 redesign tuning run (unequal bays); design not converged; C3 over capacity (1.69) — superseded; Winnipeg only (NBC timber braced-frame height limits); ductile dowel connections"
+ },
+ "TA4_C": {
+  "scen": "4 storeys, each 3.5 m tall (14.0 m); plan 4 × 4 bays of 6 m (24.0 m square); perimeter chevrons + chevrons in the two bays beside C3",
+  "status": "Winnipeg only (NBC timber braced-frame height limits); ductile dowel connections"
+ },
+ "TA4_C2": {
+  "scen": "4 storeys, each 3.5 m tall (14.0 m); plan 4 × 4 bays of 6 m (24.0 m square); perimeter chevrons + chevrons beside C3 from storey 2 up",
+  "status": "Winnipeg only (NBC timber braced-frame height limits); ductile dowel connections"
+ },
+ "TA4_C_G70": {
+  "scen": "4 storeys, each 3.5 m tall (14.0 m); plan 4 × 4 bays of 7 m (28.0 m square); perimeter chevrons + chevrons in the two bays beside C3",
+  "status": "gravity-target option; Winnipeg only (NBC timber braced-frame height limits); ductile dowel connections"
+ },
+ "TA4_C_G71": {
+  "scen": "4 storeys, each 3.5 m tall (14.0 m); plan 4 × 4 bays of 7.1 m (28.4 m square); perimeter chevrons + chevrons in the two bays beside C3",
+  "status": "gravity-target option; Winnipeg only (NBC timber braced-frame height limits); ductile dowel connections"
+ },
+ "TA4_C_G73": {
+  "scen": "4 storeys, each 3.5 m tall (14.0 m); plan 4 × 4 bays of 7.3 m (29.2 m square); perimeter chevrons + chevrons in the two bays beside C3",
+  "status": "gravity-target option; design not converged; C3 over capacity (1.13) — superseded; Winnipeg only (NBC timber braced-frame height limits); ductile dowel connections"
+ },
+ "TA4_D": {
+  "scen": "4 storeys, each 3.5 m tall (14.0 m); plan 4 × 4 bays of 6 m (24.0 m square); perimeter chevrons + one diagonal per bay beside C3 into C3’s column line",
+  "status": "Winnipeg only (NBC timber braced-frame height limits); ductile dowel connections"
+ },
+ "TA4_D2": {
+  "scen": "4 storeys, each 3.5 m tall (14.0 m); plan 4 × 4 bays of 6 m (24.0 m square); perimeter chevrons + diagonals into C3’s column line from storey 2 up",
+  "status": "Winnipeg only (NBC timber braced-frame height limits); ductile dowel connections"
+ },
+ "TA4_D2_G66": {
+  "scen": "4 storeys, each 3.5 m tall (14.0 m); plan 4 × 4 bays of 6.6 m (26.4 m square); perimeter chevrons + diagonals into C3’s column line from storey 2 up",
+  "status": "gravity-target option; Winnipeg only (NBC timber braced-frame height limits); ductile dowel connections"
+ },
+ "TA4_D2_G68": {
+  "scen": "4 storeys, each 3.5 m tall (14.0 m); plan 4 × 4 bays of 6.8 m (27.2 m square); perimeter chevrons + diagonals into C3’s column line from storey 2 up",
+  "status": "gravity-target option; C3 over capacity (1.06) — superseded; Winnipeg only (NBC timber braced-frame height limits); ductile dowel connections"
+ },
+ "TA4_D2_G72": {
+  "scen": "4 storeys, each 3.5 m tall (14.0 m); plan 4 × 4 bays of 7.2 m (28.8 m square); perimeter chevrons + diagonals into C3’s column line from storey 2 up",
+  "status": "gravity-target option; C3 over capacity (1.15) — superseded; Winnipeg only (NBC timber braced-frame height limits); ductile dowel connections"
+ },
+ "TA4_D2_G75": {
+  "scen": "4 storeys, each 3.5 m tall (14.0 m); plan 4 × 4 bays of 7.5 m (30.0 m square); perimeter chevrons + diagonals into C3’s column line from storey 2 up",
+  "status": "gravity-target option; design not converged; C3 over capacity (1.47) — superseded; Winnipeg only (NBC timber braced-frame height limits); ductile dowel connections"
+ },
+ "TA4_D2_G78": {
+  "scen": "4 storeys, each 3.5 m tall (14.0 m); plan 4 × 4 bays of 7.8 m (31.2 m square); perimeter chevrons + diagonals into C3’s column line from storey 2 up",
+  "status": "gravity-target option; design not converged; C3 over capacity (1.75) — superseded; Winnipeg only (NBC timber braced-frame height limits); ductile dowel connections"
+ },
+ "TA4_D3_G64": {
+  "scen": "4 storeys, each 3.5 m tall (14.0 m); plan 4 × 4 bays of 6.4 m (25.6 m square); perimeter chevrons + diagonals into C3’s column line from storey 3 up (storeys 1–2 beside C3 open)",
+  "status": "gravity-target option; Winnipeg only (NBC timber braced-frame height limits); ductile dowel connections"
+ },
+ "TA4_D3_G645": {
+  "scen": "4 storeys, each 3.5 m tall (14.0 m); plan 4 × 4 bays of 6.45 m (25.8 m square); perimeter chevrons + diagonals into C3’s column line from storey 3 up (storeys 1–2 beside C3 open)",
+  "status": "RECOMMENDED timber match for W2: stiffness ratio ≈ 0.2, C3 near 100 %; storeys 1–2 shear taken by the perimeter braces (≤ 0.15); level-2 diaphragm transfer 169 kN factored = 3.3 kN/m shear flow (CLT spline detail to be designed); Winnipeg only (NBC timber braced-frame height limits); ductile dowel connections"
+ },
+ "TA4_D3_G65": {
+  "scen": "4 storeys, each 3.5 m tall (14.0 m); plan 4 × 4 bays of 6.5 m (26.0 m square); perimeter chevrons + diagonals into C3’s column line from storey 3 up (storeys 1–2 beside C3 open)",
+  "status": "gravity-target option; C3 over capacity (1.00) — superseded; Winnipeg only (NBC timber braced-frame height limits); ductile dowel connections"
+ },
+ "TA4_D3_G66": {
+  "scen": "4 storeys, each 3.5 m tall (14.0 m); plan 4 × 4 bays of 6.6 m (26.4 m square); perimeter chevrons + diagonals into C3’s column line from storey 3 up (storeys 1–2 beside C3 open)",
+  "status": "gravity-target option; C3 over capacity (1.07) — superseded; Winnipeg only (NBC timber braced-frame height limits); ductile dowel connections"
+ },
+ "TA4_P": {
+  "scen": "4 storeys, each 3.5 m tall (14.0 m); plan 4 × 4 bays of 6 m (24.0 m square); glulam chevrons in the middle half of each facade",
+  "status": "Winnipeg only (NBC timber braced-frame height limits); ductile dowel connections"
+ },
+ "TA4_P_G62": {
+  "scen": "4 storeys, each 3.5 m tall (14.0 m); plan 4 × 4 bays of 6.2 m (24.8 m square); glulam chevrons in the middle half of each facade",
+  "status": "gravity-target option; Winnipeg only (NBC timber braced-frame height limits); ductile dowel connections"
+ },
+ "TA4_P_G64": {
+  "scen": "4 storeys, each 3.5 m tall (14.0 m); plan 4 × 4 bays of 6.4 m (25.6 m square); glulam chevrons in the middle half of each facade",
+  "status": "gravity-target option; C3 over capacity (1.13) — superseded; Winnipeg only (NBC timber braced-frame height limits); ductile dowel connections"
+ },
+ "TB8_3200_C": {
+  "scen": "12 storeys, each 3.5 m tall (42.0 m); plan 8 × 8 bays of 3.2 m (25.6 m square); perimeter chevrons + chevrons in the two bays beside C3",
+  "status": "Winnipeg only (NBC timber braced-frame height limits); ductile dowel connections"
+ },
+ "TB8_3200_P": {
+  "scen": "12 storeys, each 3.5 m tall (42.0 m); plan 8 × 8 bays of 3.2 m (25.6 m square); glulam chevrons in the middle half of each facade",
+  "status": "Winnipeg only (NBC timber braced-frame height limits); ductile dowel connections"
+ },
+ "TB8_3350_P": {
+  "scen": "12 storeys, each 3.5 m tall (42.0 m); plan 8 × 8 bays of 3.35 m (26.8 m square); glulam chevrons in the middle half of each facade",
+  "status": "gravity-target option; Winnipeg only (NBC timber braced-frame height limits); ductile dowel connections"
+ },
+ "TB8_3550_P": {
+  "scen": "12 storeys, each 3.5 m tall (42.0 m); plan 8 × 8 bays of 3.55 m (28.4 m square); glulam chevrons in the middle half of each facade",
+  "status": "gravity-target option; C3 over capacity (1.20) — superseded; Winnipeg only (NBC timber braced-frame height limits); ductile dowel connections"
+ },
+ "TB8_3600_C": {
+  "scen": "12 storeys, each 3.5 m tall (42.0 m); plan 8 × 8 bays of 3.6 m (28.8 m square); perimeter chevrons + chevrons in the two bays beside C3",
+  "status": "Winnipeg only (NBC timber braced-frame height limits); ductile dowel connections"
+ },
+ "TB8_3850_C": {
+  "scen": "12 storeys, each 3.5 m tall (42.0 m); plan 8 × 8 bays of 3.85 m (30.8 m square); perimeter chevrons + chevrons in the two bays beside C3",
+  "status": "gravity-target option; Winnipeg only (NBC timber braced-frame height limits); ductile dowel connections"
+ },
+ "TB8_4000_C": {
+  "scen": "12 storeys, each 3.5 m tall (42.0 m); plan 8 × 8 bays of 4 m (32.0 m square); perimeter chevrons + chevrons in the two bays beside C3",
+  "status": "gravity-target option; C3 over capacity (1.13) — superseded; Winnipeg only (NBC timber braced-frame height limits); ductile dowel connections"
+ },
+ "TB8_4300_C": {
+  "scen": "12 storeys, each 3.5 m tall (42.0 m); plan 8 × 8 bays of 4.3 m (34.4 m square); perimeter chevrons + chevrons in the two bays beside C3",
+  "status": "gravity-target option; C3 over capacity (1.28) — superseded; Winnipeg only (NBC timber braced-frame height limits); ductile dowel connections"
+ },
+ "T0": {
+  "scen": "his standard furnace test, glulam 4-storey (no restraint)",
+  "status": "Masoud’s T0/T1 building: the four CLT shear walls are in a pinwheel layout (one bay per facade, each shifted the same way round), not mirror-symmetric about C3; standard test (β = 0)"
+ },
+ "T1": {
+  "scen": "his 4-storey glulam girders + CLT + topping, CLT shear walls, 6 m bays",
+  "status": "Masoud’s T0/T1 building: the four CLT shear walls are in a pinwheel layout (one bay per facade, each shifted the same way round), not mirror-symmetric about C3; his design, not rechecked (η 0.99)"
+ }
+}

@@ -12,12 +12,7 @@ KPS_S, KPS_T, KPS_TM = 654.4, 260.0, 242.5          # EA/L: W310x97; our glulam 
 CU_S, CU_T, CU_TM = 3484.0, 1600.0, 1542.0
 
 # scenario / status text from the tool's options table
-page = open('../hfp-tool-draft.html').read()
-i0 = page.index('<h3>All options'); tab = page[i0:page.index('</table>', i0)]
-TXT = {}
-for r in re.findall(r'<tr[^>]*>.*?</tr>', tab, flags=re.S):
-    c = [H.unescape(re.sub('<[^>]+>', '', re.sub(r'<sub>(.*?)</sub>', r'\1', x))).strip() for x in re.findall(r'<td[^>]*>(.*?)</td>', r, flags=re.S)]
-    if len(c) == 13: TXT[c[0].replace(' Masoud', '').strip()] = dict(scen=c[2], status=c[12])
+TXT = json.load(open('out/option_text.json')) if os.path.exists('out/option_text.json') else {}   # scenario / status text (frozen from the tool's old table)
 
 rows = []
 
@@ -230,7 +225,8 @@ ASYM = {'T0': 'Masoud’s T0/T1 building: the four CLT shear walls are in a pinw
         'T1': 'Masoud’s T0/T1 building: the four CLT shear walls are in a pinwheel layout (one bay per facade, each shifted the same way round), not mirror-symmetric about C3'}
 asym_rows = [r for r in rows if r['case'] in ASYM]
 rows = [r for r in rows if r['case'] not in ASYM]
-for r in asym_rows: r['status'] = ASYM[r['case']] + '; ' + r['status']
+for r in asym_rows:
+    if not r['status'].startswith(ASYM[r['case']]): r['status'] = ASYM[r['case']] + '; ' + r['status']
 
 # ---------- workbook ----------
 wb = Workbook(); ws = wb.active; ws.title = 'Symmetric designs'
