@@ -100,8 +100,8 @@ for f in sorted(os.listdir('out')):
     desc = TSC.get(lay) or (f'perimeter chevrons + diagonals into C3’s column line from storey {lay[1:]} up (storeys below open beside C3)' if lay[0] == 'D' else lay)
     hs = r.get('storey_h', 3500.0)
     if k.startswith('T2R_'): desc = 'Masoud’s T2 redesigned: glulam beams + CLT, glulam braces instead of CLT shear walls; ' + desc
-    rows.append(dict(case=k, by='Ours', grp='Mass timber', site='Winnipeg', scen=f"{N} storeys × {hs / 1000:g} m, {r['bays']} × {bay / 1000:g} m bays, {desc}",
-                     N=N, bays=f"{r['bays']} × {bay / 1000:g} m", gyp='EMTC', sec='glulam 297×298', K=r['K'], KPS=r.get('Kps', KPS_T), eta=c['ratio'],
+    rows.append(dict(case=k, by='Ours', grp='Mass timber', site='Winnipeg', scen=f"{N} storeys, each {hs / 1000:g} m tall ({N * hs / 1000:.1f} m); plan {r['bays']} × {r['bays']} bays of {bay / 1000:g} m ({r['bays'] * bay / 1000:.1f} m × {r['bays'] * bay / 1000:.1f} m); {desc}",
+                     N=N, bays=f"{r['bays']} × {r['bays']} bays of {bay / 1000:g} m", gyp='EMTC', sec='glulam 297×298', K=r['K'], KPS=r.get('Kps', KPS_T), eta=c['ratio'],
                      gov=re.sub(r'^C\d\s+', '', c['gov']) + (' (K_D 0.65)' if 'C1' in c['gov'] else ''), grav=c['grav'], P0=c['P0'], Cu=float(c.get('Cu', CU_T)),
                      Fmax=fi.get('Fmax', c['P0']), tpk=0, end=end, status='; '.join(st), conv=r['converged']))
 
