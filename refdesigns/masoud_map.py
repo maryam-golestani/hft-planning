@@ -15,7 +15,7 @@ import os as _os, re as _re
 for _f in (_os.listdir('out') if _os.path.isdir('out') else []):
     _m = _re.match(r'timber_(TA4\w*)\.json$', _f)
     if _m: MAP[_m.group(1)] = ('from', 'T1 building, braced')
-    _m = _re.match(r'timber_(T2R_\w*)\.json$', _f)
+    _m = _re.match(r'timber_(T2[RV]_\w*)\.json$', _f)
     if _m: MAP[_m.group(1)] = ('from', 'T2, redesigned')
 MAP['M_W2'] = ('=', 'W2')
 

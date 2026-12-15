@@ -1,0 +1,289 @@
+{
+ "layout": "D7",
+ "converged": true,
+ "seismic": {
+  "X": {
+   "T": 1.893,
+   "V_kN": 179.1,
+   "V_W": 0.0039,
+   "drift": 0.00048
+  },
+  "Y": {
+   "T": 2.095,
+   "V_kN": 159.1,
+   "V_W": 0.0035,
+   "drift": 0.00062
+  }
+ },
+ "storey_check": {
+  "1": {
+   "perimeter_braces": 0.206,
+   "c3_line_braces": 0,
+   "columns": 0.879,
+   "beams": 0.971,
+   "governing_brace": "C4 1.25D+1.4W+0.5L A +X"
+  },
+  "2": {
+   "perimeter_braces": 0.181,
+   "c3_line_braces": 0,
+   "columns": 0.709,
+   "beams": 0.971,
+   "governing_brace": "C4 1.25D+1.4W+0.5L A +X"
+  },
+  "3": {
+   "perimeter_braces": 0.165,
+   "c3_line_braces": 0,
+   "columns": 0.567,
+   "beams": 0.971,
+   "governing_brace": "C4 1.25D+1.4W+0.5L A +X"
+  },
+  "4": {
+   "perimeter_braces": 0.149,
+   "c3_line_braces": 0,
+   "columns": 0.977,
+   "beams": 0.971,
+   "governing_brace": "C4 1.25D+1.4W+0.5L A +X"
+  },
+  "5": {
+   "perimeter_braces": 0.132,
+   "c3_line_braces": 0,
+   "columns": 0.736,
+   "beams": 0.971,
+   "governing_brace": "C4 1.25D+1.4W+0.5L A +X"
+  },
+  "6": {
+   "perimeter_braces": 0.114,
+   "c3_line_braces": 0,
+   "columns": 0.529,
+   "beams": 0.971,
+   "governing_brace": "C4 1.25D+1.4W+0.5L A +X"
+  },
+  "7": {
+   "perimeter_braces": 0.075,
+   "c3_line_braces": 0.208,
+   "columns": 0.909,
+   "beams": 0.971,
+   "governing_brace": "C4 1.25D+1.4W+0.5L A +X"
+  },
+  "8": {
+   "perimeter_braces": 0.06,
+   "c3_line_braces": 0.137,
+   "columns": 0.554,
+   "beams": 0.971,
+   "governing_brace": "C4 1.25D+1.4W+0.5L A +X"
+  },
+  "9": {
+   "perimeter_braces": 0.044,
+   "c3_line_braces": 0.09,
+   "columns": 0.287,
+   "beams": 0.971,
+   "governing_brace": "C4 1.25D+1.4W+0.5L A +X"
+  },
+  "10": {
+   "perimeter_braces": 0.027,
+   "c3_line_braces": 0.065,
+   "columns": 0.49,
+   "beams": 0.971,
+   "governing_brace": "C4 1.25D+1.4W+0.5L A -X"
+  },
+  "11": {
+   "perimeter_braces": 0.013,
+   "c3_line_braces": 0.036,
+   "columns": 0.093,
+   "beams": 0.607,
+   "governing_brace": "C4s 1.25D+1.4W+0.5S A -X"
+  }
+ },
+ "transfer": {
+  "level": 6,
+  "F_kN": 1122.2,
+  "shear_flow_kN_per_m": 17.64,
+  "note": "horizontal force of the lowest C3-line diagonals (factored envelope), carried by the floor diaphragm to the two perimeter braced lines; shear flow = F / 2 / plan depth"
+ },
+ "T": {
+  "Y": 2.131635014444643,
+  "X": 1.8930825125116593
+ },
+ "wind": {
+  "X": {
+   "f0": 0.528,
+   "Cg": 2.02,
+   "proc": "dynamic",
+   "very_sensitive": false
+  },
+  "Y": {
+   "f0": 0.469,
+   "Cg": 2.06,
+   "proc": "dynamic",
+   "very_sensitive": false
+  }
+ },
+ "U2": {
+  "X": 1.0834873777553162,
+  "Y": 1.127511862937794
+ },
+ "drift": {
+  "X": 782,
+  "Y": 551
+ },
+ "C3": {
+  "ratio": 0.863,
+  "gov": "C1 1.4D",
+  "grav": 0.751,
+  "P0": 625.4,
+  "P0_Cu": 0.406,
+  "Cu": 1542,
+  "Pr": 1234
+ },
+ "K": 64.69,
+ "Kps": 239.3,
+ "beta": 0.27,
+ "sections": {
+  "col": {
+   "int0": "365x684",
+   "int1": "365x456",
+   "int2": "315x304",
+   "int3": "215x228",
+   "edge0": "365x380",
+   "edge1": "265x304",
+   "edge2": "265x228",
+   "edge3": "215x228",
+   "cor0": "265x266",
+   "cor1": "215x228",
+   "cor2": "215x228",
+   "cor3": "215x228",
+   "br0": "365x836",
+   "br1": "365x836",
+   "br2": "365x836",
+   "br3": "365x836"
+  },
+  "gx": {
+   "0": "175x874",
+   "1": "175x874",
+   "2": "175x874",
+   "3": "175x874"
+  },
+  "gb": {
+   "0": "215x608",
+   "1": "215x608",
+   "2": "215x608",
+   "3": "215x608"
+  },
+  "gy": "175x304",
+  "br": {
+   "X0": "365x684",
+   "X1": "365x684",
+   "X2": "365x684",
+   "X3": "365x684",
+   "Y0": "365x912",
+   "Y1": "365x912",
+   "Y2": "365x912",
+   "Y3": "365x912"
+  }
+ },
+ "connections": {
+  "X0": {
+   "nR": 7,
+   "nc": 4,
+   "n": 28,
+   "Nr": 1107,
+   "Pr": 939,
+   "gov": "brittle",
+   "mode": "g",
+   "ductile": false
+  },
+  "X1": {
+   "nR": 4,
+   "nc": 5,
+   "n": 20,
+   "Nr": 791,
+   "Pr": 670,
+   "gov": "brittle",
+   "mode": "g",
+   "ductile": false
+  },
+  "X2": {
+   "nR": 4,
+   "nc": 6,
+   "n": 24,
+   "Nr": 949,
+   "Pr": 805,
+   "gov": "brittle",
+   "mode": "g",
+   "ductile": false
+  },
+  "X3": {
+   "nR": 1,
+   "nc": 8,
+   "n": 8,
+   "Nr": 316,
+   "Pr": 268,
+   "gov": "brittle",
+   "mode": "g",
+   "ductile": false
+  },
+  "Y0": {
+   "nR": 5,
+   "nc": 6,
+   "n": 30,
+   "Nr": 1186,
+   "Pr": 1006,
+   "gov": "brittle",
+   "mode": "g",
+   "ductile": false
+  },
+  "Y1": {
+   "nR": 4,
+   "nc": 5,
+   "n": 20,
+   "Nr": 791,
+   "Pr": 670,
+   "gov": "brittle",
+   "mode": "g",
+   "ductile": false
+  },
+  "Y2": {
+   "nR": 2,
+   "nc": 7,
+   "n": 14,
+   "Nr": 553,
+   "Pr": 445,
+   "gov": "brittle",
+   "mode": "g",
+   "ductile": false
+  },
+  "Y3": {
+   "nR": 1,
+   "nc": 5,
+   "n": 5,
+   "Nr": 198,
+   "Pr": 168,
+   "gov": "brittle",
+   "mode": "g",
+   "ductile": false
+  }
+ },
+ "brace_force": {
+  "X0": 877,
+  "X1": 632,
+  "X2": 784,
+  "X3": 246,
+  "Y0": 999,
+  "Y1": 638,
+  "Y2": 404,
+  "Y3": 150
+ },
+ "key": "T2V_D7_3900_6000",
+ "bays": 6,
+ "bay": 3900.0,
+ "bay_list": [
+  6000.0,
+  6000.0,
+  3900.0,
+  3900.0,
+  6000.0,
+  6000.0
+ ],
+ "storeys": 11,
+ "storey_h": 3810.0
+}

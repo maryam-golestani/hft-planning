@@ -83,7 +83,7 @@ TSC = {'P': 'glulam chevrons in the middle half of each facade', 'C': 'perimeter
        'C2': 'perimeter chevrons + chevrons beside C3 from storey 2 up', 'D': 'perimeter chevrons + one diagonal per bay beside C3 into C3’s column line',
        'D2': 'perimeter chevrons + diagonals into C3’s column line from storey 2 up', 'D3': 'perimeter chevrons + diagonals into C3’s column line from storey 3 up (storeys 1–2 beside C3 open)'}
 for f in sorted(os.listdir('out')):
-    m = re.match(r'timber_(T[AB]\d.*|T2R_.*)\.json$', f)
+    m = re.match(r'timber_(T[AB]\d.*|T2R_.*|T2V_.*)\.json$', f)
     if not m or f.startswith('timber_TB_'): continue
     k = m.group(1); r = json.load(open('out/' + f)); c = r['C3']; fi = r.get('fire') or {}
     lay = r['layout']; N = r['storeys']; bay = r['bay']
@@ -91,17 +91,19 @@ for f in sorted(os.listdir('out')):
     st = []
     if not r['converged']: st.append('design not converged')
     if c['ratio'] > 1.0: st.append(f"C3 over capacity ({c['ratio']:.2f}) — superseded")
-    if k == 'T2R_D4_3900': st.insert(0, 'RECOMMENDED code-compliant redesign of T2: stiffness ratio 0.22, C3 0.93; 41.9 m within the 42 m EMTC limit; glulam braced frames have no height limit in Winnipeg; level-3 diaphragm transfer 499 kN factored = 8.0 kN/m (CLT spline detail to be designed)')
-    elif k == 'T2R_D5_3800': st.insert(0, 'alternative T2 redesign: stiffness ratio 0.17, C3 0.94')
-    elif k.startswith('T2R_'): st.insert(0, 'T2 redesign tuning run')
+    if k == 'T2V_D8_3900_6000': st.insert(0, 'RECOMMENDED T2 redesign: 6 m bays with only the bays beside C3 at 3.9 m; stiffness ratio 0.22, C3 0.92; drift h/551; 41.9 m within the 42 m EMTC limit; level-7 diaphragm transfer 1,154 kN factored = 18 kN/m (CLT spline/collector to be designed); braced-bay columns 365×836, up to 55 dowels per brace end')
+    elif k == 'T2V_D9_3900_6000': st.insert(0, 'alternative T2 redesign with 6 m bays: stiffness ratio 0.18, C3 0.97')
+    elif k.startswith('T2V_'): st.insert(0, 'T2 redesign tuning run (unequal bays)')
+    elif k.startswith('T2R_'): st.insert(0, 'SUPERSEDED by T2V: 3.5–3.9 m bays everywhere are unrealistic for a glulam beam + CLT floor')
+    if k == 'T2R_D4_3900_unused': st.insert(0, 'RECOMMENDED code-compliant redesign of T2: stiffness ratio 0.22, C3 0.93; 41.9 m within the 42 m EMTC limit; glulam braced frames have no height limit in Winnipeg; level-3 diaphragm transfer 499 kN factored = 8.0 kN/m (CLT spline detail to be designed)')
     if k == 'TA4_D3_G645': st.insert(0, 'RECOMMENDED timber match for W2: stiffness ratio ≈ 0.2, C3 near 100 %; storeys 1–2 shear taken by the perimeter braces (≤ 0.15); level-2 diaphragm transfer 169 kN factored = 3.3 kN/m shear flow (CLT spline detail to be designed)')
     elif '_G' in k or (N == 12 and bay not in (3200.0, 3600.0)): st.insert(0, 'gravity-target option')
     st.append('Winnipeg only (NBC timber braced-frame height limits); ductile dowel connections')
     desc = TSC.get(lay) or (f'perimeter chevrons + diagonals into C3’s column line from storey {lay[1:]} up (storeys below open beside C3)' if lay[0] == 'D' else lay)
     hs = r.get('storey_h', 3500.0)
-    if k.startswith('T2R_'): desc = 'Masoud’s T2 redesigned: glulam beams + CLT, glulam braces instead of CLT shear walls; ' + desc
-    rows.append(dict(case=k, by='Ours', grp='Mass timber', site='Winnipeg', scen=f"{N} storeys, each {hs / 1000:g} m tall ({N * hs / 1000:.1f} m); plan {r['bays']} × {r['bays']} bays of {bay / 1000:g} m ({r['bays'] * bay / 1000:.1f} m × {r['bays'] * bay / 1000:.1f} m); {desc}",
-                     N=N, bays=f"{r['bays']} × {r['bays']} bays of {bay / 1000:g} m", gyp='EMTC', sec='glulam 297×298', K=r['K'], KPS=r.get('Kps', KPS_T), eta=c['ratio'],
+    if k.startswith('T2R_') or k.startswith('T2V_'): desc = 'Masoud’s T2 redesigned: glulam beams + CLT, glulam braces instead of CLT shear walls; ' + desc
+    rows.append(dict(case=k, by='Ours', grp='Mass timber', site='Winnipeg', scen=(f"{N} storeys, each {hs / 1000:g} m tall ({N * hs / 1000:.1f} m); plan {r['bays']} × {r['bays']} bays of " + ('-'.join(f'{x / 1000:g}' for x in r['bay_list']) + ' m (small bays only beside C3, both directions)' if r.get('bay_list') and len(set(r['bay_list'])) > 1 else f"{bay / 1000:g} m") + f" ({sum(r.get('bay_list') or [bay] * r['bays']) / 1000:.1f} m square); {desc}"),
+                     N=N, bays=(f"{r['bays']} × {r['bays']} bays of " + ('-'.join(f'{x / 1000:g}' for x in r['bay_list']) + ' m' if r.get('bay_list') and len(set(r['bay_list'])) > 1 else f"{bay / 1000:g} m")), gyp='EMTC', sec='glulam 297×298', K=r['K'], KPS=r.get('Kps', KPS_T), eta=c['ratio'],
                      gov=re.sub(r'^C\d\s+', '', c['gov']) + (' (K_D 0.65)' if 'C1' in c['gov'] else ''), grav=c['grav'], P0=c['P0'], Cu=float(c.get('Cu', CU_T)),
                      Fmax=fi.get('Fmax', c['P0']), tpk=0, end=end, status='; '.join(st), conv=r['converged']))
 

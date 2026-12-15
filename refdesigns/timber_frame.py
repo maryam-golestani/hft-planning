@@ -25,12 +25,20 @@ import openseespy.opensees as ops
 
 NX = NY = 4; S = 6000.0; N = 4; H = 3500.0
 C3 = (2, 2)
+BAYS = [S] * NX; XC = [i * S for i in range(NX + 1)]; PL = NX * S       # bay widths (same in X and Y), grid coordinates, plan size
 
 
-def configure(nx=4, s=6000.0, n=4, h=3500.0):
-    """square plan of nx x nx bays of s mm, n storeys of h mm; C3 = the centre column"""
-    global NX, NY, S, N, H, C3
+def trib1(i):
+    """tributary width of grid line i (half of each adjacent bay)"""
+    return (BAYS[i - 1] / 2 if i > 0 else 0.0) + (BAYS[i] / 2 if i < NX else 0.0)
+
+
+def configure(nx=4, s=6000.0, n=4, h=3500.0, bays=None):
+    """square plan of nx x nx bays (all s mm, or the list bays, same in X and Y), n storeys of h mm; C3 = the centre column"""
+    global NX, NY, S, N, H, C3, BAYS, XC, PL
     NX = NY = nx; S = s; N = n; H = h; C3 = (nx // 2, nx // 2)
+    BAYS = list(bays) if bays else [s] * nx
+    XC = [sum(BAYS[:i]) for i in range(nx + 1)]; PL = XC[-1]
 
 
 GAM = 4.9e-6                           # glulam self-weight, N/mm3
@@ -101,7 +109,7 @@ def build(sec, lay, with_c3=True, mass=False):
     for k in range(N + 1):
         for j in range(NY + 1):
             for i in range(NX + 1):
-                ops.node(nid(i, j, k), i * S, j * S, k * H)
+                ops.node(nid(i, j, k), XC[i], XC[j], k * H)
                 if k == 0: ops.fix(nid(i, j, k), *((1, 1, 1, 1, 1, 1) if (not with_c3 and (i, j) == C3) else (1, 1, 1, 0, 0, 0)))
     ops.geomTransf('Linear', 1, 1, 0, 0)       # columns
     ops.geomTransf('Linear', 2, 0, 1, 0)       # X beams: local y = -Z
@@ -154,7 +162,7 @@ def build(sec, lay, with_c3=True, mass=False):
     for k in range(1, N + 1):
         tr = tier(k)
         for j in range(NY + 1):           # X girders carry the CLT (one-way in Y)
-            trib = S / 2 if j in (0, NY) else S
+            trib = trib1(j)
             for i in range(NX):
                 b, d = sec['gx'][tr]
                 q = (LD['Droof'] if k == N else LD['D'])
@@ -162,7 +170,7 @@ def build(sec, lay, with_c3=True, mass=False):
                 if ('X', j, i) in chev:
                     b, d = sec['gb'][tr]
                     w = dict(D=q * trib + GAM * b * d, L=(0 if k == N else LD['L']) * trib, S=(LD['S'] if k == N else 0) * trib)
-                    mtag += 1; ops.node(mtag, (i + 0.5) * S, j * S, k * H); mid[('X', j, i, k)] = mtag
+                    mtag += 1; ops.node(mtag, (XC[i] + XC[i + 1]) / 2, XC[j], k * H); mid[('X', j, i, k)] = mtag
                     beam(nid(i, j, k), mtag, 'X', b, d, 'gb', k, w); beam(mtag, nid(i + 1, j, k), 'X', b, d, 'gb', k, w)
                 else:
                     beam(nid(i, j, k), nid(i + 1, j, k), 'X', b, d, 'gx', k, w)
@@ -172,7 +180,7 @@ def build(sec, lay, with_c3=True, mass=False):
                 w = dict(D=GAM * b * d, L=0.0, S=0.0)
                 if ('Y', i, j) in chev:
                     b, d = sec['gb'][tr]; w = dict(D=GAM * b * d, L=0.0, S=0.0)
-                    mtag += 1; ops.node(mtag, i * S, (j + 0.5) * S, k * H); mid[('Y', i, j, k)] = mtag
+                    mtag += 1; ops.node(mtag, XC[i], (XC[j] + XC[j + 1]) / 2, k * H); mid[('Y', i, j, k)] = mtag
                     beam(nid(i, j, k), mtag, 'Y', b, d, 'gb', k, w); beam(mtag, nid(i, j + 1, k), 'Y', b, d, 'gb', k, w)
                 else:
                     beam(nid(i, j, k), nid(i, j + 1, k), 'Y', b, d, 'gy', k, w)
@@ -194,13 +202,13 @@ def build(sec, lay, with_c3=True, mass=False):
                 tag += 1
     # rigid diaphragms
     for k in range(1, N + 1):
-        m = 700000 + k; ops.node(m, NX * S / 2, NY * S / 2, k * H); ops.fix(m, 0, 0, 1, 1, 1, 0)
+        m = 700000 + k; ops.node(m, PL / 2, PL / 2, k * H); ops.fix(m, 0, 0, 1, 1, 1, 0)
         slaves = [nid(i, j, k) for j in range(NY + 1) for i in range(NX + 1) if with_c3 or (i, j) != C3] + [v for (a, l, bb_, kk), v in mid.items() if kk == k]
         ops.rigidDiaphragm(3, m, *slaves); M.masters[k] = m
         if mass:
-            Wk = (LD['Droof'] if k == N else LD['D']) * NX * S * NY * S
+            Wk = (LD['Droof'] if k == N else LD['D']) * PL * PL
             mk = Wk / 9810.0
-            ops.mass(m, mk, mk, 0, 0, 0, mk * (NX * S) ** 2 / 6)
+            ops.mass(m, mk, mk, 0, 0, 0, mk * PL ** 2 / 6)
     M.mid = mid
     return M
 
@@ -252,7 +260,7 @@ def dyn_wind(T):
     CeH = max(1.0, (Ht / 10.0) ** 0.28); beta = 0.02
     out = {}
     for d in ('X', 'Y'):
-        f0 = 1.0 / T[d]; w = NY * S / 1000.0 if d == 'X' else NX * S / 1000.0
+        f0 = 1.0 / T[d]; w = PL / 1000.0
         x = np.linspace(1e-4, 914.0 / Ht, 4000)
         B = 4.0 / 3.0 * float(np.trapezoid(1.0 / (1 + x * Ht / 457.0) / (1 + x * w / 122.0) * x / (1 + x * x) ** (4.0 / 3.0), x))
         sz = math.pi / 3.0 / (1 + 8 * f0 * Ht / (3 * VH)) / (1 + 10 * f0 * w / VH)
@@ -266,7 +274,7 @@ def dyn_wind(T):
 
 
 def wind_forces(Cg, ax, proc):
-    Bw = NY * S if ax == 'X' else NX * S; q = Q50 * 1e-3; out = {}
+    Bw = PL; q = Q50 * 1e-3; out = {}
     for k in range(1, N + 1):
         z = k * H / 1000.0
         Ce = max(1.0, (z / 10) ** 0.28) if proc == 'dynamic' else max(0.9, (z / 10) ** 0.2)
@@ -387,7 +395,7 @@ def design(lay, maxit=25, verbose=True):
         for ax in ('X', 'Y'):
             Fw_ = wind_forces(W[ax]['Cg'], ax, W[ax]['proc'])
             R['W' + ax] = run_case(M, 'W', Fw_, ax)
-            Bw_ = NY * S if ax == 'X' else NX * S                    # NBC 4.1.7.3: cases B/D eccentricity 0.15 x width
+            Bw_ = PL                    # NBC 4.1.7.3: cases B/D eccentricity 0.15 x width
             R['TW' + ax] = run_case(M, 'T', {k: F * 0.15 * Bw_ for k, F in Fw_.items()})
         # seismic, NBC 2020 4.1.8.11 ESFP (timber braced frame with ductile connections, Type LD: Rd = Ro = 1.5)
         SA = {0.2: 0.054, 0.5: 0.032, 1.0: 0.017, 2.0: 0.0078, 5.0: 0.0021, 10.0: 0.0007}       # Winnipeg, site class C
@@ -398,14 +406,14 @@ def design(lay, maxit=25, verbose=True):
                 if Tq <= b_: return SA[a_] + (SA[b_] - SA[a_]) * (Tq - a_) / (b_ - a_)
             return SA[ks[-1]]
         hn = N * H / 1000.0; Ta = 0.025 * hn; RdRo = 1.5 * 1.5
-        wk = {k: ((LD['Droof'] + 0.25 * LD['S']) if k == N else LD['D']) * NX * NY * S * S for k in range(1, N + 1)}
+        wk = {k: ((LD['Droof'] + 0.25 * LD['S']) if k == N else LD['D']) * PL * PL for k in range(1, N + 1)}
         Wt = sum(wk.values()); SEIS = {}
         for ax in ('X', 'Y'):
             Td = min(T[ax], 2.0 * Ta)
             V = max(Sof(Td), Sof(2.0)) * Wt / RdRo; V = min(V, 2.0 / 3.0 * SA[0.2] * Wt / RdRo)
             sw = sum(wk[k] * k * H for k in wk); Fe = {k: V * wk[k] * k * H / sw for k in wk}
             R['E' + ax] = run_case(M, 'W', Fe, ax)
-            Dn = (NY if ax == 'X' else NX) * S
+            Dn = PL
             R['TE' + ax] = run_case(M, 'T', {k: F * 0.10 * Dn for k, F in Fe.items()})
             dd = R['E' + ax][1]; ix = 0 if ax == 'X' else 1
             dmax = max(abs(dd[k][ix] - (dd[k - 1][ix] if k > 1 else 0)) for k in dd) * RdRo / H
@@ -415,7 +423,7 @@ def design(lay, maxit=25, verbose=True):
         for ax, ix in (('X', 0), ('Y', 1)):
             dd = R['W' + ax][1]; dr[ax] = max(abs(dd[k][ix] - (dd[k - 1][ix] if k > 1 else 0)) for k in dd) * 0.75 / H
         # U2 (wind): storey-based amplification
-        Wtot = sum((LD['Droof'] if k == N else LD['D']) * NX * NY * S * S for k in range(1, N + 1))
+        Wtot = sum((LD['Droof'] if k == N else LD['D']) * PL * PL for k in range(1, N + 1))
         U2 = {}
         for ax, ix in (('X', 0), ('Y', 1)):
             Fw = wind_forces(W[ax]['Cg'], ax, W[ax]['proc']); dd = R['W' + ax][1]
@@ -461,7 +469,7 @@ def design(lay, maxit=25, verbose=True):
                 for c, a in fac.items():
                     sc = a
                     if c == 'L' and e['kind'] in ('col', 'spec'):
-                        sc = a * llr(S * S / 1e6 * (N - e['k'] + 1))
+                        sc = a * llr(trib1(e['i']) * trib1(e['j']) / 1e6 * (N - e['k'] + 1))
                     f = [x + sc * y for x, y in zip(f, R[c][0][t])]
                 if dur is None: KD = 0.65
                 elif dur == 'short': KD = 1.15
@@ -533,7 +541,7 @@ def design(lay, maxit=25, verbose=True):
     # fire-interface quantities
     tC3 = [t for t, e in M.el.items() if e['kind'] == 'spec'][0]
     P0 = (R['D'][0][tC3][0] + 0.25 * R['L'][0][tC3][0] + 0.25 * R['S'][0][tC3][0]) / 1e3
-    Pgrav = (1.25 * R['D'][0][tC3][0] + 1.5 * R['L'][0][tC3][0] * llr(S * S / 1e6 * N) + 1.0 * R['S'][0][tC3][0]) / 1e3
+    Pgrav = (1.25 * R['D'][0][tC3][0] + 1.5 * R['L'][0][tC3][0] * llr(trib1(C3[0]) * trib1(C3[1]) / 1e6 * N) + 1.0 * R['S'][0][tC3][0]) / 1e3
     Mk = build(sec, lay, with_c3=False)
     _, _, uz = run_case(Mk, 'unit'); K = 1000.0 / abs(uz) / 1000.0           # kN/mm
     ops.wipe()
@@ -553,8 +561,8 @@ def design(lay, maxit=25, verbose=True):
     kmin = min([e['k'] for e in M.el.values() if c3l(e)] or [0])
     transfer = None
     if kmin > 1:
-        Fh = sum(e.get('Pmax', 0.0) * (S / e['L']) for e in M.el.values() if c3l(e) and e['k'] == kmin)
-        depth = NX * S
+        Fh = sum(e.get('Pmax', 0.0) * (math.sqrt(max(0.0, e['L'] ** 2 - H ** 2)) / e['L']) for e in M.el.values() if c3l(e) and e['k'] == kmin)
+        depth = PL
         transfer = dict(level=kmin - 1, F_kN=round(Fh / 1e3, 1), shear_flow_kN_per_m=round(Fh / 2 / depth, 2),
                         note='horizontal force of the lowest C3-line diagonals (factored envelope), carried by the floor diaphragm to the two perimeter braced lines; shear flow = F / 2 / plan depth')
     out = dict(layout=lay, converged=not changes, seismic=SEIS, storey_check=storeys, transfer=transfer, T=T, wind=W, U2=U2, drift={k: round(1 / v) for k, v in dr.items()},
@@ -579,14 +587,18 @@ CASES = {  # key: (bays, bay mm, storeys, layout)
 
 if __name__ == '__main__':
     for key in sys.argv[1:]:
-        h_ = 3500.0
+        h_ = 3500.0; bays_ = None
         if key in CASES:
             nx, s_, n, lay = CASES[key][:4]; h_ = CASES[key][4] if len(CASES[key]) > 4 else 3500.0
+        elif key.startswith('T2V_') or key.startswith('TAV_'):   # unequal bays: <pfx>_<layout>_<inner mm>_<outer mm>
+            pfx, lay, a_, o_ = key.split('_'); a_, o_ = float(a_), float(o_)
+            nx = 6; bays_ = [o_, o_, a_, a_, o_, o_]; s_ = a_
+            n, h_ = (11, 3810.0) if pfx == 'T2V' else (4, 3500.0)
         elif key.startswith('T2R_'):            # T2 redesign: T2R_<layout>_<bay mm> -> 11 storeys x 3.81 m (Masoud's T2), 8 x 8 bays
             _, lay, s_ = key.split('_'); nx, n, s_, h_ = 8, 11, float(s_), 3810.0
         else:                              # e.g. TB8_3200_P = 12 storeys, 8 x 8 bays of 3200 mm, layout P
             p, s_, lay = key.split('_')[:3]; nx, n, s_ = int(p[2:] or 4), 12, float(s_)
-        configure(nx, s_, n, h_)
-        r = design(lay, maxit=int(__import__("os").environ.get("MAXIT", 30))); r.update(key=key, bays=nx, bay=s_, storeys=n, storey_h=H)
+        configure(nx, s_, n, h_, bays_)
+        r = design(lay, maxit=int(__import__("os").environ.get("MAXIT", 30))); r.update(key=key, bays=nx, bay=s_, bay_list=BAYS, storeys=n, storey_h=H)
         json.dump(r, open(f'out/timber_{key}.json', 'w'), indent=1, default=str)
         print(key, json.dumps({k: r[k] for k in ('converged', 'K', 'beta', 'C3', 'drift')}, default=str), flush=True)
