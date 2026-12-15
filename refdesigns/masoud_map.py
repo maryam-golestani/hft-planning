@@ -33,3 +33,7 @@ for _k in ('MFC_6555', 'MFC_6555_7', 'MFC_66_7', 'MFC_66_8'):
 
 for _k in ('M_E1W_K3', 'M_E1W_K4', 'M_E1W_K5', 'M_E1W_K3_14', 'M_E1W_K2_65', 'M_E1W_K3_65', 'M_E1W_K3_67', 'M_E1W_K3_68'):
     MAP[_k] = ('from', 'W2/S0, tension-compression diagonals')
+
+import model as _mdl
+for _k in [k for k in _mdl.BUILD if k.startswith('M_E1R')]:
+    MAP[_k] = ('from', 'W2/S0, full-height reversed diagonals')

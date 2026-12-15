@@ -29,7 +29,13 @@ def fire_lin(e):
     return m['F'], (m['t'] if m['F'] > h[0]['F'] * 1.001 else 0), end
 
 
-NEW = {'M_E1W_K3_67': ('W2/S0 redesign: 12 storeys, 6.7 m bays, tension-compression diagonals into C3’s top from storey 3 up (their wind forces cancel at C3)', 'RECOMMENDED braced redesign: stiffness ratio 0.19, start of fire 0.59, C3 0.94 (gravity-governed)'),
+NEW = {'M_E1R_73_7': ('7 storeys, 7.3 m bays; full-height tension-compression diagonals on C3’s line, reversed: from C3’s line at each floor up to the outer column one floor higher (no storey left open)', 'RECOMMENDED full-height braced redesign: stiffness ratio 0.21, start of fire 0.60, C3 0.98 (gravity-governed)'),
+       'M_E1R_72_7': ('same, 7.2 m bays', 'full-height option: stiffness ratio 0.21, start of fire 0.59, C3 0.95'),
+       'M_E1R': ('12 storeys, 6 m bays, full-height reversed diagonals', 'tuning run'), 'M_E1R_67': ('12 storeys, 6.7 m bays, reversed diagonals', 'tuning run'),
+       'M_E1R_70': ('12 storeys, 7 m bays, reversed diagonals', 'tuning run'), 'M_E1R_70_9': ('9 storeys, 7 m bays, reversed diagonals', 'tuning run'),
+       'M_E1R_75_8': ('8 storeys, 7.5 m bays, reversed diagonals', 'tuning run'), 'M_E1R_70_10': ('10 storeys, 7 m bays, reversed diagonals', 'tuning run'),
+       'M_E1R_75_7': ('7 storeys, 7.5 m bays, reversed diagonals', 'tuning run'), 'M_E1R_70_8': ('8 storeys, 7 m bays, reversed diagonals', 'tuning run'),
+'M_E1W_K3_67': ('W2/S0 redesign: 12 storeys, 6.7 m bays, tension-compression diagonals into C3’s top from storey 3 up (their wind forces cancel at C3)', 'braced redesign with the C3-line diagonals starting at storey 3 (break in the braces): stiffness ratio 0.19, start of fire 0.59, C3 0.94'),
        'M_E1W_K3_68': ('same, 6.8 m bays', 'W2/S0 redesign: stiffness ratio 0.19, start of fire 0.59, C3 0.96'),
        'M_E1W_K3_65': ('same, 6.5 m bays', 'W2/S0 redesign tuning: start of fire 0.56'),
        'M_E1W_K3': ('12 storeys, 6 m bays, tension-compression diagonals into C3’s top from storey 3 up', 'stiffness ratio 0.19, start of fire 0.50'),

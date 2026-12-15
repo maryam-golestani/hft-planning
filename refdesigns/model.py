@@ -638,6 +638,9 @@ def build(key, N=None, removed=False, conn=None, cases=None, with_loads=True, nl
                         elif c3b == 'V':
                             bot = R.grid[(i0 * 2 + 1, j0, k - 1)]
                             pairs_ = [(bot, G_(i0, j0, k)), (bot, G_(i1, j1, k))]
+                        elif c3b == 'diag_rev':   # reversed diagonals: from C3's column line at the bottom of each storey up to the outer column
+                            io = i0 if i1 == ic else i1
+                            pairs_ = [(G_(ic, jc, k - 1), G_(io, j0, k))]
                         else:                # diagonals into C3's top (diag, diag_ten) or into the link ends (ebf)
                             io = i0 if i1 == ic else i1
                             topn = G_(ic, jc, k) if c3b != 'ebf' else R.links[('x', jc, -1 if io < ic else 1, k)]
@@ -802,3 +805,15 @@ for _k, _over in (('M_E1W_K3_65', dict(c3kmin=3, sx=6500.0, sy=6500.0)), ('M_E1W
     BUILD[_k] = dict(BUILD['M_E1W'], **_over); LOADS[_k] = dict(LOADS['M_E1W']); CONN[_k] = CONN['M_E1W']
 for _k, _s in (('M_E1W_K3_67', 6700.0), ('M_E1W_K3_68', 6800.0)):
     BUILD[_k] = dict(BUILD['M_E1W'], c3kmin=3, sx=_s, sy=_s); LOADS[_k] = dict(LOADS['M_E1W']); CONN[_k] = CONN['M_E1W']
+
+# 2026-12-15: full-height braces (no storey left open): reversed tension-compression diagonals, from C3's line at each
+# floor up to the outer column one floor higher; storey 1's pair starts at C3's base (foundation), so C3's top is
+# restrained only by the storey-2 pair
+for _k, _s in (('M_E1R', 6000.0), ('M_E1R_67', 6700.0), ('M_E1R_70', 7000.0)):
+    BUILD[_k] = dict(BUILD['M_E1W'], c3b='diag_rev', sx=_s, sy=_s, masoud='E1W'); LOADS[_k] = dict(LOADS['M_E1W']); CONN[_k] = CONN['M_E1W']
+for _k, _s, _n in (('M_E1R_70_9', 7000.0, 9), ('M_E1R_75_8', 7500.0, 8), ('M_E1R_70_10', 7000.0, 10)):
+    BUILD[_k] = dict(BUILD['M_E1W'], c3b='diag_rev', sx=_s, sy=_s, N=_n, masoud='E1W'); LOADS[_k] = dict(LOADS['M_E1W']); CONN[_k] = CONN['M_E1W']
+for _k, _s, _n in (('M_E1R_75_7', 7500.0, 7), ('M_E1R_70_8', 7000.0, 8)):
+    BUILD[_k] = dict(BUILD['M_E1W'], c3b='diag_rev', sx=_s, sy=_s, N=_n, masoud='E1W'); LOADS[_k] = dict(LOADS['M_E1W']); CONN[_k] = CONN['M_E1W']
+for _k, _s, _n in (('M_E1R_73_7', 7300.0, 7), ('M_E1R_72_7', 7200.0, 7)):
+    BUILD[_k] = dict(BUILD['M_E1W'], c3b='diag_rev', sx=_s, sy=_s, N=_n, masoud='E1W'); LOADS[_k] = dict(LOADS['M_E1W']); CONN[_k] = CONN['M_E1W']
