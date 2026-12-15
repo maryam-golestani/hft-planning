@@ -785,3 +785,10 @@ for _k in ('M_W2_10', 'M_W2_11', 'M_W2_65', 'M_W2_K3', 'M_W2_K5'):
     TONLY.add(_k); TONLY_LINES[_k] = {'cx'}           # same tension-only diagonals as M_W2
 for _k, _over in (('M_W2_10K2', dict(N=10, c3kmin=2)), ('M_W2_10K3', dict(N=10, c3kmin=3))):
     BUILD[_k] = dict(BUILD['M_W2'], **_over); LOADS[_k] = dict(LOADS['M_W2']); CONN[_k] = CONN['M_W2']; TONLY.add(_k); TONLY_LINES[_k] = {'cx'}
+
+# 2026-12-14: moment frames between MF6_WPG and MFC_65 (stiffness ratio ~0.2 with higher C3 utilization)
+for _k, _over in (('MFC_6555', dict(bx=[6000., 5500., 5500., 6000.], by=[6000., 5500., 5500., 6000.])),
+                  ('MFC_6555_7', dict(N=7, bx=[6000., 5500., 5500., 6000.], by=[6000., 5500., 5500., 6000.])),
+                  ('MFC_66_7', dict(N=7)), ('MFC_66_8', dict(N=8))):
+    BUILD[_k] = dict(BUILD['MFC_66'], **_over); MFLINES[_k] = MFLINES['MFC_66']; LOADS[_k] = dict(LOADS['MFC_66']); CONN[_k] = CONN['MFC_66']
+    if 'MFC_66' in ORIENT: ORIENT[_k] = ORIENT['MFC_66']

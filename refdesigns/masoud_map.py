@@ -27,3 +27,6 @@ def label(k):
     m = MAP.get(k)
     if not m: return k
     return f"{k} (Masoud {m[1]})" if m[0] == '=' else f"{k} (from Masoud {m[1]})"
+
+for _k in ('MFC_6555', 'MFC_6555_7', 'MFC_66_7', 'MFC_66_8'):
+    MAP[_k] = ('from', 'S2 building')

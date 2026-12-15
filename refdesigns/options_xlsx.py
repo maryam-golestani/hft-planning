@@ -34,7 +34,11 @@ def fire_lin(e):
     return m['F'], (m['t'] if m['F'] > h[0]['F'] * 1.001 else 0), end
 
 
-NEW = {'M_W2_10': ('W2 at 10 storeys (same tension-only diagonals into C3’s top)', 'W2 fix: drop to 10 storeys'),
+NEW = {'MFC_6555': ('central MRFs through C3, 6-5.5-5.5-6 m bays, 6 storeys', 'between MF6_WPG and MFC_65'),
+       'MFC_6555_7': ('central MRFs through C3, 6-5.5-5.5-6 m bays, 7 storeys', 'between MF6_WPG and MFC_65'),
+       'MFC_66_7': ('central MRFs through C3, 6 m bays, 7 storeys', 'RECOMMENDED in-between moment frame: stiffness ratio 0.21, C3 0.80, start of fire 0.31'),
+       'MFC_66_8': ('central MRFs through C3, 6 m bays, 8 storeys', 'between MF6_WPG and MFC_65: stiffness ratio 0.25, C3 0.82'),
+'M_W2_10': ('W2 at 10 storeys (same tension-only diagonals into C3’s top)', 'W2 fix: drop to 10 storeys'),
        'M_W2_11': ('W2 at 11 storeys', 'W2 fix attempt: 11 storeys still over'),
        'M_W2_65': ('W2 with 6-5-5-6 m bays (5 m beside C3)', 'W2 fix: smaller bays beside C3; stiffness ratio doubles'),
        'M_W2_K3': ('W2 with the C3-line diagonals from storey 3 up', 'W2 fix attempt: still over at 12 storeys'),
