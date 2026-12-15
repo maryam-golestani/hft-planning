@@ -30,3 +30,6 @@ def label(k):
 
 for _k in ('MFC_6555', 'MFC_6555_7', 'MFC_66_7', 'MFC_66_8'):
     MAP[_k] = ('from', 'S2 building')
+
+for _k in ('M_E1W_K3', 'M_E1W_K4', 'M_E1W_K5', 'M_E1W_K3_14', 'M_E1W_K2_65', 'M_E1W_K3_65', 'M_E1W_K3_67', 'M_E1W_K3_68'):
+    MAP[_k] = ('from', 'W2/S0, tension-compression diagonals')

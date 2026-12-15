@@ -792,3 +792,13 @@ for _k, _over in (('MFC_6555', dict(bx=[6000., 5500., 5500., 6000.], by=[6000., 
                   ('MFC_66_7', dict(N=7)), ('MFC_66_8', dict(N=8))):
     BUILD[_k] = dict(BUILD['MFC_66'], **_over); MFLINES[_k] = MFLINES['MFC_66']; LOADS[_k] = dict(LOADS['MFC_66']); CONN[_k] = CONN['MFC_66']
     if 'MFC_66' in ORIENT: ORIENT[_k] = ORIENT['MFC_66']
+
+# 2026-12-15: W2/S0 redesign target — stiffness ratio ~0.2 and start-of-fire load ~0.6 Cu: tension-compression diagonals
+# into C3's top (their wind forces cancel at C3), starting at a higher storey so they shed less gravity
+for _k, _over in (('M_E1W_K3', dict(c3kmin=3)), ('M_E1W_K4', dict(c3kmin=4)), ('M_E1W_K5', dict(c3kmin=5))):
+    BUILD[_k] = dict(BUILD['M_E1W'], **_over); LOADS[_k] = dict(LOADS['M_E1W']); CONN[_k] = CONN['M_E1W']
+for _k, _over in (('M_E1W_K3_65', dict(c3kmin=3, sx=6500.0, sy=6500.0)), ('M_E1W_K3_14', dict(c3kmin=3, N=14)),
+                  ('M_E1W_K2_65', dict(c3kmin=2, sx=6500.0, sy=6500.0))):
+    BUILD[_k] = dict(BUILD['M_E1W'], **_over); LOADS[_k] = dict(LOADS['M_E1W']); CONN[_k] = CONN['M_E1W']
+for _k, _s in (('M_E1W_K3_67', 6700.0), ('M_E1W_K3_68', 6800.0)):
+    BUILD[_k] = dict(BUILD['M_E1W'], c3kmin=3, sx=_s, sy=_s); LOADS[_k] = dict(LOADS['M_E1W']); CONN[_k] = CONN['M_E1W']

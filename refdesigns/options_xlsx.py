@@ -34,7 +34,15 @@ def fire_lin(e):
     return m['F'], (m['t'] if m['F'] > h[0]['F'] * 1.001 else 0), end
 
 
-NEW = {'MFC_6555': ('central MRFs through C3, 6-5.5-5.5-6 m bays, 6 storeys', 'between MF6_WPG and MFC_65'),
+NEW = {'M_E1W_K3_67': ('W2/S0 redesign: 12 storeys, 6.7 m bays, tension-compression diagonals into C3’s top from storey 3 up (their wind forces cancel at C3)', 'RECOMMENDED braced redesign: stiffness ratio 0.19, start of fire 0.59, C3 0.94 (gravity-governed)'),
+       'M_E1W_K3_68': ('same, 6.8 m bays', 'W2/S0 redesign: stiffness ratio 0.19, start of fire 0.59, C3 0.96'),
+       'M_E1W_K3_65': ('same, 6.5 m bays', 'W2/S0 redesign tuning: start of fire 0.56'),
+       'M_E1W_K3': ('12 storeys, 6 m bays, tension-compression diagonals into C3’s top from storey 3 up', 'stiffness ratio 0.19, start of fire 0.50'),
+       'M_E1W_K4': ('same, diagonals from storey 4 up', 'stiffness ratio 0.15, start of fire 0.54'),
+       'M_E1W_K5': ('same, diagonals from storey 5 up', 'stiffness ratio 0.12, start of fire 0.57'),
+       'M_E1W_K3_14': ('14 storeys, diagonals from storey 3 up', 'tuning run'),
+       'M_E1W_K2_65': ('6.5 m bays, diagonals from storey 2 up', 'tuning run'),
+'MFC_6555': ('central MRFs through C3, 6-5.5-5.5-6 m bays, 6 storeys', 'between MF6_WPG and MFC_65'),
        'MFC_6555_7': ('central MRFs through C3, 6-5.5-5.5-6 m bays, 7 storeys', 'between MF6_WPG and MFC_65'),
        'MFC_66_7': ('central MRFs through C3, 6 m bays, 7 storeys', 'RECOMMENDED in-between moment frame: stiffness ratio 0.21, C3 0.80, start of fire 0.31'),
        'MFC_66_8': ('central MRFs through C3, 6 m bays, 8 storeys', 'between MF6_WPG and MFC_65: stiffness ratio 0.25, C3 0.82'),
