@@ -130,6 +130,41 @@ for f in sorted(os.listdir('out')):
                      gov=re.sub(r'^C\d\s+', '', c['gov']) + (' (K_D 0.65)' if 'C1' in c['gov'] else ''), grav=c['grav'], P0=c['P0'], Cu=float(c.get('Cu', CU_T)),
                      Fmax=fi.get('Fmax', c['P0']), tpk=0, end=end, status='; '.join(st), conv=r['converged']))
 
+# timber gravity frame with STEEL braced frames or CONCRETE shear walls (the only lateral systems allowed for mass timber)
+TSX = {'P': 'steel HSS chevron braced frames in the middle half of each facade (C3 not engaged)',
+       'C': 'perimeter steel HSS chevrons + steel HSS chevrons in the two bays beside C3 (meeting at C3’s line, full height)',
+       'D': 'perimeter steel HSS chevrons + one steel HSS diagonal per bay beside C3, from the outer column base up to C3’s top (full height)',
+       'R': 'perimeter steel HSS chevrons + full-height reversed steel HSS diagonals beside C3 (from C3’s line at each floor up to the outer column one floor higher)',
+       'WP': 'reinforced-concrete shear walls, one per bay in the middle half of each facade (C3 not engaged)',
+       'WPC': 'perimeter concrete walls + concrete walls on C3’s X gridline in the two END bays (C3 framed by pinned glulam beams)',
+       'WPCB': 'perimeter concrete walls + concrete walls on C3’s X gridline in the two END bays + a continuous steel beam at every floor on C3’s line, spanning wall-to-wall over C3 and moment-fixed into both walls'}
+for f in sorted(os.listdir('out')):
+    m = re.match(r'timber_(TS4_.*|TC4_.*)\.json$', f)
+    if not m: continue
+    k = m.group(1); r = json.load(open('out/' + f)); c = r['C3']; fi = r.get('fire') or {}
+    lay = r['layout']; N = r['storeys']; bay = r['bay']; tb = r.get('transfer_beam')
+    if lay == 'WPC' and tb: lay = 'WPCB'
+    end = (f"{fi['fail']['t']:.0f} min" if fi.get('fail') else '> 180 min') if fi else 'fire not run'
+    steel = k.startswith('TS4_'); sc = r['sections']
+    st = []
+    if not r['converged']: st.append('design not converged')
+    if r['beta'] < 0.05: st.append('C3 not engaged by the lateral system — stiffness ratio ≈ 0 (no restraint)')
+    if k == 'TS4_R_6200': st.insert(0, 'RECOMMENDED timber + steel bracing: full-height reversed HSS diagonals beside C3; stiffness ratio 0.25, C3 0.995, start of fire 0.44 (glulam cap)')
+    if k == 'TC4_WPCB-W610x140_7000': st.insert(0, 'RECOMMENDED timber + concrete walls: 7 m bays, W610×140 continuous over C3 and fixed into the C3-line walls; stiffness ratio 0.21, C3 0.91, start of fire 0.42')
+    if k.startswith('TC4_WPCB') and k != 'TC4_WPCB-W610x140_7000': st.insert(0, 'beam-size tuning run (stiffer beam → higher stiffness ratio, lower start-of-fire load)')
+    if k == 'TC4_WPC_6200': st.insert(0, 'shows why the beam is needed: glulam beams are pinned, so walls next to C3 do not restrain it')
+    if steel:
+        st.append('steel: braces ' + ', '.join(f'{a}={v}' for a, v in sc['br'].items()) + '; braced-bay columns (steel W) ' + ', '.join(f'tier{t}={v}' for t, v in sc['scol'].items()) + '; CSA S16-24 13.3 (n = 1.34), conventional construction Type CC, RdRo = 1.95 (Winnipeg)')
+    else:
+        w = r.get('walls') or {}
+        st.append(f"concrete walls {w.get('t_mm')} mm, f'c 35 MPa, ρv = ρh = 0.0025, CSA A23.3-24 shear/flexure checked per storey, conventional construction RdRo = 1.95" + (f'; steel beam {tb} on C3’s line (S16 13.5/13.4 checked, beam group max {r.get("beam_groups", {}).get("tb", 0):.2f})' if tb else ''))
+    hs = r.get('storey_h', 3500.0)
+    rows.append(dict(case=k, by='Ours', grp='Mass timber', site='Winnipeg',
+                     scen=f"{N} storeys, each {hs / 1000:g} m tall ({N * hs / 1000:.1f} m); plan {r['bays']} × {r['bays']} bays of {bay / 1000:g} m; glulam columns/beams + CLT floors; LATERAL: " + TSX.get(lay, lay),
+                     N=N, bays=f"{r['bays']} × {r['bays']} bays of {bay / 1000:g} m", gyp='EMTC', sec='glulam 297×298', K=r['K'], KPS=r.get('Kps', KPS_T), eta=c['ratio'],
+                     gov=re.sub(r'^C\d\s+', '', c['gov']) + (' (K_D 0.65)' if 'C1' in c['gov'] else ''), grav=c['grav'], P0=c['P0'], Cu=float(c.get('Cu', CU_T)),
+                     Fmax=fi.get('Fmax', c['P0']), tpk=0, end=end, status='; '.join(st), conv=r['converged']))
+
 # Masoud's latest cases
 BC, FI = hd['braced_c3.json'], hd['fire.json']
 
@@ -232,6 +267,11 @@ for r in rows:
     if k in model.BUILD and model.BUILD[k].get('c3kmin', 1) > 1: brk = True
     if re.match(r'^T(A4|AV|2R|2V)_(D\d+|C2)(_|$)', k) or re.match(r'^TA4_(D\d+|C2)', k): brk = True
     if brk and BREAK not in r['status']: r['status'] = BREAK + '; ' + r['status'].replace('RECOMMENDED', 'previously recommended')
+
+GLB = 'LATERAL SYSTEM IS GLULAM BRACING — excluded by your rule that mass timber is braced only by steel bracing or concrete shear walls (kept for reference; code-compliant)'
+for r in rows:
+    if r['grp'] == 'Mass timber' and r['by'] == 'Ours' and not re.match(r'^T[SC]4_', r['case']) and GLB not in r['status']:
+        r['status'] = GLB + '; ' + r['status'].replace('RECOMMENDED', 'previously recommended')
 
 ORDER = ['Steel moment frame', 'Steel braced — low restraint', 'Steel braced — high restraint', 'Mass timber']
 rows.sort(key=lambda r: (ORDER.index(r['grp']), r['by'] != 'Masoud', r['case']))

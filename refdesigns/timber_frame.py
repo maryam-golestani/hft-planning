@@ -28,6 +28,110 @@ C3 = (2, 2)
 BAYS = [S] * NX; XC = [i * S for i in range(NX + 1)]; PL = NX * S       # bay widths (same in X and Y), grid coordinates, plan size
 
 
+LATMAT = 'glulam'          # lateral system material: 'glulam' braces, 'steel' (HSS braces + W braced-bay columns, S16), 'concrete' walls
+_SEC = None
+
+
+def steel_sec():
+    global _SEC
+    if _SEC is None:
+        import model as _m
+        _SEC = _m.SEC
+    return _SEC
+
+
+def hss_list():
+    S_ = steel_sec(); return sorted([n for n in S_ if n.startswith('HS') and 'bt' in S_[n] and S_[n]['b'] >= 89], key=lambda n: S_[n]['A'])
+
+
+def wcol_list():
+    S_ = steel_sec(); return sorted([n for n in S_ if (n.startswith('W250x') or n.startswith('W310x')) and 'Iy' in S_[n]], key=lambda n: S_[n]['A'])
+
+
+def s16_Cr(A, r, KL, Fy=350.0, n=1.34, E=200000.0, phi=0.9):
+    """CSA S16-24 13.3.1: Cr = phi A Fy (1 + lambda^2n)^(-1/n)"""
+    lam = KL / r * math.sqrt(Fy / (math.pi ** 2 * E))
+    return phi * A * Fy * (1 + lam ** (2 * n)) ** (-1.0 / n)
+
+
+WALL = dict(fc=35.0, fy=400.0, t0=200, aw=0.7, rho=0.0025, cover=50.0)
+BARS = [(2, 15), (4, 15), (4, 20), (6, 20), (6, 25), (8, 25), (10, 25), (8, 30), (10, 30), (12, 30), (12, 35)]
+BAR_A = {10: 100, 15: 200, 20: 300, 25: 500, 30: 700, 35: 1000}
+
+
+def wall_Mr(t, Lw, Pf, As_end):
+    """CSA A23.3-24 10.1 / 10.9 rectangular wall: distributed vertical bars rho 0.0025 + end bars As_end at each end
+    (centroid 150 mm from the wall end); eps_cu 0.0035, alpha1/beta1 per 10.1.7, phi_c 0.65, phi_s 0.85. Pf compression +."""
+    fc, fy = WALL['fc'], WALL['fy']; a1 = max(0.67, 0.85 - 0.0015 * fc); b1 = max(0.67, 0.97 - 0.0025 * fc)
+    nst = 20; As_d = WALL['rho'] * t * Lw / nst
+    bars = [((m + 0.5) * Lw / nst, As_d) for m in range(nst)] + [(150.0, As_end), (Lw - 150.0, As_end)]
+    def forces(c):
+        C = 0.65 * a1 * fc * t * min(b1 * c, Lw); Mc = C * (Lw / 2 - min(b1 * c, Lw) / 2)
+        F = C; Mm = Mc
+        for x, A in bars:
+            eps = 0.0035 * (c - x) / c; fs = max(-fy, min(fy, 2e5 * eps)); Fs = 0.85 * A * fs
+            F += Fs; Mm += Fs * (Lw / 2 - x)
+        return F, Mm
+    lo, hi = 1.0, 3 * Lw
+    for _ in range(60):
+        c = (lo + hi) / 2
+        if forces(c)[0] > Pf: hi = c
+        else: lo = c
+    return forces((lo + hi) / 2)[1]
+
+
+def wall_check(e, f, sec):
+    t, Lw = e['t'], e['Lw']; fc, fy = WALL['fc'], WALL['fy']
+    ipM, ipV = (4, 2) if e['ax'] == 'X' else (5, 1)
+    Pf = f[0]; Mf = max(abs(f[ipM]), abs(f[ipM + 6])); Vf = abs(f[ipV])
+    dv = 0.8 * Lw
+    Vr = min(0.65 * 0.18 * math.sqrt(fc) * t * dv + 0.85 * WALL['rho'] * t * fy * dv / math.tan(math.radians(35)),
+             0.25 * 0.65 * fc * t * dv)                                   # A23.3 11.3.4/11.3.5, theta 35, beta 0.18
+    rv = Vf / Vr
+    Pr0 = 0.8 * (0.65 * 0.8 * fc * t * Lw + 0.85 * WALL['rho'] * t * Lw * fy)
+    if Pf > Pr0: return 9.9
+    key = (e['ax'], tier(e['k']))
+    for nb, db in BARS:
+        As = nb * BAR_A[db]
+        rm = Mf / max(1.0, wall_Mr(t, Lw, Pf, As))
+        if rm <= 1.0: break
+    e.setdefault('env', {}); prev = e['env'].get('bars', (0, 0))
+    if BARS.index((nb, db)) > BARS.index(prev) if prev in BARS else True: e['env']['bars'] = (nb, db)
+    e['env']['Mf'] = max(e['env'].get('Mf', 0), Mf); e['env']['Vf'] = max(e['env'].get('Vf', 0), Vf); e['env']['Vr'] = Vr
+    e['env']['Pmin'] = min(e['env'].get('Pmin', 1e12), Pf); e['env']['Pmax'] = max(e['env'].get('Pmax', -1e12), Pf)
+    return max(rv, rm, Pf / Pr0)
+
+
+TBEAM = None     # steel beam (W shape) continuous over C3 on its X gridline, moment-fixed into the walls on that line
+
+
+def steel_beam_check(e, f, wf):
+    """CSA S16-24 13.5 (laterally supported by the CLT deck) and 13.4.1.1 shear; moment diagram from end forces + UDL"""
+    s_ = steel_sec()[e['sn']]; L = e['L']
+    best = None
+    for q in (wf, -wf):
+        Mx = lambda x, q=q: -f[5] + f[1] * x + q * x * x / 2
+        err = abs(Mx(L) - f[11])
+        if best is None or err < best[0]: best = (err, Mx)
+    Mx = best[1]
+    Mmax = max(abs(Mx(L * m / 40)) for m in range(41))
+    Mr = 0.9 * s_['Zx'] * 350.0; Vr = 0.9 * 0.66 * 350.0 * s_['d'] * s_['w']
+    return max(Mmax / Mr, max(abs(f[1]), abs(f[7])) / Vr)
+
+
+def wall_summary(M, ratio, sec):
+    out = {}
+    for t, e in M.el.items():
+        if e['kind'] != 'wall': continue
+        key = f"{e['ax']}{e['ln']}b{e['bay']}"; v = e.get('env', {})
+        if e['k'] == 1 or key not in out:
+            out.setdefault(key, {})
+        out[key][e['k']] = dict(ratio=round(ratio[t][0], 3), gov=ratio[t][1], end_bars='%d-%dM' % v.get('bars', (0, 0)), Mf_kNm=round(v.get('Mf', 0) / 1e6),
+                                Vf_kN=round(v.get('Vf', 0) / 1e3), Vr_kN=round(v.get('Vr', 0) / 1e3), Pf_range_kN=[round(v.get('Pmin', 0) / 1e3), round(v.get('Pmax', 0) / 1e3)])
+    return dict(t_mm=sec['wt'], Lw='bay length', fc=WALL['fc'], fy=WALL['fy'], distributed='rho_v = rho_h = 0.0025 each way (A23.3 14.1.8), 2 curtains',
+                stiffness='0.7 Ig in-plane (A23.3 21.2.5.2 style), Ec = 4500 sqrt(f\'c)', walls=out)
+
+
 def trib1(i):
     """tributary width of grid line i (half of each adjacent bay)"""
     return (BAYS[i - 1] / 2 if i > 0 else 0.0) + (BAYS[i] / 2 if i < NX else 0.0)
@@ -71,6 +175,11 @@ def brace_bays(lay):
     for ln in (0, NX):
         for bay in mid: out.append(('ch', 'Y', ln, bay))
     KMIN.clear()
+    if lay[0] == 'W':
+        lay = lay.replace('WPCB', 'WPC')                 # concrete shear walls (LATMAT = 'concrete'); WP: one wall per facade bay in the middle half;
+        out = [('wall',) + o[1:] for o in out]      # WPC: WP + walls on C3's X gridline in the two END bays (not touching C3)
+        if lay == 'WPC': out += [('wall', 'X', C3[1], 0), ('wall', 'X', C3[1], NX - 1)]
+        return out
     if lay in ('C', 'C2'):            # C2: same, but the two bays beside C3 are braced from storey 2 up (open storey 1)
         out += [('ch', 'X', C3[1], C3[0] - 1), ('ch', 'X', C3[1], C3[0])]
         if lay == 'C2': KMIN.update({out[-1]: 2, out[-2]: 2})
@@ -89,7 +198,7 @@ def col_class(i, j, lay, bb):
     if (i, j) == C3: return 'spec'
     for kind, ax, ln, bay in bb:
         ends = [(bay, ln), (bay + 1, ln)] if ax == 'X' else [(ln, bay), (ln, bay + 1)]
-        if (i, j) in ends: return 'br'
+        if (i, j) in ends: return 'wall' if kind == 'wall' else 'br'
     if i in (0, NX) and j in (0, NY): return 'cor'
     if i in (0, NX) or j in (0, NY): return 'edge'
     return 'int'
@@ -112,7 +221,7 @@ def build(sec, lay, with_c3=True, mass=False):
         for j in range(NY + 1):
             for i in range(NX + 1):
                 ops.node(nid(i, j, k), XC[i], XC[j], k * H)
-                if k == 0: ops.fix(nid(i, j, k), *((1, 1, 1, 1, 1, 1) if (not with_c3 and (i, j) == C3) else (1, 1, 1, 0, 0, 0)))
+                if k == 0: ops.fix(nid(i, j, k), *((1, 1, 1, 1, 1, 1) if ((not with_c3 and (i, j) == C3) or col_class(i, j, lay, M.bb) == 'wall') else (1, 1, 1, 0, 0, 0)))
     ops.geomTransf('Linear', 1, 1, 0, 0)       # columns
     ops.geomTransf('Linear', 2, 0, 1, 0)       # X beams: local y = -Z
     ops.geomTransf('Linear', 3, 1, 0, 0)       # Y beams: local y = +Z
@@ -125,6 +234,13 @@ def build(sec, lay, with_c3=True, mass=False):
                 if cl == 'spec' and k == 1:
                     if not with_c3: continue
                     b, d, E = SPEC['b'], SPEC['d'], SPEC['E']
+                elif cl == 'wall':
+                    continue
+                elif cl == 'br' and LATMAT == 'steel':
+                    sn = sec['scol'][tier(k)]; s_ = steel_sec()[sn]
+                    ops.element('elasticBeamColumn', tag, nid(i, j, k - 1), nid(i, j, k), s_['A'], 2e5, 7.7e4, s_['J'], s_['Iy'], s_['Ix'], 1)
+                    M.el[tag] = dict(kind='col', cl=cl, k=k, i=i, j=j, b=s_['b'], d=s_['d'], L=H, mat='steel', sn=sn)
+                    tag += 1; continue
                 else:
                     b, d = sec['col'][('int' if cl == 'spec' else cl, tier(k))]; E = E16
                 A = b * d; Iz = b * d ** 3 / 12; Iy = d * b ** 3 / 12; J = 0.141 * max(b, d) * min(b, d) ** 3
@@ -142,6 +258,14 @@ def build(sec, lay, with_c3=True, mass=False):
         """pinned beam ends (Masoud's 5e8 N mm/rad springs are < 1 % of a fixed end); only in the K_NS model
         (C3 removed) the ends on C3's column line keep the springs, otherwise C3's top would be a mechanism"""
         nonlocal tag, ntag, spr
+        if TBEAM and grp == 'gx' and ax == 'X' and LATMAT == 'concrete':
+            (x1, y1, _), (x2, y2, _) = ops.nodeCoord(n1), ops.nodeCoord(n2)
+            if abs(y1 - XC[C3[1]]) < 1 and min(x1, x2) >= XC[C3[0] - 1] - 1 and max(x1, x2) <= XC[C3[0] + 1] + 1:
+                s_ = steel_sec()[TBEAM]
+                w = dict(w, D=w['D'] - GAM * b * d + 77e-6 * s_['A'])
+                ops.element('elasticBeamColumn', tag, n1, n2, s_['A'], 2e5, 7.7e4, s_['J'], s_['Iy'], s_['Ix'], 2)
+                M.el[tag] = dict(kind='beam', grp='tb', ax=ax, k=k, b=s_['b'], d=s_['d'], L=math.dist(ops.nodeCoord(n1), ops.nodeCoord(n2)), w=w, mat='steel', sn=TBEAM)
+                tag += 1; return
         A = b * d; Iz = b * d ** 3 / 12; Iy = d * b ** 3 / 12; J = 0.141 * d * b ** 3
         ends, rel = [], 0
         for pos, n in enumerate((n1, n2)):
@@ -188,10 +312,35 @@ def build(sec, lay, with_c3=True, mass=False):
                     beam(nid(i, j, k), nid(i, j + 1, k), 'Y', b, d, 'gy', k, w)
     # braces (pinned trusses)
     ops.uniaxialMaterial('Elastic', 7, GR['16c-E']['E'])
+    ops.uniaxialMaterial('Elastic', 6, 2.0e5)
+    Ec = 4500 * math.sqrt(WALL['fc']); M.wallW = {k: 0.0 for k in range(1, N + 1)}
     for kind, ax, ln, bay in M.bb:
+        if kind != 'wall': continue
+        t_ = sec['wt']; Lw = XC[bay + 1] - XC[bay]; xc = (XC[bay] + XC[bay + 1]) / 2
+        cn = {}
+        for k in range(N + 1):
+            mtag += 1; x_, y_ = (xc, XC[ln]) if ax == 'X' else (XC[ln], xc)
+            ops.node(mtag, x_, y_, k * H); cn[k] = mtag
+            if k == 0: ops.fix(mtag, 1, 1, 1, 1, 1, 1)
+        Ig_in = t_ * Lw ** 3 / 12; Ig_out = Lw * t_ ** 3 / 12; A_ = t_ * Lw
+        Iy_, Iz_ = (Ig_in, Ig_out) if ax == 'X' else (Ig_out, Ig_in)
+        for k in range(1, N + 1):
+            ops.element('elasticBeamColumn', tag, cn[k - 1], cn[k], A_, Ec, Ec / 2.4, Ig_out * 3, WALL['aw'] * Iy_, WALL['aw'] * Iz_, 1)
+            M.el[tag] = dict(kind='wall', ax=ax, ln=ln, bay=bay, k=k, t=t_, Lw=Lw, L=H, i=-1, j=-1); tag += 1
+            M.wallW[k] += 24e-6 * A_ * H
+            ends = [nid(bay, ln, k), nid(bay + 1, ln, k)] if ax == 'X' else [nid(ln, bay, k), nid(ln, bay + 1, k)]
+            for en in ends:        # rigid in-plane arms: wall centreline -> wall-end grid nodes (beams frame in there)
+                ops.element('elasticBeamColumn', tag, cn[k], en, 1e7, Ec, Ec, 1e14, 1e14, 1e14, 2 if ax == 'X' else 3)
+                M.el[tag] = dict(kind='link', k=k); tag += 1
+        M.wallc = getattr(M, 'wallc', []) + [cn]
+    for kind, ax, ln, bay in M.bb:
+        if kind == 'wall': continue
         for k in range(KMIN.get((kind, ax, ln, bay), 1), N + 1):
             bkey = ('C', tier(k)) if (kind in ('r', 'v') and ('C', tier(k)) in sec['br']) else (ax, tier(k))
-            b, d = sec['br'][bkey]
+            if LATMAT == 'steel':
+                hn_ = sec['br'][bkey]; b = d = None
+            else:
+                b, d = sec['br'][bkey]
             def bn(a, kk):        # node at position a along the line
                 return nid(a, ln, kk) if ax == 'X' else nid(ln, a, kk)
             if kind == 'ch':
@@ -203,8 +352,13 @@ def build(sec, lay, with_c3=True, mass=False):
                 outer = bay if bay < C3[0] else bay + 1
                 pairs = [(bn(outer, k - 1), bn(C3[0], k))]
             for a, c in pairs:
-                ops.element('truss', tag, a, c, b * d, 7)
-                M.el[tag] = dict(kind='brace', ax=ax, ln=ln, bay=bay, k=k, b=b, d=d, L=math.dist(ops.nodeCoord(a), ops.nodeCoord(c)), bkey=bkey)
+                if LATMAT == 'steel':
+                    s_ = steel_sec()[hn_]
+                    ops.element('truss', tag, a, c, s_['A'], 6)
+                    M.el[tag] = dict(kind='brace', ax=ax, ln=ln, bay=bay, k=k, b=None, d=None, L=math.dist(ops.nodeCoord(a), ops.nodeCoord(c)), bkey=bkey, mat='steel', sn=hn_)
+                else:
+                    ops.element('truss', tag, a, c, b * d, 7)
+                    M.el[tag] = dict(kind='brace', ax=ax, ln=ln, bay=bay, k=k, b=b, d=d, L=math.dist(ops.nodeCoord(a), ops.nodeCoord(c)), bkey=bkey)
                 tag += 1
     # rigid diaphragms
     for k in range(1, N + 1):
@@ -236,6 +390,9 @@ def run_case(M, case, Fw=None, ax=None):
             elif case == 'D' and e['kind'] in ('col', 'spec'):
                 pass
         if case == 'D':
+            for t, e in M.el.items():
+                if e['kind'] == 'wall':
+                    ops.load(ops.eleNodes(t)[1], 0, 0, -24e-6 * e['t'] * e['Lw'] * H, 0, 0, 0)
             for t, e in M.el.items():
                 if e['kind'] in ('col', 'spec'):
                     n = ops.eleNodes(t)[1]; ops.load(n, 0, 0, -GAM * e['b'] * e['d'] * H, 0, 0, 0)
@@ -384,10 +541,15 @@ def design(lay, maxit=25, verbose=True):
                br={(a, t): COLS[4] for a in ('X', 'Y') for t in range(4)})
     if lay == 'R':                    # C3-line diagonals in their own group, starting at the smallest section
         sec['br'].update({('C', t): COLS[0] for t in range(4)})
+    sec['wt'] = WALL['t0']
+    if LATMAT == 'steel':
+        h_ = hss_list(); sec['br'] = {k_: h_[0] for k_ in sec['br']}
+        sec['scol'] = {t: wcol_list()[0] for t in range(4)}
     for it in range(maxit):
         M = build(sec, lay, mass=True)
         lam = ops.eigen(3)
-        Ts = [2 * math.pi / math.sqrt(l) for l in lam]
+        Ts = [2 * math.pi / math.sqrt(abs(l)) for l in lam]
+        if os.environ.get("DBG"): print("lam", lam, flush=True)
         # identify X / Y modes by master displacement
         T = {}
         for m in range(3):
@@ -413,8 +575,8 @@ def design(lay, maxit=25, verbose=True):
             for a_, b_ in zip(ks, ks[1:]):
                 if Tq <= b_: return SA[a_] + (SA[b_] - SA[a_]) * (Tq - a_) / (b_ - a_)
             return SA[ks[-1]]
-        hn = N * H / 1000.0; Ta = 0.025 * hn; RdRo = 1.5 * 1.5
-        wk = {k: ((LD['Droof'] + 0.25 * LD['S']) if k == N else LD['D']) * PL * PL for k in range(1, N + 1)}
+        hn = N * H / 1000.0; Ta = (0.05 * hn ** 0.75 if LATMAT == 'concrete' else 0.025 * hn); RdRo = 1.5 * 1.3 if LATMAT in ('steel', 'concrete') else 1.5 * 1.5   # steel CBF Type CC (S16 27.11): Rd 1.5, Ro 1.3
+        wk = {k: ((LD['Droof'] + 0.25 * LD['S']) if k == N else LD['D']) * PL * PL + M.wallW[k] for k in range(1, N + 1)}
         Wt = sum(wk.values()); SEIS = {}
         for ax in ('X', 'Y'):
             Td = min(T[ax], 2.0 * Ta)
@@ -484,10 +646,22 @@ def design(lay, maxit=25, verbose=True):
                 else:
                     fd = abs(R['D'][0][t][0]); fl = abs(R['L'][0][t][0]) + abs(R['S'][0][t][0])
                     KD = KD_perm(fd, fl)
-                if e['kind'] == 'spec':
+                if e['kind'] == 'link':
+                    r = 0.0
+                elif e['kind'] == 'wall':
+                    r = wall_check(e, f, sec)
+                elif e['kind'] == 'spec':
                     r = col_check(e, f, KD, SPEC['fc'], SPEC['E'])
+                elif e['kind'] == 'col' and e.get('mat') == 'steel':
+                    s_ = steel_sec()[e['sn']]; Pc = max(0.0, f[0]); T_ = max(0.0, -f[0])
+                    Cr = s16_Cr(s_['A'], s_['ry'], H, n=1.34)
+                    Mrx = 0.9 * s_['Zx'] * 350.0; Mry = 0.9 * s_['Zy'] * 350.0
+                    Mx = max(abs(f[5]), abs(f[11])); My = max(abs(f[4]), abs(f[10]))
+                    r = (Pc / Cr if Pc > 0 else T_ / (0.9 * s_['A'] * 350.0)) + 0.85 * Mx / Mrx + 0.6 * My / Mry   # S16 13.8.2 (conservative)
                 elif e['kind'] == 'col':
                     r = col_check(e, f, KD, GR['16c-E']['fc'], GR['16c-E']['E'])
+                elif e['kind'] == 'beam' and e.get('mat') == 'steel':
+                    wf = sum(fac.get(c, 0) * e['w'][c] for c in ('D', 'L', 'S')); r = steel_beam_check(e, f, wf)
                 elif e['kind'] == 'beam':
                     e['wf'] = sum(fac.get(c, 0) * e['w'][c] for c in ('D', 'L', 'S'))
                     if e['grp'] == 'gb':
@@ -498,6 +672,13 @@ def design(lay, maxit=25, verbose=True):
                         r = beam_check(dict(e, L=Ls), fs, KD)
                     else:
                         r = beam_check(e, f, KD)
+                elif e.get('mat') == 'steel':          # HSS brace, S16-24 13.3 (n = 1.34, K = 1.0) and 13.2 gross yielding
+                    s_ = steel_sec()[e['sn']]; Pf = f[0]
+                    if Pf < 0:
+                        r = -Pf / s16_Cr(s_['A'], s_['r'], e['L']) if e['L'] / s_['r'] <= 200 else 9.9
+                    else:
+                        r = Pf / (0.9 * s_['A'] * 350.0)
+                    e.setdefault('Pmax', 0.0); e['Pmax'] = max(e['Pmax'], abs(Pf))
                 else:
                     Pf = f[0]
                     if Pf < 0:
@@ -514,21 +695,26 @@ def design(lay, maxit=25, verbose=True):
             if e['kind'] == 'brace':
                 key = e.get('bkey', (e['ax'], tier(e['k'])))
                 conn[key] = max(conn.get(key, 0.0), e.get('Pmax', 0.0))
-        conn_ok = {key: dowel_conn(P, *sec['br'][key], 1.15) for key, P in conn.items()}
+        conn_ok = {key: dowel_conn(P, *sec['br'][key], 1.15) for key, P in conn.items()} if LATMAT != 'steel' else {}
         # resize
         changes = set()
         for t, e in M.el.items():
             r = ratio[t][0]
             if e['kind'] == 'col' and r > 1.0:
                 changes.add(('col', (e['cl'] if e['cl'] != 'spec' else 'int', tier(e['k']))))
+            elif e['kind'] == 'beam' and e.get('grp') == 'tb' and r > 1.0:
+                changes.add(('tb', 0))
             elif e['kind'] == 'beam' and r > 1.0:
                 changes.add(('gx', tier(e['k'])) if e['grp'] == 'gx' else (('gb', tier(e['k'])) if e['grp'] == 'gb' else ('gy', 0)))
             elif e['kind'] == 'brace' and r > 1.0:
                 changes.add(('br', e.get('bkey', (e['ax'], tier(e['k'])))))
+            elif e['kind'] == 'wall' and r > 1.0:
+                changes.add(('wall', 0))
         for key, c in conn_ok.items():
             if c is None: changes.add(('br', key))
         for ax in ('X', 'Y'):
-            if dr[ax] > 1 / 500:                 # drift: stiffer braces and braced-bay columns (overturning shortening)
+            if dr[ax] > 1 / 500 and LATMAT == 'concrete': changes.add(('wall', 0))
+            elif dr[ax] > 1 / 500:                 # drift: stiffer braces and braced-bay columns (overturning shortening)
                 for t in range(4): changes.add(('br', (ax, t))); changes.add(('col', ('br', t)))
         spec = [ratio[t] for t, e in M.el.items() if e['kind'] == 'spec'][0]
         if verbose:
@@ -536,7 +722,15 @@ def design(lay, maxit=25, verbose=True):
                   'C3', round(spec[0], 3), spec[1], 'changes', sorted(map(str, changes))[:8], flush=True)
         if not changes: break
         for kind, key in changes:
-            if kind == 'col':
+            if kind == 'wall':
+                sec['wt'] += 50
+            elif kind == 'tb':
+                global TBEAM
+                L_ = sorted([n for n in steel_sec() if n.startswith('W') and 'Ix' in steel_sec()[n]], key=lambda n: steel_sec()[n]['Ix'])
+                TBEAM = L_[L_.index(TBEAM) + 1]
+            elif kind == 'col' and LATMAT == 'steel' and key[0] == 'br':
+                L_ = wcol_list(); cur = L_.index(sec['scol'][key[1]]); sec['scol'][key[1]] = L_[min(cur + 1, len(L_) - 1)]
+            elif kind == 'col':
                 cur = COLS.index(sec['col'][key]); sec['col'][key] = COLS[min(cur + 1, len(COLS) - 1)]
             elif kind == 'gx':
                 cur = BEAMS.index(sec['gx'][key]); sec['gx'][key] = BEAMS[min(cur + 1, len(BEAMS) - 1)]
@@ -544,6 +738,8 @@ def design(lay, maxit=25, verbose=True):
                 cur = BEAMS.index(sec['gb'][key]); sec['gb'][key] = BEAMS[min(cur + 1, len(BEAMS) - 1)]
             elif kind == 'gy':
                 cur = BEAMS.index(sec['gy']); sec['gy'] = BEAMS[min(cur + 1, len(BEAMS) - 1)]
+            elif LATMAT == 'steel':
+                L_ = hss_list(); cur = L_.index(sec['br'][key]); sec['br'][key] = L_[min(cur + 1, len(L_) - 1)]
             else:
                 cur = COLS.index(sec['br'][key]); sec['br'][key] = COLS[min(cur + 1, len(COLS) - 1)]
     # fire-interface quantities
@@ -579,7 +775,11 @@ def design(lay, maxit=25, verbose=True):
                K=round(K, 2), Kps=round(Kps, 1), beta=round(K / Kps, 3),
                sections=dict(col={f'{c}{t}': f'{b}x{d}' for (c, t), (b, d) in sec['col'].items()},
                              gx={t: f'{b}x{d}' for t, (b, d) in sec['gx'].items()}, gb={t: f'{b}x{d}' for t, (b, d) in sec['gb'].items()}, gy='%dx%d' % sec['gy'],
-                             br={f'{a}{t}': f'{b}x{d}' for (a, t), (b, d) in sec['br'].items()}),
+                             br={f'{a}{t}': (v if isinstance(v, str) else f'{v[0]}x{v[1]}') for (a, t), v in sec['br'].items()},
+                             scol={t: v for t, v in sec.get('scol', {}).items()}, wall_t=sec.get('wt')),
+               beam_groups={g: round(max([ratio[t][0] for t, e in M.el.items() if e['kind'] == 'beam' and e['grp'] == g] or [0]), 3) for g in ('gx', 'gy', 'gb', 'tb')},
+               beam_gov={g: max([ratio[t] for t, e in M.el.items() if e['kind'] == 'beam' and e['grp'] == g] or [(0, '')])[1] for g in ('gx', 'gy', 'gb', 'tb')},
+               transfer_beam=TBEAM, walls=wall_summary(M, ratio, sec) if LATMAT == 'concrete' else None,
                connections={f'{a}{t}': c for (a, t), c in conn_ok.items()},
                brace_force={f'{a}{t}': round(P / 1e3) for (a, t), P in conn.items()})
     return out
@@ -598,6 +798,11 @@ if __name__ == '__main__':
         h_ = 3500.0; bays_ = None
         if key in CASES:
             nx, s_, n, lay = CASES[key][:4]; h_ = CASES[key][4] if len(CASES[key]) > 4 else 3500.0
+        elif key.startswith('TC4_'):            # timber gravity frame, CONCRETE shear walls: TC4_<layout>[-<W beam>]_<bay mm>
+            LATMAT = 'concrete'; _, lay, s_ = key.split('_'); nx, n, s_ = 4, 4, float(s_)
+            if '-' in lay: lay, TBEAM = lay.split('-')
+        elif key.startswith('TS4_'):            # timber gravity frame, STEEL braced frames: TS4_<layout>_<bay mm>, 4 x 4 bays, 4 storeys
+            LATMAT = 'steel'; _, lay, s_ = key.split('_'); nx, n, s_ = 4, 4, float(s_)
         elif key.startswith('T2V_') or key.startswith('TAV_'):   # unequal bays: <pfx>_<layout>_<inner mm>_<outer mm>
             pfx, lay, a_, o_ = key.split('_'); a_, o_ = float(a_), float(o_)
             nx = 6; bays_ = [o_, o_, a_, a_, o_, o_]; s_ = a_
