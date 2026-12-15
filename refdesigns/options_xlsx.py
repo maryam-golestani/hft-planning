@@ -139,13 +139,14 @@ TSX = {'P': 'steel HSS chevron braced frames in the middle half of each facade (
        'WPC': 'perimeter concrete walls + concrete walls on C3’s X gridline in the two END bays (C3 framed by pinned glulam beams)',
        'WPCB': 'perimeter concrete walls + concrete walls on C3’s X gridline in the two END bays + a continuous steel beam at every floor on C3’s line, spanning wall-to-wall over C3 and moment-fixed into both walls'}
 for f in sorted(os.listdir('out')):
-    m = re.match(r'timber_(TS4_.*|TC4_.*)\.json$', f)
+    m = re.match(r'timber_(T[SC]\d+_.*)\.json$', f)
     if not m: continue
     k = m.group(1); r = json.load(open('out/' + f)); c = r['C3']; fi = r.get('fire') or {}
     lay = r['layout']; N = r['storeys']; bay = r['bay']; tb = r.get('transfer_beam')
     if lay == 'WPC' and tb: lay = 'WPCB'
     end = (f"{fi['fail']['t']:.0f} min" if fi.get('fail') else '> 180 min') if fi else 'fire not run'
-    steel = k.startswith('TS4_'); sc = r['sections']
+    steel = k.startswith('TS'); sc = r['sections']
+    if N == 6: st.append('6-storey high-utilization option (stiffness ratio not targeted): bay length tuned so C3 is at about 100 % in design')
     st = []
     if not r['converged']: st.append('design not converged')
     if r['beta'] < 0.05: st.append('C3 not engaged by the lateral system — stiffness ratio ≈ 0 (no restraint)')
@@ -270,7 +271,7 @@ for r in rows:
 
 GLB = 'LATERAL SYSTEM IS GLULAM BRACING — excluded by your rule that mass timber is braced only by steel bracing or concrete shear walls (kept for reference; code-compliant)'
 for r in rows:
-    if r['grp'] == 'Mass timber' and r['by'] == 'Ours' and not re.match(r'^T[SC]4_', r['case']) and GLB not in r['status']:
+    if r['grp'] == 'Mass timber' and r['by'] == 'Ours' and not re.match(r'^T[SC]\d+_', r['case']) and GLB not in r['status']:
         r['status'] = GLB + '; ' + r['status'].replace('RECOMMENDED', 'previously recommended')
 
 ORDER = ['Steel moment frame', 'Steel braced — low restraint', 'Steel braced — high restraint', 'Mass timber']

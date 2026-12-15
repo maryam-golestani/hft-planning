@@ -19,7 +19,7 @@ Layouts (gridline-C equivalent = line j = 4 through C3):
 
     python timber_frame.py [P K C V]   -> out/timber_<layout>.json
 """
-import json, math, sys, os
+import json, math, sys, os, re
 import numpy as np
 import openseespy.opensees as ops
 
@@ -531,7 +531,9 @@ def dowel_conn(Pf, b, d, KD):
 
 
 # ---------------------------------------------------------------- design loop
-def llr(B):    # NBC 4.1.5.9 office: B = tributary area, m2
+def llr(B):    # NBC 2020 4.1.5.9: B = tributary area, m2; (1) office-type loads < 4.8 kPa, (2) loads >= 4.8 kPa / storage
+    if LD['L'] >= 4.8e-3 - 1e-9:
+        return 1.0 if B <= 80 else min(1.0, 0.5 + math.sqrt(20.0 / B))
     return 1.0 if B <= 20 else min(1.0, 0.3 + math.sqrt(9.8 / B))
 
 
@@ -576,7 +578,7 @@ def design(lay, maxit=25, verbose=True):
                 if Tq <= b_: return SA[a_] + (SA[b_] - SA[a_]) * (Tq - a_) / (b_ - a_)
             return SA[ks[-1]]
         hn = N * H / 1000.0; Ta = (0.05 * hn ** 0.75 if LATMAT == 'concrete' else 0.025 * hn); RdRo = 1.5 * 1.3 if LATMAT in ('steel', 'concrete') else 1.5 * 1.5   # steel CBF Type CC (S16 27.11): Rd 1.5, Ro 1.3
-        wk = {k: ((LD['Droof'] + 0.25 * LD['S']) if k == N else LD['D']) * PL * PL + M.wallW[k] for k in range(1, N + 1)}
+        wk = {k: ((LD['Droof'] + 0.25 * LD['S']) if k == N else (LD['D'] + (0.6 * LD['L'] if LD['L'] >= 4.8e-3 - 1e-9 else 0.0))) * PL * PL + M.wallW[k] for k in range(1, N + 1)}   # NBC 4.1.8.2: 60 % of storage load
         Wt = sum(wk.values()); SEIS = {}
         for ax in ('X', 'Y'):
             Td = min(T[ax], 2.0 * Ta)
@@ -798,11 +800,12 @@ if __name__ == '__main__':
         h_ = 3500.0; bays_ = None
         if key in CASES:
             nx, s_, n, lay = CASES[key][:4]; h_ = CASES[key][4] if len(CASES[key]) > 4 else 3500.0
-        elif key.startswith('TC4_'):            # timber gravity frame, CONCRETE shear walls: TC4_<layout>[-<W beam>]_<bay mm>
-            LATMAT = 'concrete'; _, lay, s_ = key.split('_'); nx, n, s_ = 4, 4, float(s_)
+        elif re.match(r'^T[SC]\d+(L48)?_', key):   # timber gravity frame + STEEL braces (TS) or CONCRETE walls (TC):
+            # T<S|C><storeys>[L48]_<layout>[-<W beam>]_<bay mm>, 4 x 4 bays x 3.5 m; L48 = 4.8 kPa floor live load (storage / assembly)
+            pfx, lay, s_ = key.split('_'); m_ = re.match(r'^T([SC])(\d+)(L48)?$', pfx)
+            LATMAT = 'steel' if m_.group(1) == 'S' else 'concrete'; nx, n, s_ = 4, int(m_.group(2)), float(s_)
+            if m_.group(3): LD['L'] = 4.8e-3
             if '-' in lay: lay, TBEAM = lay.split('-')
-        elif key.startswith('TS4_'):            # timber gravity frame, STEEL braced frames: TS4_<layout>_<bay mm>, 4 x 4 bays, 4 storeys
-            LATMAT = 'steel'; _, lay, s_ = key.split('_'); nx, n, s_ = 4, 4, float(s_)
         elif key.startswith('T2V_') or key.startswith('TAV_'):   # unequal bays: <pfx>_<layout>_<inner mm>_<outer mm>
             pfx, lay, a_, o_ = key.split('_'); a_, o_ = float(a_), float(o_)
             nx = 6; bays_ = [o_, o_, a_, a_, o_, o_]; s_ = a_
@@ -812,6 +815,6 @@ if __name__ == '__main__':
         else:                              # e.g. TB8_3200_P = 12 storeys, 8 x 8 bays of 3200 mm, layout P
             p, s_, lay = key.split('_')[:3]; nx, n, s_ = int(p[2:] or 4), 12, float(s_)
         configure(nx, s_, n, h_, bays_)
-        r = design(lay, maxit=int(__import__("os").environ.get("MAXIT", 30))); r.update(key=key, bays=nx, bay=s_, bay_list=BAYS, storeys=n, storey_h=H)
+        r = design(lay, maxit=int(__import__("os").environ.get("MAXIT", 30))); r.update(key=key, bays=nx, bay=s_, bay_list=BAYS, storeys=n, storey_h=H, live_kPa=LD["L"] * 1e3)
         json.dump(r, open(f'out/timber_{key}.json', 'w'), indent=1, default=str)
         print(key, json.dumps({k: r[k] for k in ('converged', 'K', 'beta', 'C3', 'drift')}, default=str), flush=True)
