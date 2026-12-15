@@ -1,8 +1,10 @@
 # HFT test matrix: all options
 
-Grade: **A** fully meets NBC 2020 + CSA S16-24 / O86:24 · **B** minor (C3 over capacity by ≤ 5 %) · **C** moderate (over 5–15 %, a code requirement not met although strength is fine — e.g. Class 3 C3 in a seismic SFRS — a provision only partly applied, or not converged) · **D** major (over > 15 %, a code limit or several seismic requirements not met, or not usable). C and D rows are in red in the Excel file.
+Grade: **A** fully meets NBC 2020 + CSA S16-24 / O86:24 · **B** minor (C3 over capacity by ≤ 5 %) · **C** moderate (over 5–15 %, a code requirement not met although strength is fine — e.g. Class 3 C3 in a seismic SFRS — a provision only partly applied, or not converged) · **D** major (over > 15 %, a code limit or several seismic requirements not met, or not usable).
 
 By = Masoud for his cases; our designs show the Masoud case they reproduce, e.g. "M_S1W (Masoud S1W)", or derive from, e.g. "(from Masoud S1W, 14 st)".
+
+## Symmetric designs
 
 | Case | By | Design-criteria grade (A–D) | Stiffness ratio K_NS/K_PS | C3 utilization in design (worst) | Gravity-only utilization (1.25D+1.5L+1.0S) | Utilization at start of fire P0/Cu | Max utilization during fire Fmax/Cu | Time of Fmax (min) | End of run | Governing load combination | K_NS (kN/mm) | Scenario | Storeys | Bays | Why this grade |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -56,8 +58,6 @@ By = Masoud for his cases; our designs show the Masoud case they reproduce, e.g.
 | M_S1W_G65 (from Masoud S1W, 6.5 m) | Ours | **A** | 0.429 | 0.95 | 0.93 | 0.59 | 1.01 | 69 | > 180 min | 1.25D+1.5L+0.4W | 280.84 | chevrons beside C3, 6.5 m bays — gravity-target option | 12 | 4 × 6.5 m | meets all checks |
 | M_W2 (Masoud W2) | Ours | **D** | 0.377 | 1.24 | 1.02 | 0.48 | 0.94 | 76 | > 180 min | 1.25D+1.4W+0.5L | 246.42 |  | 12 | 4 × 6 m | C3 over capacity by 24 % |
 | **Mass timber** | | | | | | | | | | | | | | | |
-| **T0** | Masoud | **A** | 0 | 0.99 | 0.99 | 0.40 | 0.40 | 0 | 113 min | 1.25D+1.5L+1.0S | 0 | his standard furnace test, glulam 4-storey (no restraint) | 4 | 4 × 6 m | his own checks pass |
-| **T1** | Masoud | **A** | 0.032 | 0.99 | 0.99 | 0.40 | 0.40 | 0 | 118 min | 1.25D+1.5L+1.0S | 7.83 | his 4-storey glulam girders + CLT + topping, CLT shear walls, 6 m bays | 4 | 4 × 6 m | his own checks pass |
 | **T2** | Masoud | **D** | 0.144 | 0.96 | 0.96 | 0.38 | 0.38 | 0 | 137 min | 1.25D+1.5L+1.0S | 34.94 | his 11-storey point-supported CLT, 3 × 4 m grid, CLT shear walls | 11 | 3 × 4 m grid | his: CLT platform shear walls are limited to 30 m (NBC 2020 Table 4.1.8.9); T2 is 41.9 m |
 | T2R_D3_3500 (from Masoud T2, redesigned) | Ours | **A** | 0.298 | 0.54 | 0.60 | 0.32 | 0.32 | 0 | fire not run | 1.4D (K_D 0.65) | 71.36 | 11 storeys × 3.81 m, 8 × 3.5 m bays, Masoud’s T2 redesigned: glulam beams + CLT, glulam braces instead of CLT shear walls; perimeter chevrons + diagonals into C3’s column line from storey 3 up (storeys 1–2 beside C3 open) | 11 | 8 × 3.5 m | meets all checks |
 | T2R_D4_3800 (from Masoud T2, redesigned) | Ours | **A** | 0.226 | 0.85 | 0.76 | 0.40 | 0.40 | 0 | fire not run | 1.4D (K_D 0.65) | 54.17 | 11 storeys × 3.81 m, 8 × 3.8 m bays, Masoud’s T2 redesigned: glulam beams + CLT, glulam braces instead of CLT shear walls; perimeter chevrons + diagonals into C3’s column line from storey 4 up (storeys below open beside C3) | 11 | 8 × 3.8 m | meets all checks |
@@ -94,3 +94,12 @@ By = Masoud for his cases; our designs show the Masoud case they reproduce, e.g.
 | TB8_3850_C | Ours | **A** | 1.010 | 0.90 | 0.77 | 0.41 | 0.41 | 0 | > 180 min | 1.4D (K_D 0.65) | 263.05 | 12 storeys × 3.5 m, 8 × 3.85 m bays, perimeter chevrons + chevrons in the two bays beside C3 | 12 | 8 × 3.85 m | meets all checks |
 | TB8_4000_C | Ours | **C** | 0.997 | 1.13 | 0.85 | 0.46 | 0.46 | 0 | > 180 min | 1.4D (K_D 0.65) | 259.68 | 12 storeys × 3.5 m, 8 × 4 m bays, perimeter chevrons + chevrons in the two bays beside C3 | 12 | 8 × 4 m | C3 over capacity by 13 % |
 | TB8_4300_C | Ours | **D** | 1.058 | 1.28 | 0.90 | 0.49 | 0.49 | 0 | > 180 min | 1.4D (K_D 0.65) | 275.73 | 12 storeys × 3.5 m, 8 × 4.3 m bays, perimeter chevrons + chevrons in the two bays beside C3 | 12 | 8 × 4.3 m | C3 over capacity by 28 % |
+
+## Asymmetric designs (moved out of the main list)
+
+| Case | By | Design-criteria grade (A–D) | Stiffness ratio K_NS/K_PS | C3 utilization in design (worst) | Gravity-only utilization (1.25D+1.5L+1.0S) | Utilization at start of fire P0/Cu | Max utilization during fire Fmax/Cu | Time of Fmax (min) | End of run | Governing load combination | K_NS (kN/mm) | Scenario | Storeys | Bays | Why this grade |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| **Mass timber** | | | | | | | | | | | | | | | |
+| **T0** | Masoud | **A** | 0 | 0.99 | 0.99 | 0.40 | 0.40 | 0 | 113 min | 1.25D+1.5L+1.0S | 0 | his standard furnace test, glulam 4-storey (no restraint) | 4 | 4 × 6 m | his own checks pass |
+| **T1** | Masoud | **A** | 0.032 | 0.99 | 0.99 | 0.40 | 0.40 | 0 | 118 min | 1.25D+1.5L+1.0S | 7.83 | his 4-storey glulam girders + CLT + topping, CLT shear walls, 6 m bays | 4 | 4 × 6 m | his own checks pass |
+

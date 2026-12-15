@@ -1,0 +1,428 @@
+{
+ "MFP_66": {
+  "braces": null,
+  "mrf": {
+   "mirror-x": true,
+   "mirror-y": true
+  },
+  "geometry": {
+   "x": true,
+   "y": true
+  }
+ },
+ "MFP_65": {
+  "braces": null,
+  "mrf": {
+   "mirror-x": true,
+   "mirror-y": true
+  },
+  "geometry": {
+   "x": true,
+   "y": true
+  }
+ },
+ "MF6_WPG": {
+  "braces": null,
+  "mrf": {
+   "mirror-x": true,
+   "mirror-y": true
+  },
+  "geometry": {
+   "x": true,
+   "y": true
+  }
+ },
+ "MFU_65": {
+  "braces": null,
+  "mrf": {
+   "mirror-x": true,
+   "mirror-y": true
+  },
+  "geometry": {
+   "x": true,
+   "y": true
+  }
+ },
+ "MFC_66": {
+  "braces": null,
+  "mrf": {
+   "mirror-x": true,
+   "mirror-y": true
+  },
+  "geometry": {
+   "x": true,
+   "y": true
+  }
+ },
+ "MFC_65": {
+  "braces": null,
+  "mrf": {
+   "mirror-x": true,
+   "mirror-y": true
+  },
+  "geometry": {
+   "x": true,
+   "y": true
+  }
+ },
+ "MFV_107": {
+  "braces": null,
+  "mrf": {
+   "mirror-x": true,
+   "mirror-y": true
+  },
+  "geometry": {
+   "x": true,
+   "y": true
+  }
+ },
+ "MW1_107": {
+  "braces": null,
+  "mrf": {
+   "mirror-x": true,
+   "mirror-y": true
+  },
+  "geometry": {
+   "x": true,
+   "y": true
+  }
+ },
+ "MW3_107": {
+  "braces": null,
+  "mrf": {
+   "mirror-x": true,
+   "mirror-y": true
+  },
+  "geometry": {
+   "x": true,
+   "y": true
+  }
+ },
+ "M_S01": {
+  "braces": {
+   "mirror-x": true,
+   "mirror-y": true
+  },
+  "mrf": {
+   "mirror-x": true,
+   "mirror-y": true
+  },
+  "geometry": {
+   "x": true,
+   "y": true
+  }
+ },
+ "M_S1W": {
+  "braces": {
+   "mirror-x": true,
+   "mirror-y": true
+  },
+  "mrf": {
+   "mirror-x": true,
+   "mirror-y": true
+  },
+  "geometry": {
+   "x": true,
+   "y": true
+  }
+ },
+ "M_S1E": {
+  "braces": {
+   "mirror-x": true,
+   "mirror-y": true
+  },
+  "mrf": {
+   "mirror-x": true,
+   "mirror-y": true
+  },
+  "geometry": {
+   "x": true,
+   "y": true
+  }
+ },
+ "M_S1V": {
+  "braces": {
+   "mirror-x": true,
+   "mirror-y": true
+  },
+  "mrf": {
+   "mirror-x": true,
+   "mirror-y": true
+  },
+  "geometry": {
+   "x": true,
+   "y": true
+  }
+ },
+ "M_S01E": {
+  "braces": {
+   "mirror-x": true,
+   "mirror-y": true
+  },
+  "mrf": {
+   "mirror-x": true,
+   "mirror-y": true
+  },
+  "geometry": {
+   "x": true,
+   "y": true
+  }
+ },
+ "M_S1VE": {
+  "braces": {
+   "mirror-x": true,
+   "mirror-y": true
+  },
+  "mrf": {
+   "mirror-x": true,
+   "mirror-y": true
+  },
+  "geometry": {
+   "x": true,
+   "y": true
+  }
+ },
+ "M_E1W": {
+  "braces": {
+   "mirror-x": true,
+   "mirror-y": true
+  },
+  "mrf": {
+   "mirror-x": true,
+   "mirror-y": true
+  },
+  "geometry": {
+   "x": true,
+   "y": true
+  }
+ },
+ "M_E2W": {
+  "braces": {
+   "mirror-x": true,
+   "mirror-y": true
+  },
+  "mrf": {
+   "mirror-x": true,
+   "mirror-y": true
+  },
+  "geometry": {
+   "x": true,
+   "y": true
+  }
+ },
+ "M_W1": {
+  "braces": {
+   "mirror-x": true,
+   "mirror-y": true
+  },
+  "mrf": {
+   "mirror-x": true,
+   "mirror-y": true
+  },
+  "geometry": {
+   "x": true,
+   "y": true
+  }
+ },
+ "M_W2": {
+  "braces": {
+   "mirror-x": true,
+   "mirror-y": true
+  },
+  "mrf": {
+   "mirror-x": true,
+   "mirror-y": true
+  },
+  "geometry": {
+   "x": true,
+   "y": true
+  }
+ },
+ "M_E1": {
+  "braces": {
+   "mirror-x": true,
+   "mirror-y": true
+  },
+  "mrf": {
+   "mirror-x": true,
+   "mirror-y": true
+  },
+  "geometry": {
+   "x": true,
+   "y": true
+  }
+ },
+ "M_E2": {
+  "braces": {
+   "mirror-x": true,
+   "mirror-y": true
+  },
+  "mrf": {
+   "mirror-x": true,
+   "mirror-y": true
+  },
+  "geometry": {
+   "x": true,
+   "y": true
+  }
+ },
+ "M_S01_65": {
+  "braces": {
+   "mirror-x": true,
+   "mirror-y": true
+  },
+  "mrf": {
+   "mirror-x": true,
+   "mirror-y": true
+  },
+  "geometry": {
+   "x": true,
+   "y": true
+  }
+ },
+ "M_S1W_65": {
+  "braces": {
+   "mirror-x": true,
+   "mirror-y": true
+  },
+  "mrf": {
+   "mirror-x": true,
+   "mirror-y": true
+  },
+  "geometry": {
+   "x": true,
+   "y": true
+  }
+ },
+ "M_S2": {
+  "braces": null,
+  "mrf": {
+   "mirror-x": true,
+   "mirror-y": true
+  },
+  "geometry": {
+   "x": true,
+   "y": true
+  }
+ },
+ "M_S01_10": {
+  "braces": {
+   "mirror-x": true,
+   "mirror-y": true
+  },
+  "mrf": {
+   "mirror-x": true,
+   "mirror-y": true
+  },
+  "geometry": {
+   "x": true,
+   "y": true
+  }
+ },
+ "M_S1W_14": {
+  "braces": {
+   "mirror-x": true,
+   "mirror-y": true
+  },
+  "mrf": {
+   "mirror-x": true,
+   "mirror-y": true
+  },
+  "geometry": {
+   "x": true,
+   "y": true
+  }
+ },
+ "M_S1W_6": {
+  "braces": {
+   "mirror-x": true,
+   "mirror-y": true
+  },
+  "mrf": {
+   "mirror-x": true,
+   "mirror-y": true
+  },
+  "geometry": {
+   "x": true,
+   "y": true
+  }
+ },
+ "M_S01_6": {
+  "braces": {
+   "mirror-x": true,
+   "mirror-y": true
+  },
+  "mrf": {
+   "mirror-x": true,
+   "mirror-y": true
+  },
+  "geometry": {
+   "x": true,
+   "y": true
+  }
+ },
+ "MFP_G11": {
+  "braces": null,
+  "mrf": {
+   "mirror-x": true,
+   "mirror-y": true
+  },
+  "geometry": {
+   "x": true,
+   "y": true
+  }
+ },
+ "MFC_G13": {
+  "braces": null,
+  "mrf": {
+   "mirror-x": true,
+   "mirror-y": true
+  },
+  "geometry": {
+   "x": true,
+   "y": true
+  }
+ },
+ "M_S01_11": {
+  "braces": {
+   "mirror-x": true,
+   "mirror-y": true
+  },
+  "mrf": {
+   "mirror-x": true,
+   "mirror-y": true
+  },
+  "geometry": {
+   "x": true,
+   "y": true
+  }
+ },
+ "M_S1W_G65": {
+  "braces": {
+   "mirror-x": true,
+   "mirror-y": true
+  },
+  "mrf": {
+   "mirror-x": true,
+   "mirror-y": true
+  },
+  "geometry": {
+   "x": true,
+   "y": true
+  }
+ },
+ "M_S1V_G72": {
+  "braces": {
+   "mirror-x": true,
+   "mirror-y": true
+  },
+  "mrf": {
+   "mirror-x": true,
+   "mirror-y": true
+  },
+  "geometry": {
+   "x": true,
+   "y": true
+  }
+ }
+}

@@ -204,8 +204,15 @@ for r in rows:
 ORDER = ['Steel moment frame', 'Steel braced — low restraint', 'Steel braced — high restraint', 'Mass timber']
 rows.sort(key=lambda r: (ORDER.index(r['grp']), r['by'] != 'Masoud', r['case']))
 
+# ---------- symmetry (lateral system mirrored about both plan axes through C3; checked by symcheck.py and on Masoud's models) ----------
+ASYM = {'T0': 'Masoud’s T0/T1 building: the four CLT shear walls are in a pinwheel layout (one bay per facade, each shifted the same way round), not mirror-symmetric about C3',
+        'T1': 'Masoud’s T0/T1 building: the four CLT shear walls are in a pinwheel layout (one bay per facade, each shifted the same way round), not mirror-symmetric about C3'}
+asym_rows = [r for r in rows if r['case'] in ASYM]
+rows = [r for r in rows if r['case'] not in ASYM]
+for r in asym_rows: r['status'] = ASYM[r['case']] + '; ' + r['status']
+
 # ---------- workbook ----------
-wb = Workbook(); ws = wb.active; ws.title = 'All options'
+wb = Workbook(); ws = wb.active; ws.title = 'Symmetric designs'
 F = 'Arial'; thin = Side(style='thin', color='BFBFBF')
 # (header, key or formula spec, number format, width, wrap)
 COLS = [('Case', 'case', None, 30, False), ('By', 'by', None, 8, False), ('Design-criteria grade (A–D)', 'grade', None, 10, False),
@@ -217,41 +224,47 @@ COLS = [('Case', 'case', None, 30, False), ('By', 'by', None, 8, False), ('Desig
         ('Frame type', 'grp', None, 24, False), ('Site', 'site', None, 10, False), ('Scenario', 'scen', None, 46, True), ('Storeys', 'N', None, 8, False),
         ('Bays', 'bays', None, 14, False), ('Gypsum layers on C3', 'gyp', None, 9, False), ('C3 section', 'sec', None, 16, False),
         ('Status / notes', 'status', None, 50, True), ('Why this grade', 'why', None, 50, True)]
-hdr = [c[0] for c in COLS]
-COL = {c[1]: get_column_letter(i) for i, c in enumerate(COLS, 1) if not c[1].startswith('=')}
-NAMEKEY = {'K_NS': 'K', 'K_PS': 'KPS', 'P0': 'P0', 'Cu': 'Cu', 'Fmax': 'Fmax'}
-ws.append(hdr)
-for c in ws[1]:
-    c.font = Font(name=F, bold=True, color='FFFFFF'); c.fill = PatternFill('solid', fgColor='404040')
-    c.alignment = Alignment(wrap_text=True, vertical='center', horizontal='center'); c.border = Border(top=thin, bottom=thin, left=thin, right=thin)
-blue = PatternFill('solid', fgColor='DCE9FB'); grpfill = PatternFill('solid', fgColor='EDEDED')
-GF = {'A': 'C6EFCE', 'B': 'FFF2CC', 'C': 'F8CBAD', 'D': 'FF8B8B'}
-cur = None; rr = 2
-for r in rows:
-    if r['grp'] != cur:
-        cur = r['grp']; ws.cell(rr, 1, cur).font = Font(name=F, bold=True)
-        for cc in range(1, len(hdr) + 1): ws.cell(rr, cc).fill = grpfill
+def write_sheet(ws, rows):
+    hdr = [c[0] for c in COLS]
+    COL = {c[1]: get_column_letter(i) for i, c in enumerate(COLS, 1) if not c[1].startswith('=')}
+    NAMEKEY = {'K_NS': 'K', 'K_PS': 'KPS', 'P0': 'P0', 'Cu': 'Cu', 'Fmax': 'Fmax'}
+    ws.append(hdr)
+    for c in ws[1]:
+        c.font = Font(name=F, bold=True, color='FFFFFF'); c.fill = PatternFill('solid', fgColor='404040')
+        c.alignment = Alignment(wrap_text=True, vertical='center', horizontal='center'); c.border = Border(top=thin, bottom=thin, left=thin, right=thin)
+    blue = PatternFill('solid', fgColor='DCE9FB'); grpfill = PatternFill('solid', fgColor='EDEDED')
+    GF = {'A': 'C6EFCE', 'B': 'FFF2CC', 'C': 'F8CBAD', 'D': 'FF8B8B'}
+    cur = None; rr = 2
+    for r in rows:
+        if r['grp'] != cur:
+            cur = r['grp']; ws.cell(rr, 1, cur).font = Font(name=F, bold=True)
+            for cc in range(1, len(hdr) + 1): ws.cell(rr, cc).fill = grpfill
+            rr += 1
+        red = r['grade'] in ('C', 'D')
+        for cc, (h_, key, fmt, w_, wrap) in enumerate(COLS, 1):
+            if key.startswith('='):
+                a, b_ = key[1:].split('/'); v = f'={COL[NAMEKEY[a]]}{rr}/{COL[NAMEKEY[b_]]}{rr}'
+            elif key == 'case':
+                v = label(r['case']) if r['by'] == 'Ours' else r['case']
+            else:
+                v = r[key]
+                if isinstance(v, float): v = round(v, 3 if key in ('eta', 'grav') else 2 if key == 'K' else 1)
+            c = ws.cell(rr, cc, v)
+            c.font = Font(name=F, size=10, color=('C00000' if red else '0B3D91' if r['by'] == 'Masoud' else '000000'))
+            c.alignment = Alignment(wrap_text=wrap, vertical='top', horizontal=('center' if key == 'grade' else None))
+            c.border = Border(top=thin, bottom=thin, left=thin, right=thin)
+            if r['by'] == 'Masoud': c.fill = blue
+            if fmt: c.number_format = fmt
+            if key == 'grade': c.fill = PatternFill('solid', fgColor=GF[r['grade']]); c.font = Font(name=F, size=11, bold=True)
+            if key == 'eta' and r['eta'] > 1.0 + 1e-9: c.font = Font(name=F, size=10, bold=True, color='C00000')
         rr += 1
-    red = r['grade'] in ('C', 'D')
-    for cc, (h_, key, fmt, w_, wrap) in enumerate(COLS, 1):
-        if key.startswith('='):
-            a, b_ = key[1:].split('/'); v = f'={COL[NAMEKEY[a]]}{rr}/{COL[NAMEKEY[b_]]}{rr}'
-        elif key == 'case':
-            v = label(r['case']) if r['by'] == 'Ours' else r['case']
-        else:
-            v = r[key]
-            if isinstance(v, float): v = round(v, 3 if key in ('eta', 'grav') else 2 if key == 'K' else 1)
-        c = ws.cell(rr, cc, v)
-        c.font = Font(name=F, size=10, color=('C00000' if red else '0B3D91' if r['by'] == 'Masoud' else '000000'))
-        c.alignment = Alignment(wrap_text=wrap, vertical='top', horizontal=('center' if key == 'grade' else None))
-        c.border = Border(top=thin, bottom=thin, left=thin, right=thin)
-        if r['by'] == 'Masoud': c.fill = blue
-        if fmt: c.number_format = fmt
-        if key == 'grade': c.fill = PatternFill('solid', fgColor=GF[r['grade']]); c.font = Font(name=F, size=11, bold=True)
-        if key == 'eta' and r['eta'] > 1.0 + 1e-9: c.font = Font(name=F, size=10, bold=True, color='C00000')
-    rr += 1
-for i, c in enumerate(COLS, 1): ws.column_dimensions[get_column_letter(i)].width = c[3]
-ws.row_dimensions[1].height = 58; ws.freeze_panes = 'D2'; ws.auto_filter.ref = f'A1:{get_column_letter(len(hdr))}{rr - 1}'
+    for i, c in enumerate(COLS, 1): ws.column_dimensions[get_column_letter(i)].width = c[3]
+    ws.row_dimensions[1].height = 58; ws.freeze_panes = 'D2'; ws.auto_filter.ref = f'A1:{get_column_letter(len(hdr))}{rr - 1}'
+
+
+write_sheet(ws, rows)
+write_sheet(wb.create_sheet('Asymmetric (moved)'), asym_rows)
+
 
 n = wb.create_sheet('Notes')
 notes = [('Notes', ''),
@@ -267,6 +280,7 @@ notes = [('Notes', ''),
          ('Gravity-target options', 'Designs sized so C3 sits near 100 % with a gravity combination governing: M_S01_11, M_S1W_G65, M_S1V_G72, MFP_G11 (wind still governs, see status), TA4_P_G62, TA4_C_G73, TB8_3350_P, TB8_4000_C.'),
          ('Design-criteria grade', 'A = fully meets NBC 2020 + CSA S16-24 / O86:24 as designed. B = minor: C3 over by up to 5 %. C = moderate: C3 over by 5–15 %, a code requirement not met although strength is fine (e.g. Class 3 C3 in a seismic SFRS), a provision only partly applied, or the design did not converge. D = major: C3 over by more than 15 %, a code limit exceeded (height or system), or not usable. Masoud’s rows are graded from his own checks unless we rechecked them.'),
          ('Timber checks', 'Our timber designs are checked for NBC 2020 wind cases A–D (incl. 0.15 B eccentricity), wind as companion load (1.25D+1.5L+0.4W), seismic ESFP for Winnipeg (Rd = Ro = 1.5, wind governs), h/500 drift, O86:24 members and ductile brace connections. Not yet designed for any timber option: CLT diaphragm panel connections, chords/collectors, hold-downs and foundations.'),
+         ('Symmetry', 'Every design on the first sheet has its lateral system mirror-symmetric about both plan axes through C3 (checked for every steel model with symcheck.py, for Masoud’s models from his element data, and by construction for our timber layouts). Masoud’s T0/T1 has pinwheel CLT walls and is on the Asymmetric sheet.'),
          ('Formulas', 'Stiffness ratio, utilization at start of fire and max utilization during fire are live formulas on the K_NS, K_PS, P0, Cu and Fmax columns.'),
          ('Red text', 'Options graded C or D (not up to the design criteria in a significant way) are in red.')]
 for i, (a, b_) in enumerate(notes, 1):
