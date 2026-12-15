@@ -10,13 +10,14 @@ wb = openpyxl.load_workbook(XL, data_only=True)
 # braced S0 and W2 (Masoud's) — W2 fails our recheck, so its code-compliant fix M_W2_10K2 is listed with it;
 # mass timber matched to W2 (stiffness ratio ~0.2): TA4_D3_G645, and the T2 redesign with 6 m bays T2V_D8_3900_6000
 SELECTED = [('Moment frame', ['MF6_WPG', 'MFC_65', 'MFC_66_7']),
-            ('Braced steel', ['S0', 'W2', 'M_W2_10K2', 'M_E1R_73_7']),
-            ('Mass timber (matched to W2)', ['TA4_D3_G645', 'T2V_D8_3900_6000'])]
+            ('Braced steel', ['S0', 'W2', 'M_E1R_73_7']),
+            ('Mass timber', ['TAV_R_5400_6000'])]
 NOTE = {'S0': 'your pick — standard test of the S0/S1 load (no restraint); C3 2.3 % over in design (grade B)',
         'W2': 'your pick — fails our full recheck (C3 1.24, wind into C3’s top), grade D',
         'M_W2_10K2': 'code-compliant fix of W2 (10 storeys, diagonals from storey 2): same stiffness ratio',
         'M_E1R_73_7': 'redesign you asked for: full-height braces, stiffness ratio ≈ 0.2, start of fire ≈ 0.6',
         'MF6_WPG': 'your pick', 'MFC_65': 'your pick', 'MFC_66_7': 'in-between moment frame you asked for',
+        'TAV_R_5400_6000': 'timber, full-height braces: stiffness ratio ≈ 0.24, start of fire 0.43 (code limit for glulam)',
         'TA4_D3_G645': 'timber matched to W2 (4 storeys)', 'T2V_D8_3900_6000': 'Masoud’s T2 redesigned to code, 6 m bays, 3.9 m beside C3'}
 
 # her column order, then the rest

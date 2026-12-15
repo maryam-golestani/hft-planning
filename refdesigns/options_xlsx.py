@@ -101,9 +101,10 @@ if os.path.exists('out/firebrace_M_S1V.json'):
 # timber (ours)
 TSC = {'P': 'glulam chevrons in the middle half of each facade', 'C': 'perimeter chevrons + chevrons in the two bays beside C3',
        'C2': 'perimeter chevrons + chevrons beside C3 from storey 2 up', 'D': 'perimeter chevrons + one diagonal per bay beside C3 into C3’s column line',
+       'R': 'perimeter chevrons + full-height reversed diagonals beside C3 (from C3’s line at each floor up to the outer column one floor higher)',
        'D2': 'perimeter chevrons + diagonals into C3’s column line from storey 2 up', 'D3': 'perimeter chevrons + diagonals into C3’s column line from storey 3 up (storeys 1–2 beside C3 open)'}
 for f in sorted(os.listdir('out')):
-    m = re.match(r'timber_(T[AB]\d.*|T2R_.*|T2V_.*)\.json$', f)
+    m = re.match(r'timber_(T[AB]\d.*|TAV_.*|T2R_.*|T2V_.*)\.json$', f)
     if not m or f.startswith('timber_TB_'): continue
     k = m.group(1); r = json.load(open('out/' + f)); c = r['C3']; fi = r.get('fire') or {}
     lay = r['layout']; N = r['storeys']; bay = r['bay']
@@ -111,6 +112,8 @@ for f in sorted(os.listdir('out')):
     st = []
     if not r['converged']: st.append('design not converged')
     if c['ratio'] > 1.0: st.append(f"C3 over capacity ({c['ratio']:.2f}) — superseded")
+    if k == 'TAV_R_5400_6000': st.insert(0, 'RECOMMENDED timber, full-height braces: stiffness ratio 0.24, C3 0.95, start of fire 0.43 (the most a code-compliant glulam C3 can start at: 1.4D with K_D 0.65 governs)')
+    elif k.startswith('TAV_R'): st.insert(0, 'full-height timber tuning run')
     if k == 'T2V_D8_3900_6000': st.insert(0, 'RECOMMENDED T2 redesign: 6 m bays with only the bays beside C3 at 3.9 m; stiffness ratio 0.22, C3 0.92; drift h/551; 41.9 m within the 42 m EMTC limit; level-7 diaphragm transfer 1,154 kN factored = 18 kN/m (CLT spline/collector to be designed); braced-bay columns 365×836, up to 55 dowels per brace end')
     elif k == 'T2V_D9_3900_6000': st.insert(0, 'alternative T2 redesign with 6 m bays: stiffness ratio 0.18, C3 0.97')
     elif k.startswith('T2V_'): st.insert(0, 'T2 redesign tuning run (unequal bays)')
@@ -222,6 +225,13 @@ def grade(r):
 
 for r in rows:
     r['grade'], r['why'] = grade(r)
+
+BREAK = 'BRACING HAS A VERTICAL BREAK (C3-line braces start above storey 1) — not allowed (braces must be full height)'
+for r in rows:
+    k = r['case']; brk = False
+    if k in model.BUILD and model.BUILD[k].get('c3kmin', 1) > 1: brk = True
+    if re.match(r'^T(A4|AV|2R|2V)_(D\d+|C2)(_|$)', k) or re.match(r'^TA4_(D\d+|C2)', k): brk = True
+    if brk and BREAK not in r['status']: r['status'] = BREAK + '; ' + r['status'].replace('RECOMMENDED', 'previously recommended')
 
 ORDER = ['Steel moment frame', 'Steel braced — low restraint', 'Steel braced — high restraint', 'Mass timber']
 rows.sort(key=lambda r: (ORDER.index(r['grp']), r['by'] != 'Masoud', r['case']))

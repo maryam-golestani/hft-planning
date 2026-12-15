@@ -74,6 +74,8 @@ def brace_bays(lay):
     if lay in ('C', 'C2'):            # C2: same, but the two bays beside C3 are braced from storey 2 up (open storey 1)
         out += [('ch', 'X', C3[1], C3[0] - 1), ('ch', 'X', C3[1], C3[0])]
         if lay == 'C2': KMIN.update({out[-1]: 2, out[-2]: 2})
+    if lay == 'R':                    # R: full-height reversed diagonals beside C3 (every storey)
+        out += [('r', 'X', C3[1], C3[0] - 1), ('r', 'X', C3[1], C3[0])]
     if lay == 'D' or (lay[0] == 'D' and lay[1:].isdigit()):      # D: one diagonal per bay beside C3, outer column base -> C3's column line; D2/D3 from storey 2/3 up
         out += [('v', 'X', C3[1], C3[0] - 1), ('v', 'X', C3[1], C3[0])]
         if lay != 'D': KMIN.update({out[-1]: int(lay[1:]), out[-2]: int(lay[1:])})
@@ -188,17 +190,21 @@ def build(sec, lay, with_c3=True, mass=False):
     ops.uniaxialMaterial('Elastic', 7, GR['16c-E']['E'])
     for kind, ax, ln, bay in M.bb:
         for k in range(KMIN.get((kind, ax, ln, bay), 1), N + 1):
-            b, d = sec['br'][(ax, tier(k))]
+            bkey = ('C', tier(k)) if (kind in ('r', 'v') and ('C', tier(k)) in sec['br']) else (ax, tier(k))
+            b, d = sec['br'][bkey]
             def bn(a, kk):        # node at position a along the line
                 return nid(a, ln, kk) if ax == 'X' else nid(ln, a, kk)
             if kind == 'ch':
                 top = mid[(ax, ln, bay, k)]; pairs = [(bn(bay, k - 1), top), (bn(bay + 1, k - 1), top)]
+            elif kind == 'r':     # 'r' (reversed): from C3's line at the floor below up to the outer column at the floor above
+                outer = bay if bay < C3[0] else bay + 1
+                pairs = [(bn(C3[0], k - 1), bn(outer, k))]
             else:                 # 'v': from the outer column base of the bay up to C3's top
                 outer = bay if bay < C3[0] else bay + 1
                 pairs = [(bn(outer, k - 1), bn(C3[0], k))]
             for a, c in pairs:
                 ops.element('truss', tag, a, c, b * d, 7)
-                M.el[tag] = dict(kind='brace', ax=ax, ln=ln, bay=bay, k=k, b=b, d=d, L=math.dist(ops.nodeCoord(a), ops.nodeCoord(c)))
+                M.el[tag] = dict(kind='brace', ax=ax, ln=ln, bay=bay, k=k, b=b, d=d, L=math.dist(ops.nodeCoord(a), ops.nodeCoord(c)), bkey=bkey)
                 tag += 1
     # rigid diaphragms
     for k in range(1, N + 1):
@@ -376,6 +382,8 @@ def design(lay, maxit=25, verbose=True):
     sec = dict(col={(c, t): COLS[2] for c in ('int', 'edge', 'cor', 'br') for t in range(4)},
                gx={t: (215, 608) for t in range(4)}, gy=(175, 304), gb={t: (215, 608) for t in range(4)},
                br={(a, t): COLS[4] for a in ('X', 'Y') for t in range(4)})
+    if lay == 'R':                    # C3-line diagonals in their own group, starting at the smallest section
+        sec['br'].update({('C', t): COLS[0] for t in range(4)})
     for it in range(maxit):
         M = build(sec, lay, mass=True)
         lam = ops.eigen(3)
@@ -504,7 +512,7 @@ def design(lay, maxit=25, verbose=True):
         conn = {}
         for t, e in M.el.items():
             if e['kind'] == 'brace':
-                key = (e['ax'], tier(e['k']))
+                key = e.get('bkey', (e['ax'], tier(e['k'])))
                 conn[key] = max(conn.get(key, 0.0), e.get('Pmax', 0.0))
         conn_ok = {key: dowel_conn(P, *sec['br'][key], 1.15) for key, P in conn.items()}
         # resize
@@ -516,7 +524,7 @@ def design(lay, maxit=25, verbose=True):
             elif e['kind'] == 'beam' and r > 1.0:
                 changes.add(('gx', tier(e['k'])) if e['grp'] == 'gx' else (('gb', tier(e['k'])) if e['grp'] == 'gb' else ('gy', 0)))
             elif e['kind'] == 'brace' and r > 1.0:
-                changes.add(('br', (e['ax'], tier(e['k']))))
+                changes.add(('br', e.get('bkey', (e['ax'], tier(e['k'])))))
         for key, c in conn_ok.items():
             if c is None: changes.add(('br', key))
         for ax in ('X', 'Y'):

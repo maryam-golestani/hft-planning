@@ -1,0 +1,191 @@
+{
+ "layout": "R",
+ "converged": true,
+ "seismic": {
+  "X": {
+   "T": 0.617,
+   "V_kN": 296.5,
+   "V_W": 0.0127,
+   "drift": 0.00041
+  },
+  "Y": {
+   "T": 0.689,
+   "V_kN": 274.3,
+   "V_W": 0.0117,
+   "drift": 0.00048
+  }
+ },
+ "storey_check": {
+  "1": {
+   "perimeter_braces": 0.176,
+   "c3_line_braces": 0.494,
+   "columns": 0.968,
+   "beams": 0.966,
+   "governing_brace": "C2w 1.25D+1.5L+0.4W A -X"
+  },
+  "2": {
+   "perimeter_braces": 0.139,
+   "c3_line_braces": 0.284,
+   "columns": 0.531,
+   "beams": 0.966,
+   "governing_brace": "C2w 1.25D+1.5L+0.4W A -X"
+  },
+  "3": {
+   "perimeter_braces": 0.116,
+   "c3_line_braces": 0.205,
+   "columns": 0.224,
+   "beams": 0.966,
+   "governing_brace": "C2w 1.25D+1.5L+0.4W A -X"
+  },
+  "4": {
+   "perimeter_braces": 0.076,
+   "c3_line_braces": 0.119,
+   "columns": 0.149,
+   "beams": 0.979,
+   "governing_brace": "C3 1.25D+1.5S+1.0L"
+  }
+ },
+ "transfer": null,
+ "T": {
+  "Y": 0.6885343938469018,
+  "X": 0.6172495850331067
+ },
+ "wind": {
+  "X": {
+   "f0": 1.62,
+   "Cg": 2.0,
+   "proc": "static",
+   "very_sensitive": false
+  },
+  "Y": {
+   "f0": 1.452,
+   "Cg": 2.0,
+   "proc": "static",
+   "very_sensitive": false
+  }
+ },
+ "U2": {
+  "X": 1.0159091703145826,
+  "Y": 1.0200288036256118
+ },
+ "drift": {
+  "X": 5353,
+  "Y": 4283
+ },
+ "C3": {
+  "ratio": 1.194,
+  "gov": "C1 1.4D",
+  "grav": 0.922,
+  "P0": 764.8,
+  "P0_Cu": 0.478,
+  "Cu": 1600,
+  "Pr": 1280
+ },
+ "K": 86.11,
+ "Kps": 260.5,
+ "beta": 0.331,
+ "sections": {
+  "col": {
+   "int0": "315x304",
+   "int1": "215x228",
+   "int2": "215x228",
+   "int3": "215x228",
+   "edge0": "265x228",
+   "edge1": "215x228",
+   "edge2": "215x228",
+   "edge3": "215x228",
+   "cor0": "215x228",
+   "cor1": "215x228",
+   "cor2": "215x228",
+   "cor3": "215x228",
+   "br0": "215x228",
+   "br1": "215x228",
+   "br2": "215x228",
+   "br3": "215x228"
+  },
+  "gx": {
+   "0": "175x1140",
+   "1": "175x798",
+   "2": "215x608",
+   "3": "215x608"
+  },
+  "gb": {
+   "0": "215x608",
+   "1": "215x608",
+   "2": "215x608",
+   "3": "215x608"
+  },
+  "gy": "175x304",
+  "br": {
+   "X0": "265x266",
+   "X1": "265x266",
+   "X2": "265x266",
+   "X3": "265x266",
+   "Y0": "265x266",
+   "Y1": "265x266",
+   "Y2": "265x266",
+   "Y3": "265x266"
+  }
+ },
+ "connections": {
+  "X0": {
+   "nR": 2,
+   "nc": 7,
+   "n": 14,
+   "Nr": 520,
+   "Pr": 318,
+   "gov": "brittle",
+   "mode": "d",
+   "ductile": false
+  },
+  "X1": {
+   "nR": 1,
+   "nc": 4,
+   "n": 4,
+   "Nr": 149,
+   "Pr": 96,
+   "gov": "brittle",
+   "mode": "d",
+   "ductile": false
+  },
+  "Y0": {
+   "nR": 1,
+   "nc": 8,
+   "n": 8,
+   "Nr": 297,
+   "Pr": 192,
+   "gov": "brittle",
+   "mode": "d",
+   "ductile": false
+  },
+  "Y1": {
+   "nR": 1,
+   "nc": 2,
+   "n": 2,
+   "Nr": 74,
+   "Pr": 48,
+   "gov": "brittle",
+   "mode": "d",
+   "ductile": false
+  }
+ },
+ "brace_force": {
+  "X0": 315,
+  "X1": 77,
+  "Y0": 189,
+  "Y1": 42
+ },
+ "key": "TAV_R_5400_7000",
+ "bays": 6,
+ "bay": 5400.0,
+ "bay_list": [
+  7000.0,
+  7000.0,
+  5400.0,
+  5400.0,
+  7000.0,
+  7000.0
+ ],
+ "storeys": 4,
+ "storey_h": 3500.0
+}
