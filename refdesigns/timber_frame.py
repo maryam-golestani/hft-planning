@@ -66,9 +66,9 @@ def brace_bays(lay):
     if lay in ('C', 'C2'):            # C2: same, but the two bays beside C3 are braced from storey 2 up (open storey 1)
         out += [('ch', 'X', C3[1], C3[0] - 1), ('ch', 'X', C3[1], C3[0])]
         if lay == 'C2': KMIN.update({out[-1]: 2, out[-2]: 2})
-    if lay in ('D', 'D2', 'D3'):      # D: one diagonal per bay beside C3, outer column base -> C3's column line; D2/D3 from storey 2/3 up
+    if lay == 'D' or (lay[0] == 'D' and lay[1:].isdigit()):      # D: one diagonal per bay beside C3, outer column base -> C3's column line; D2/D3 from storey 2/3 up
         out += [('v', 'X', C3[1], C3[0] - 1), ('v', 'X', C3[1], C3[0])]
-        if lay != 'D': KMIN.update({out[-1]: int(lay[1]), out[-2]: int(lay[1])})
+        if lay != 'D': KMIN.update({out[-1]: int(lay[1:]), out[-2]: int(lay[1:])})
     return out
 
 
@@ -579,10 +579,14 @@ CASES = {  # key: (bays, bay mm, storeys, layout)
 
 if __name__ == '__main__':
     for key in sys.argv[1:]:
-        if key in CASES: nx, s_, n, lay = CASES[key]
+        h_ = 3500.0
+        if key in CASES:
+            nx, s_, n, lay = CASES[key][:4]; h_ = CASES[key][4] if len(CASES[key]) > 4 else 3500.0
+        elif key.startswith('T2R_'):            # T2 redesign: T2R_<layout>_<bay mm> -> 11 storeys x 3.81 m (Masoud's T2), 8 x 8 bays
+            _, lay, s_ = key.split('_'); nx, n, s_, h_ = 8, 11, float(s_), 3810.0
         else:                              # e.g. TB8_3200_P = 12 storeys, 8 x 8 bays of 3200 mm, layout P
             p, s_, lay = key.split('_')[:3]; nx, n, s_ = int(p[2:] or 4), 12, float(s_)
-        configure(nx, s_, n)
+        configure(nx, s_, n, h_)
         r = design(lay, maxit=int(__import__("os").environ.get("MAXIT", 30))); r.update(key=key, bays=nx, bay=s_, storeys=n, storey_h=H)
         json.dump(r, open(f'out/timber_{key}.json', 'w'), indent=1, default=str)
         print(key, json.dumps({k: r[k] for k in ('converged', 'K', 'beta', 'C3', 'drift')}, default=str), flush=True)

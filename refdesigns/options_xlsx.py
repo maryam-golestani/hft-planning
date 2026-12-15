@@ -83,7 +83,7 @@ TSC = {'P': 'glulam chevrons in the middle half of each facade', 'C': 'perimeter
        'C2': 'perimeter chevrons + chevrons beside C3 from storey 2 up', 'D': 'perimeter chevrons + one diagonal per bay beside C3 into C3’s column line',
        'D2': 'perimeter chevrons + diagonals into C3’s column line from storey 2 up', 'D3': 'perimeter chevrons + diagonals into C3’s column line from storey 3 up (storeys 1–2 beside C3 open)'}
 for f in sorted(os.listdir('out')):
-    m = re.match(r'timber_(T[AB]\d.*)\.json$', f)
+    m = re.match(r'timber_(T[AB]\d.*|T2R_.*)\.json$', f)
     if not m or f.startswith('timber_TB_'): continue
     k = m.group(1); r = json.load(open('out/' + f)); c = r['C3']; fi = r.get('fire') or {}
     lay = r['layout']; N = r['storeys']; bay = r['bay']
@@ -91,12 +91,18 @@ for f in sorted(os.listdir('out')):
     st = []
     if not r['converged']: st.append('design not converged')
     if c['ratio'] > 1.0: st.append(f"C3 over capacity ({c['ratio']:.2f}) — superseded")
+    if k == 'T2R_D4_3900': st.insert(0, 'RECOMMENDED code-compliant redesign of T2: stiffness ratio 0.22, C3 0.93; 41.9 m within the 42 m EMTC limit; glulam braced frames have no height limit in Winnipeg; level-3 diaphragm transfer 499 kN factored = 8.0 kN/m (CLT spline detail to be designed)')
+    elif k == 'T2R_D5_3800': st.insert(0, 'alternative T2 redesign: stiffness ratio 0.17, C3 0.94')
+    elif k.startswith('T2R_'): st.insert(0, 'T2 redesign tuning run')
     if k == 'TA4_D3_G645': st.insert(0, 'RECOMMENDED timber match for W2: stiffness ratio ≈ 0.2, C3 near 100 %; storeys 1–2 shear taken by the perimeter braces (≤ 0.15); level-2 diaphragm transfer 169 kN factored = 3.3 kN/m shear flow (CLT spline detail to be designed)')
     elif '_G' in k or (N == 12 and bay not in (3200.0, 3600.0)): st.insert(0, 'gravity-target option')
     st.append('Winnipeg only (NBC timber braced-frame height limits); ductile dowel connections')
-    rows.append(dict(case=k, by='Ours', grp='Mass timber', site='Winnipeg', scen=f"{N} storeys, {r['bays']} × {bay / 1000:g} m bays, {TSC[lay]}",
-                     N=N, bays=f"{r['bays']} × {bay / 1000:g} m", gyp='EMTC', sec='glulam 297×298', K=r['K'], KPS=KPS_T, eta=c['ratio'],
-                     gov=re.sub(r'^C\d\s+', '', c['gov']) + (' (K_D 0.65)' if 'C1' in c['gov'] else ''), grav=c['grav'], P0=c['P0'], Cu=CU_T,
+    desc = TSC.get(lay) or (f'perimeter chevrons + diagonals into C3’s column line from storey {lay[1:]} up (storeys below open beside C3)' if lay[0] == 'D' else lay)
+    hs = r.get('storey_h', 3500.0)
+    if k.startswith('T2R_'): desc = 'Masoud’s T2 redesigned: glulam beams + CLT, glulam braces instead of CLT shear walls; ' + desc
+    rows.append(dict(case=k, by='Ours', grp='Mass timber', site='Winnipeg', scen=f"{N} storeys × {hs / 1000:g} m, {r['bays']} × {bay / 1000:g} m bays, {desc}",
+                     N=N, bays=f"{r['bays']} × {bay / 1000:g} m", gyp='EMTC', sec='glulam 297×298', K=r['K'], KPS=r.get('Kps', KPS_T), eta=c['ratio'],
+                     gov=re.sub(r'^C\d\s+', '', c['gov']) + (' (K_D 0.65)' if 'C1' in c['gov'] else ''), grav=c['grav'], P0=c['P0'], Cu=float(c.get('Cu', CU_T)),
                      Fmax=fi.get('Fmax', c['P0']), tpk=0, end=end, status='; '.join(st), conv=r['converged']))
 
 # Masoud's latest cases
@@ -251,10 +257,10 @@ n = wb.create_sheet('Notes')
 notes = [('Notes', ''),
          ('Blue rows', 'Masoud’s cases, from his current main branch data (data/hfp-data.js); not rechecked by us except where the status says so.'),
          ('Stiffness ratio', 'K_NS / K_PS: substructure axial stiffness at C3 (building with C3 removed, unit load at C3’s top) over the specimen’s EA/L.'),
-         ('K_PS', 'W310×97: 654.4 kN/mm (L 3759 mm). Glulam 297×298: 260 kN/mm in our timber designs (3.5 m storey), 242.5 kN/mm in Masoud’s model.'),
+         ('K_PS', 'W310×97: 654.4 kN/mm (L 3759 mm). Glulam 297×298: 260.5 kN/mm in our 3.5 m-storey timber designs, 239.3 kN/mm in our T2 redesigns (3.81 m storey), 242.5 kN/mm in Masoud’s model.'),
          ('C3 utilization in design', 'Worst ratio over all NBC 2020 combinations: CSA S16-24 (steel) or CSA O86:24 (timber), incl. dynamic wind, notional loads, U2 and, in Vancouver, Clause 27 capacity design.'),
          ('Gravity-only utilization', 'C3 ratio under 1.25D + 1.5L + 1.0S alone (live-load reduction applied).'),
-         ('Cu', 'Unfactored buckling resistance (no φ): W310×97 3484 kN (KL 3.81 m, weak axis); our glulam 1600 kN (KL 3.5 m, K_D 1.0); Masoud’s glulam 1542 kN (KL 3.81 m).'),
+         ('Cu', 'Unfactored buckling resistance (no φ): W310×97 3484 kN (KL 3.81 m, weak axis); our glulam 1600 kN (KL 3.5 m, K_D 1.0) or 1542 kN in the T2 redesigns (KL 3.81 m); Masoud’s glulam 1542 kN (KL 3.81 m).'),
          ('P0', 'C3 force at the start of the fire test, D + 0.25L + 0.25S.'),
          ('Fmax', 'Largest C3 force in the hybrid fire run (EN 1993-1-2 heating, linear K_NS spring; Masoud’s timber_hybrid for glulam). Glulam does not expand, so Fmax = P0.'),
          ('Gypsum', '15.9 mm Type X layers on C3: 2 on the 10+ storey steel buildings, 1 on the 6-storey ones. EMTC = encapsulated mass timber construction.'),
