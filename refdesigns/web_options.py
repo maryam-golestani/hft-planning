@@ -107,3 +107,17 @@ h = h[:s1] + section + h[e:]
 if 'td.gA{' not in h: h = h.replace('</style>', css + '</style>', 1)
 open(p, 'w').write(h)
 print('selected rows', sum(1 for k, _ in sel if k == 'row'), 'symmetric', sum(1 for k, _ in sym if k == 'row'), 'asym', sum(1 for k, _ in asym if k == 'row'))
+
+# also put the selection at the top of the Design summary section (between markers, so reruns replace it)
+h = open(p).read()
+blk = ('<!--SEL-START--><h3>Selected designs (your picks)</h3>'
+       '<p class="note">Your selection for the test matrix, in your column order (from <code>refdesigns/HFT_all_options.xlsx</code>). '
+       'W2 fails our full recheck (grade D), so its code-compliant fix M_W2_10K2 is listed under it. Masoud’s cases in blue; red = grade C or D.</p>'
+       + table(sel, NOTE) + '<h3>All cases (Masoud’s design-summary tool)</h3><!--SEL-END-->')
+if '<!--SEL-START-->' in h:
+    a = h.index('<!--SEL-START-->'); b = h.index('<!--SEL-END-->') + len('<!--SEL-END-->'); h = h[:a] + blk + h[b:]
+else:
+    i = h.index('<h2>Design summary</h2>'); j = h.index('</p>', i) + 4
+    h = h[:j] + blk + h[j:]
+open(p, 'w').write(h)
+print('design summary updated')
