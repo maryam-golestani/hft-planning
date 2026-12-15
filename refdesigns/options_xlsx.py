@@ -226,7 +226,7 @@ def grade(r):
 for r in rows:
     r['grade'], r['why'] = grade(r)
 
-BREAK = 'BRACING HAS A VERTICAL BREAK (C3-line braces start above storey 1) — not allowed (braces must be full height)'
+BREAK = 'BRACING HAS A VERTICAL BREAK (C3-line braces start above storey 1) — excluded by your full-height-brace rule; NBC/S16/O86 permit it in Winnipeg (low seismic) provided the floor transfer at the break is designed'
 for r in rows:
     k = r['case']; brk = False
     if k in model.BUILD and model.BUILD[k].get('c3kmin', 1) > 1: brk = True
