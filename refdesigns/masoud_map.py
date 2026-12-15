@@ -18,6 +18,9 @@ for _f in (_os.listdir('out') if _os.path.isdir('out') else []):
     _m = _re.match(r'timber_(T2[RV]_\w*)\.json$', _f)
     if _m: MAP[_m.group(1)] = ('from', 'T2, redesigned')
 MAP['M_W2'] = ('=', 'W2')
+for _k, _t in (('M_W2_10', '10 st'), ('M_W2_11', '11 st'), ('M_W2_65', '6-5-5-6 m'), ('M_W2_K3', 'diagonals from storey 3'), ('M_W2_K5', 'diagonals from storey 5'),
+               ('M_W2_10K2', '10 st, diagonals from storey 2'), ('M_W2_10K3', '10 st, diagonals from storey 3')):
+    MAP[_k] = ('from', 'W2, ' + _t)
 
 
 def label(k):

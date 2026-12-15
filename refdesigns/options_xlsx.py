@@ -34,7 +34,14 @@ def fire_lin(e):
     return m['F'], (m['t'] if m['F'] > h[0]['F'] * 1.001 else 0), end
 
 
-NEW = {'M_S01_6': ('perimeter bracing only, 6 storeys (braced twin of MFP_66)', 'meets code; pairs with MFP_66'),
+NEW = {'M_W2_10': ('W2 at 10 storeys (same tension-only diagonals into C3’s top)', 'W2 fix: drop to 10 storeys'),
+       'M_W2_11': ('W2 at 11 storeys', 'W2 fix attempt: 11 storeys still over'),
+       'M_W2_65': ('W2 with 6-5-5-6 m bays (5 m beside C3)', 'W2 fix: smaller bays beside C3; stiffness ratio doubles'),
+       'M_W2_K3': ('W2 with the C3-line diagonals from storey 3 up', 'W2 fix attempt: still over at 12 storeys'),
+       'M_W2_K5': ('W2 with the C3-line diagonals from storey 5 up', 'W2 fix attempt: still over at 12 storeys'),
+       'M_W2_10K2': ('W2 at 10 storeys, C3-line diagonals from storey 2 up (storey 1 beside C3 open)', 'RECOMMENDED W2 fix: stiffness ratio 0.24 (Masoud’s W2 0.23), C3 0.96'),
+       'M_W2_10K3': ('W2 at 10 storeys, C3-line diagonals from storey 3 up', 'W2 fix: stiffness ratio 0.18, C3 0.93'),
+'M_S01_6': ('perimeter bracing only, 6 storeys (braced twin of MFP_66)', 'meets code; pairs with MFP_66'),
        'M_S1W_6': ('chevrons beside C3, 6 storeys (braced twin of MFC_66)', 'meets code'),
        'MFP_G11': ('perimeter MRFs, C3 on shear tabs, 11 storeys — gravity-target option', 'C3 at 0.99 but wind+gravity governs (gravity alone 0.91): wind bending from drift always adds ~0.1'),
        'MFC_G13': ('central MRFs through C3, 13 storeys — gravity-target option', 'not converged; C3 in the MRF sheds gravity to the stiff frame and is wind-governed — not usable'),

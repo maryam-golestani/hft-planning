@@ -617,6 +617,9 @@ def build(key, N=None, removed=False, conn=None, cases=None, with_loads=True, nl
     # braces / walls (chevron for steel, X for timber walls) in perimeter bays, all storeys
     for (p0, p1) in brace_bays(key, b):
         for k in range(1, N + 1):
+            # optional: the braces on C3's line start at storey c3kmin (storeys below left open beside C3)
+            if b.get('c3kmin', 1) > k and b['mat'] == 'steel' and p0[1] == p1[1] == b['ny'] // 2 and b.get('c3b') not in (None, 'none'):
+                continue
             if b['mat'] == 'steel':
                 sec = brace_sec(key, b, p0, p1, k)
                 # chevron: from bottom corners to midspan node at top (girder midspan exists only in X)
@@ -773,3 +776,12 @@ BUILD['M_S1W_G65'] = dict(BUILD['M_S1W'], sx=6500.0, sy=6500.0)
 BUILD['M_S1V_G72'] = dict(BUILD['M_S1V'], sx=7200.0, sy=7200.0)
 for _k in ('M_S01_11', 'M_S1W_G65', 'M_S1V_G72'):
     LOADS[_k] = dict(LOADS['S01']); CONN[_k] = CONN['S01']
+
+# 2026-12-14: options to bring W2 (tension-only diagonals into C3's top) within capacity
+for _k, _over in (('M_W2_10', dict(N=10)), ('M_W2_11', dict(N=11)), ('M_W2_65', dict(bx=[6000., 5000., 5000., 6000.], by=[6000., 5000., 5000., 6000.])),
+                  ('M_W2_K3', dict(c3kmin=3)), ('M_W2_K5', dict(c3kmin=5))):
+    BUILD[_k] = dict(BUILD['M_W2'], **_over); LOADS[_k] = dict(LOADS['M_W2']); CONN[_k] = CONN['M_W2']
+for _k in ('M_W2_10', 'M_W2_11', 'M_W2_65', 'M_W2_K3', 'M_W2_K5'):
+    TONLY.add(_k); TONLY_LINES[_k] = {'cx'}           # same tension-only diagonals as M_W2
+for _k, _over in (('M_W2_10K2', dict(N=10, c3kmin=2)), ('M_W2_10K3', dict(N=10, c3kmin=3))):
+    BUILD[_k] = dict(BUILD['M_W2'], **_over); LOADS[_k] = dict(LOADS['M_W2']); CONN[_k] = CONN['M_W2']; TONLY.add(_k); TONLY_LINES[_k] = {'cx'}
