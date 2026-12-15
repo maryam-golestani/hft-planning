@@ -135,6 +135,8 @@ TSX = {'P': 'steel HSS chevron braced frames in the middle half of each facade (
        'C': 'perimeter steel HSS chevrons + steel HSS chevrons in the two bays beside C3 (meeting at C3’s line, full height)',
        'D': 'perimeter steel HSS chevrons + one steel HSS diagonal per bay beside C3, from the outer column base up to C3’s top (full height)',
        'R': 'perimeter steel HSS chevrons + full-height reversed steel HSS diagonals beside C3 (from C3’s line at each floor up to the outer column one floor higher)',
+       'PO': 'steel HSS chevron braced frames in the 2nd bay from each corner of every facade (long 6 m bays; C3 not engaged)',
+       'RO': 'steel HSS chevrons in the 2nd bay from each corner of every facade + full-height reversed steel HSS diagonals in the short bays beside C3 (from C3’s line at each floor up to the outer column one floor higher)',
        'WP': 'reinforced-concrete shear walls, one per bay in the middle half of each facade (C3 not engaged)',
        'WPC': 'perimeter concrete walls + concrete walls on C3’s X gridline in the two END bays (C3 framed by pinned glulam beams)',
        'WPCB': 'perimeter concrete walls + concrete walls on C3’s X gridline in the two END bays + a continuous steel beam at every floor on C3’s line, spanning wall-to-wall over C3 and moment-fixed into both walls'}
@@ -145,8 +147,10 @@ for f in sorted(os.listdir('out')):
     lay = r['layout']; N = r['storeys']; bay = r['bay']; tb = r.get('transfer_beam')
     if lay == 'WPC' and tb: lay = 'WPCB'
     end = (f"{fi['fail']['t']:.0f} min" if fi.get('fail') else '> 180 min') if fi else 'fire not run'
-    steel = k.startswith('TS'); sc = r['sections']
-    if N == 6: st.append('6-storey high-utilization option (stiffness ratio not targeted): bay length tuned so C3 is at about 100 % in design')
+    steel = k.startswith('TS'); sc = r['sections']; lay_k = k.split('_')[1].split('-')[0] if k.split('_')[1] in ('PO', 'RO') else lay
+    bl = r.get('bay_list'); uneq = bool(bl) and len(set(bl)) > 1
+    if uneq: st.insert(0, f'{N}-storey braced set (your 6 / 11 / 12-storey request): short bays only beside C3, 6 m bays elsewhere; inner bay tuned so C3 is at about 100 % in design (stiffness ratio not targeted)')
+    elif N == 6 or N == 4: st.insert(0, 'SUPERSEDED by the 6 / 11 / 12-storey braced set with long outer bays (TS6/TS11/TS12 _PO / _RO)')
     st = []
     if not r['converged']: st.append('design not converged')
     if r['beta'] < 0.05: st.append('C3 not engaged by the lateral system — stiffness ratio ≈ 0 (no restraint)')
@@ -161,8 +165,8 @@ for f in sorted(os.listdir('out')):
         st.append(f"concrete walls {w.get('t_mm')} mm, f'c 35 MPa, ρv = ρh = 0.0025, CSA A23.3-24 shear/flexure checked per storey, conventional construction RdRo = 1.95" + (f'; steel beam {tb} on C3’s line (S16 13.5/13.4 checked, beam group max {r.get("beam_groups", {}).get("tb", 0):.2f})' if tb else ''))
     hs = r.get('storey_h', 3500.0)
     rows.append(dict(case=k, by='Ours', grp='Mass timber', site='Winnipeg',
-                     scen=f"{N} storeys, each {hs / 1000:g} m tall ({N * hs / 1000:.1f} m); plan {r['bays']} × {r['bays']} bays of {bay / 1000:g} m; glulam columns/beams + CLT floors; LATERAL: " + TSX.get(lay, lay),
-                     N=N, bays=f"{r['bays']} × {r['bays']} bays of {bay / 1000:g} m", gyp='EMTC', sec='glulam 297×298', K=r['K'], KPS=r.get('Kps', KPS_T), eta=c['ratio'],
+                     scen=f"{N} storeys, each {hs / 1000:g} m tall ({N * hs / 1000:.1f} m); plan {r['bays']} × {r['bays']} bays of " + ('-'.join(f'{x / 1000:g}' for x in bl) + f' m ({sum(bl) / 1000:.1f} m square; short bays only beside C3, both directions)' if uneq else f'{bay / 1000:g} m') + '; glulam columns/beams + CLT floors; LATERAL: ' + TSX.get(lay_k, lay),
+                     N=N, bays=f"{r['bays']} × {r['bays']} bays of " + ('-'.join(f'{x / 1000:g}' for x in bl) + ' m' if uneq else f'{bay / 1000:g} m'), gyp='EMTC', sec='glulam 297×298', K=r['K'], KPS=r.get('Kps', KPS_T), eta=c['ratio'],
                      gov=re.sub(r'^C\d\s+', '', c['gov']) + (' (K_D 0.65)' if 'C1' in c['gov'] else ''), grav=c['grav'], P0=c['P0'], Cu=float(c.get('Cu', CU_T)),
                      Fmax=fi.get('Fmax', c['P0']), tpk=0, end=end, status='; '.join(st), conv=r['converged']))
 

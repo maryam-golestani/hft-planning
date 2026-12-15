@@ -169,6 +169,8 @@ def brace_bays(lay):
     """(kind, axis, line, bay): P = chevrons in the middle half of the four facades (2 of 4 bays = Masoud's S01
     perimeter layout; 4 of 8 bays); C = P + chevrons in the two bays beside C3 on its X gridline (timber twin of steel S1W)"""
     nb = max(2, NX // 2); mid = list(range(NX // 2 - nb // 2, NX // 2 + nb // 2))   # middle half of each facade
+    if lay in ('PO', 'RO'):           # PO/RO: facade chevrons in the 2nd bay from each corner (the long outer bays), symmetric
+        mid = [1, NX - 2]; lay = 'R' if lay == 'RO' else 'P'
     out = []
     for ln in (0, NY):
         for bay in mid: out.append(('ch', 'X', ln, bay))
@@ -541,7 +543,7 @@ def design(lay, maxit=25, verbose=True):
     sec = dict(col={(c, t): COLS[2] for c in ('int', 'edge', 'cor', 'br') for t in range(4)},
                gx={t: (215, 608) for t in range(4)}, gy=(175, 304), gb={t: (215, 608) for t in range(4)},
                br={(a, t): COLS[4] for a in ('X', 'Y') for t in range(4)})
-    if lay == 'R':                    # C3-line diagonals in their own group, starting at the smallest section
+    if lay in ('R', 'RO'):                    # C3-line diagonals in their own group, starting at the smallest section
         sec['br'].update({('C', t): COLS[0] for t in range(4)})
     sec['wt'] = WALL['t0']
     if LATMAT == 'steel':
@@ -723,6 +725,7 @@ def design(lay, maxit=25, verbose=True):
             print(lay, 'it', it, 'T', {k: round(v, 2) for k, v in T.items()}, 'Cg', {k: W[k]['Cg'] for k in W}, 'drift', {k: f'h/{1 / v:.0f}' for k, v in dr.items()},
                   'C3', round(spec[0], 3), spec[1], 'changes', sorted(map(str, changes))[:8], flush=True)
         if not changes: break
+        STEP = 3 if max(dr.values()) > 1.3 / 500 else 1      # steel: climb the dense HSS / W lists faster while drift is far off
         for kind, key in changes:
             if kind == 'wall':
                 sec['wt'] += 50
@@ -731,7 +734,7 @@ def design(lay, maxit=25, verbose=True):
                 L_ = sorted([n for n in steel_sec() if n.startswith('W') and 'Ix' in steel_sec()[n]], key=lambda n: steel_sec()[n]['Ix'])
                 TBEAM = L_[L_.index(TBEAM) + 1]
             elif kind == 'col' and LATMAT == 'steel' and key[0] == 'br':
-                L_ = wcol_list(); cur = L_.index(sec['scol'][key[1]]); sec['scol'][key[1]] = L_[min(cur + 1, len(L_) - 1)]
+                L_ = wcol_list(); cur = L_.index(sec['scol'][key[1]]); sec['scol'][key[1]] = L_[min(cur + STEP, len(L_) - 1)]
             elif kind == 'col':
                 cur = COLS.index(sec['col'][key]); sec['col'][key] = COLS[min(cur + 1, len(COLS) - 1)]
             elif kind == 'gx':
@@ -741,7 +744,7 @@ def design(lay, maxit=25, verbose=True):
             elif kind == 'gy':
                 cur = BEAMS.index(sec['gy']); sec['gy'] = BEAMS[min(cur + 1, len(BEAMS) - 1)]
             elif LATMAT == 'steel':
-                L_ = hss_list(); cur = L_.index(sec['br'][key]); sec['br'][key] = L_[min(cur + 1, len(L_) - 1)]
+                L_ = hss_list(); cur = L_.index(sec['br'][key]); sec['br'][key] = L_[min(cur + STEP, len(L_) - 1)]
             else:
                 cur = COLS.index(sec['br'][key]); sec['br'][key] = COLS[min(cur + 1, len(COLS) - 1)]
     # fire-interface quantities
@@ -802,8 +805,13 @@ if __name__ == '__main__':
             nx, s_, n, lay = CASES[key][:4]; h_ = CASES[key][4] if len(CASES[key]) > 4 else 3500.0
         elif re.match(r'^T[SC]\d+(L48)?_', key):   # timber gravity frame + STEEL braces (TS) or CONCRETE walls (TC):
             # T<S|C><storeys>[L48]_<layout>[-<W beam>]_<bay mm>, 4 x 4 bays x 3.5 m; L48 = 4.8 kPa floor live load (storage / assembly)
-            pfx, lay, s_ = key.split('_'); m_ = re.match(r'^T([SC])(\d+)(L48)?$', pfx)
-            LATMAT = 'steel' if m_.group(1) == 'S' else 'concrete'; nx, n, s_ = 4, int(m_.group(2)), float(s_)
+            parts = key.split('_'); pfx, lay = parts[:2]; m_ = re.match(r'^T([SC])(\d+)(L48)?$', pfx)
+            LATMAT = 'steel' if m_.group(1) == 'S' else 'concrete'; n = int(m_.group(2))
+            if len(parts) == 4:            # unequal bays: ..._<inner mm beside C3>_<outer mm>, 6 x 6 bays (outer, outer, inner, inner, outer, outer)
+                a_, o_ = float(parts[2]), float(parts[3]); nx = 6; bays_ = [o_, o_, a_, a_, o_, o_]; s_ = a_
+                h_ = 3810.0 if n == 11 else 3500.0      # 11 storeys x 3.81 m = Masoud's T2 (41.9 m); 6 and 12 storeys x 3.5 m (12 x 3.5 = 42 m EMTC limit)
+            else:
+                nx, s_ = 4, float(parts[2])
             if m_.group(3): LD['L'] = 4.8e-3
             if '-' in lay: lay, TBEAM = lay.split('-')
         elif key.startswith('T2V_') or key.startswith('TAV_'):   # unequal bays: <pfx>_<layout>_<inner mm>_<outer mm>
