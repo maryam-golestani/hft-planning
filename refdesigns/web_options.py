@@ -11,19 +11,19 @@ wb = openpyxl.load_workbook(XL, data_only=True)
 # mass timber matched to W2 (stiffness ratio ~0.2): TA4_D3_G645, and the T2 redesign with 6 m bays T2V_D8_3900_6000
 SELECTED = [('Moment frame', ['MF6_WPG', 'MFC_65', 'MFC_66_7']),
             ('Braced steel', ['S0', 'W2', 'M_E1R_73_7']),
-            ('Mass timber', ['TAV_R_5400_6000', 'TS6_PO_4900_6000', 'TS6_RO_4500_6000', 'TS11_PO_3400_6000', 'TS11_RO_3900_6000', 'TS12_PO_3300_6000', 'TS12_RO_3700_6000'])]
+            ('Mass timber', ['TAV_R_5400_6000', 'TS6_PO_4850_6000', 'TS6_RO_4500_6000', 'TS11_PO_3400_6000', 'TS11_RO_3900_6000', 'TS12_PO_3250_6000', 'TS12_RO_3650_6000'])]
 NOTE = {'S0': 'your pick — standard test of the S0/S1 load (no restraint); C3 2.3 % over in design (grade B)',
         'W2': 'your pick — fails our full recheck (C3 1.24, wind into C3’s top), grade D',
         'M_W2_10K2': 'code-compliant fix of W2 (10 storeys, diagonals from storey 2): same stiffness ratio',
         'M_E1R_73_7': 'redesign you asked for: full-height braces, stiffness ratio ≈ 0.2, start of fire ≈ 0.6',
         'MF6_WPG': 'your pick', 'MFC_65': 'your pick', 'MFC_66_7': 'in-between moment frame you asked for',
         'TAV_R_5400_6000': 'your earlier pick — glulam braces, now outside your rule (mass timber braced only by steel bracing or concrete walls)',
-        'TS6_PO_4900_6000': 'NEW 6-storey steel-braced, 4.9 m bays beside C3, 6 m elsewhere; C3 not engaged',
-        'TS6_RO_4500_6000': 'NEW 6-storey steel-braced, 4.5 m bays beside C3 with reversed diagonals, 6 m elsewhere',
+        'TS6_PO_4850_6000': 'NEW 6-storey steel-braced (21.3 m), 4.85 m bays beside C3, 6 m elsewhere; C3 not engaged',
+        'TS6_RO_4500_6000': 'NEW 6-storey steel-braced (21.3 m), 4.5 m bays beside C3 with reversed diagonals, 6 m elsewhere',
         'TS11_PO_3400_6000': 'NEW 11-storey steel-braced (41.9 m), 3.4 m bays beside C3, 6 m elsewhere; C3 not engaged',
         'TS11_RO_3900_6000': 'NEW 11-storey steel-braced (41.9 m), 3.9 m bays beside C3 with reversed diagonals, 6 m elsewhere',
-        'TS12_PO_3300_6000': 'NEW 12-storey steel-braced (42 m), 3.3 m bays beside C3, 6 m elsewhere; C3 not engaged',
-        'TS12_RO_3700_6000': 'NEW 12-storey steel-braced (42 m), 3.7 m bays beside C3 with reversed diagonals, 6 m elsewhere',
+        'TS12_PO_3250_6000': 'NEW 12-storey steel-braced (41.98 m), 3.25 m bays beside C3, 6 m elsewhere; C3 not engaged',
+        'TS12_RO_3650_6000': 'NEW 12-storey steel-braced (41.98 m), 3.65 m bays beside C3 with reversed diagonals, 6 m elsewhere',
         'TS4_R_6200': 'NEW per your rule — steel HSS bracing, full height: stiffness ratio 0.25, start of fire 0.44 (glulam cap)',
         'TC4_WPCB-W610x140_7000': 'NEW per your rule — concrete shear walls + W610×140 over C3 fixed into the walls: stiffness ratio 0.21, start of fire 0.42',
         'TA4_D3_G645': 'timber matched to W2 (4 storeys)', 'T2V_D8_3900_6000': 'Masoud’s T2 redesigned to code, 6 m bays, 3.9 m beside C3'}

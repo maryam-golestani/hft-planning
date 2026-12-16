@@ -229,6 +229,8 @@
  ],
  "storeys": 11,
  "storey_h": 3810.0,
+ "first_storey_h": 3810.0,
+ "height_m": 41.91,
  "live_kPa": 2.4,
  "fire": {
   "Fmax": 673.4,

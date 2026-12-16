@@ -3,143 +3,143 @@
  "converged": true,
  "seismic": {
   "X": {
-   "T": 1.892,
-   "V_kN": 127.2,
+   "T": 1.895,
+   "V_kN": 126.8,
    "V_W": 0.0039,
-   "drift": 0.00053
+   "drift": 0.00052
   },
   "Y": {
-   "T": 1.892,
-   "V_kN": 127.2,
+   "T": 1.895,
+   "V_kN": 126.8,
    "V_W": 0.0039,
-   "drift": 0.00053
+   "drift": 0.00052
   }
  },
  "storey_check": {
   "1": {
-   "perimeter_braces": 0.288,
+   "perimeter_braces": 0.313,
    "c3_line_braces": 0,
-   "columns": 0.896,
+   "columns": 0.941,
    "beams": 0.286,
-   "governing_brace": "C5 0.9D+1.4W A +Y"
+   "governing_brace": "C4 1.25D+1.4W+0.5L A +X"
   },
   "2": {
-   "perimeter_braces": 0.246,
+   "perimeter_braces": 0.244,
    "c3_line_braces": 0,
-   "columns": 0.732,
+   "columns": 0.727,
    "beams": 0.286,
-   "governing_brace": "C5 0.9D+1.4W A +Y"
+   "governing_brace": "C5 0.9D+1.4W A -Y"
   },
   "3": {
-   "perimeter_braces": 0.236,
+   "perimeter_braces": 0.233,
    "c3_line_braces": 0,
-   "columns": 0.599,
+   "columns": 0.595,
    "beams": 0.286,
-   "governing_brace": "C5 0.9D+1.4W A +Y"
+   "governing_brace": "C5 0.9D+1.4W A -Y"
   },
   "4": {
-   "perimeter_braces": 0.225,
+   "perimeter_braces": 0.221,
    "c3_line_braces": 0,
-   "columns": 0.697,
+   "columns": 0.691,
    "beams": 0.286,
    "governing_brace": "C4 1.25D+1.4W+0.5L A +X"
   },
   "5": {
-   "perimeter_braces": 0.203,
+   "perimeter_braces": 0.2,
    "c3_line_braces": 0,
-   "columns": 0.544,
+   "columns": 0.539,
    "beams": 0.286,
    "governing_brace": "C4 1.25D+1.4W+0.5L A +X"
   },
   "6": {
-   "perimeter_braces": 0.179,
+   "perimeter_braces": 0.176,
    "c3_line_braces": 0,
-   "columns": 0.411,
+   "columns": 0.407,
    "beams": 0.286,
    "governing_brace": "C4 1.25D+1.4W+0.5L A +X"
   },
   "7": {
-   "perimeter_braces": 0.154,
+   "perimeter_braces": 0.151,
    "c3_line_braces": 0,
-   "columns": 0.47,
+   "columns": 0.464,
    "beams": 0.286,
    "governing_brace": "C4 1.25D+1.4W+0.5L A +X"
   },
   "8": {
-   "perimeter_braces": 0.127,
+   "perimeter_braces": 0.125,
    "c3_line_braces": 0,
-   "columns": 0.326,
+   "columns": 0.322,
    "beams": 0.286,
    "governing_brace": "C4 1.25D+1.4W+0.5L A +X"
   },
   "9": {
-   "perimeter_braces": 0.101,
+   "perimeter_braces": 0.099,
    "c3_line_braces": 0,
-   "columns": 0.206,
+   "columns": 0.204,
    "beams": 0.286,
    "governing_brace": "C4 1.25D+1.4W+0.5L A -X"
   },
   "10": {
-   "perimeter_braces": 0.074,
+   "perimeter_braces": 0.072,
    "c3_line_braces": 0,
-   "columns": 0.112,
-   "beams": 0.286,
-   "governing_brace": "C4 1.25D+1.4W+0.5L A -X"
-  },
-  "11": {
-   "perimeter_braces": 0.047,
-   "c3_line_braces": 0,
-   "columns": 0.044,
+   "columns": 0.111,
    "beams": 0.286,
    "governing_brace": "C4 1.25D+1.4W+0.5L A +X"
   },
+  "11": {
+   "perimeter_braces": 0.046,
+   "c3_line_braces": 0,
+   "columns": 0.044,
+   "beams": 0.286,
+   "governing_brace": "C4 1.25D+1.4W+0.5L A -X"
+  },
   "12": {
-   "perimeter_braces": 0.021,
+   "perimeter_braces": 0.02,
    "c3_line_braces": 0,
    "columns": 0.009,
    "beams": 0.18,
-   "governing_brace": "C4s 1.25D+1.4W+0.5S A +X"
+   "governing_brace": "C4s 1.25D+1.4W+0.5S A -X"
   }
  },
  "transfer": null,
  "T": {
-  "Y": 1.8919306274091057,
-  "X": 1.8918629114777052
+  "Y": 1.8948673582934115,
+  "X": 1.8948029584357866
  },
  "wind": {
   "X": {
-   "f0": 0.529,
+   "f0": 0.528,
    "Cg": 2.08,
    "proc": "dynamic",
    "very_sensitive": false
   },
   "Y": {
-   "f0": 0.529,
+   "f0": 0.528,
    "Cg": 2.08,
    "proc": "dynamic",
    "very_sensitive": false
   }
  },
  "U2": {
-  "X": 1.0898572217067375,
-  "Y": 1.089867343653777
+  "X": 1.0900976746779567,
+  "Y": 1.0901075949504666
  },
  "drift": {
-  "X": 637,
-  "Y": 637
+  "X": 642,
+  "Y": 641
  },
  "C3": {
-  "ratio": 0.803,
+  "ratio": 0.85,
   "gov": "C1 1.4D",
-  "grav": 0.736,
+  "grav": 0.764,
   "P0": 622.6,
-  "P0_Cu": 0.389,
-  "Cu": 1600,
-  "Pr": 1280
+  "P0_Cu": 0.404,
+  "Cu": 1542,
+  "Pr": 1234
  },
  "K": 2.13,
- "Kps": 260.5,
- "beta": 0.008,
+ "Kps": 239.3,
+ "beta": 0.009,
  "sections": {
   "col": {
    "int0": "265x266",
@@ -181,15 +181,31 @@
    "Y1": "315x304",
    "Y2": "315x304",
    "Y3": "315x304"
-  }
+  },
+  "scol": {},
+  "wall_t": 200
  },
+ "beam_groups": {
+  "gx": 0.286,
+  "gy": 0.011,
+  "gb": 0.147,
+  "tb": 0
+ },
+ "beam_gov": {
+  "gx": "C2 1.25D+1.5L+1.0S",
+  "gy": "C1 1.4D",
+  "gb": "C2 1.25D+1.5L+1.0S",
+  "tb": ""
+ },
+ "transfer_beam": null,
+ "walls": null,
  "connections": {
   "X0": {
    "nR": 3,
-   "nc": 6,
-   "n": 18,
-   "Nr": 712,
-   "Pr": 517,
+   "nc": 7,
+   "n": 21,
+   "Nr": 830,
+   "Pr": 561,
    "gov": "brittle",
    "mode": "g",
    "ductile": false
@@ -226,10 +242,10 @@
   },
   "Y0": {
    "nR": 3,
-   "nc": 6,
-   "n": 18,
-   "Nr": 712,
-   "Pr": 517,
+   "nc": 7,
+   "n": 21,
+   "Nr": 830,
+   "Pr": 561,
    "gov": "brittle",
    "mode": "g",
    "ductile": false
@@ -266,20 +282,33 @@
   }
  },
  "brace_force": {
-  "X0": 513,
-  "X1": 405,
-  "X2": 276,
-  "X3": 133,
-  "Y0": 505,
-  "Y1": 397,
-  "Y2": 269,
-  "Y3": 125
+  "X0": 543,
+  "X1": 400,
+  "X2": 273,
+  "X3": 131,
+  "Y0": 536,
+  "Y1": 392,
+  "Y2": 265,
+  "Y3": 123
  },
  "key": "TB8_3200_P",
  "bays": 8,
  "bay": 3200.0,
+ "bay_list": [
+  3200.0,
+  3200.0,
+  3200.0,
+  3200.0,
+  3200.0,
+  3200.0,
+  3200.0,
+  3200.0
+ ],
  "storeys": 12,
- "storey_h": 3500.0,
+ "storey_h": 3470.0,
+ "first_storey_h": 3810.0,
+ "height_m": 41.98,
+ "live_kPa": 2.4,
  "fire": {
   "Fmax": 622.6,
   "t_peak": 0.0,
@@ -747,103 +776,5 @@
     "F": 607.5
    }
   ]
- },
- "ductile_conn": {
-  "X0": {
-   "dowel": 19.05,
-   "nR": 1,
-   "nc": 13,
-   "n": 13,
-   "aL": 133,
-   "SP": 114,
-   "Nr": 514,
-   "Pr_brittle": 560,
-   "mode": "g",
-   "length": 1505
-  },
-  "X1": {
-   "dowel": 15.875,
-   "nR": 3,
-   "nc": 5,
-   "n": 15,
-   "aL": 111,
-   "SP": 95,
-   "Nr": 420,
-   "Pr_brittle": 477,
-   "mode": "g",
-   "length": 492
-  },
-  "X2": {
-   "dowel": 15.875,
-   "nR": 2,
-   "nc": 5,
-   "n": 10,
-   "aL": 111,
-   "SP": 95,
-   "Nr": 280,
-   "Pr_brittle": 328,
-   "mode": "g",
-   "length": 492
-  },
-  "X3": {
-   "dowel": 15.875,
-   "nR": 1,
-   "nc": 5,
-   "n": 5,
-   "aL": 111,
-   "SP": 95,
-   "Nr": 140,
-   "Pr_brittle": 180,
-   "mode": "g",
-   "length": 492
-  },
-  "Y0": {
-   "dowel": 12.7,
-   "nR": 4,
-   "nc": 7,
-   "n": 28,
-   "aL": 89,
-   "SP": 76,
-   "Nr": 511,
-   "Pr_brittle": 553,
-   "mode": "g",
-   "length": 546
-  },
-  "Y1": {
-   "dowel": 12.7,
-   "nR": 2,
-   "nc": 11,
-   "n": 22,
-   "aL": 89,
-   "SP": 76,
-   "Nr": 401,
-   "Pr_brittle": 433,
-   "mode": "g",
-   "length": 851
-  },
-  "Y2": {
-   "dowel": 12.7,
-   "nR": 3,
-   "nc": 5,
-   "n": 15,
-   "aL": 89,
-   "SP": 51,
-   "Nr": 274,
-   "Pr_brittle": 287,
-   "mode": "g",
-   "length": 292
-  },
-  "Y3": {
-   "dowel": 12.7,
-   "nR": 1,
-   "nc": 7,
-   "n": 7,
-   "aL": 89,
-   "SP": 51,
-   "Nr": 128,
-   "Pr_brittle": 134,
-   "mode": "g",
-   "length": 394
-  }
  }
 }

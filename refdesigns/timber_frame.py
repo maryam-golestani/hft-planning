@@ -24,6 +24,15 @@ import numpy as np
 import openseespy.opensees as ops
 
 NX = NY = 4; S = 6000.0; N = 4; H = 3500.0
+H1 = 3810.0                 # first-storey height for every model (user rule); H = height of the storeys above
+
+
+def Z(k):                   # elevation of floor k (mm)
+    return 0.0 if k <= 0 else H1 + (k - 1) * H
+
+
+def Hk(k):                  # height of storey k (mm)
+    return H1 if k == 1 else H
 C3 = (2, 2)
 BAYS = [S] * NX; XC = [i * S for i in range(NX + 1)]; PL = NX * S       # bay widths (same in X and Y), grid coordinates, plan size
 
@@ -222,7 +231,7 @@ def build(sec, lay, with_c3=True, mass=False):
     for k in range(N + 1):
         for j in range(NY + 1):
             for i in range(NX + 1):
-                ops.node(nid(i, j, k), XC[i], XC[j], k * H)
+                ops.node(nid(i, j, k), XC[i], XC[j], Z(k))
                 if k == 0: ops.fix(nid(i, j, k), *((1, 1, 1, 1, 1, 1) if ((not with_c3 and (i, j) == C3) or col_class(i, j, lay, M.bb) == 'wall') else (1, 1, 1, 0, 0, 0)))
     ops.geomTransf('Linear', 1, 1, 0, 0)       # columns
     ops.geomTransf('Linear', 2, 0, 1, 0)       # X beams: local y = -Z
@@ -241,13 +250,13 @@ def build(sec, lay, with_c3=True, mass=False):
                 elif cl == 'br' and LATMAT == 'steel':
                     sn = sec['scol'][tier(k)]; s_ = steel_sec()[sn]
                     ops.element('elasticBeamColumn', tag, nid(i, j, k - 1), nid(i, j, k), s_['A'], 2e5, 7.7e4, s_['J'], s_['Iy'], s_['Ix'], 1)
-                    M.el[tag] = dict(kind='col', cl=cl, k=k, i=i, j=j, b=s_['b'], d=s_['d'], L=H, mat='steel', sn=sn)
+                    M.el[tag] = dict(kind='col', cl=cl, k=k, i=i, j=j, b=s_['b'], d=s_['d'], L=Hk(k), mat='steel', sn=sn)
                     tag += 1; continue
                 else:
                     b, d = sec['col'][('int' if cl == 'spec' else cl, tier(k))]; E = E16
                 A = b * d; Iz = b * d ** 3 / 12; Iy = d * b ** 3 / 12; J = 0.141 * max(b, d) * min(b, d) ** 3
                 ops.element('elasticBeamColumn', tag, nid(i, j, k - 1), nid(i, j, k), A, E, E / 16, J, Iy, Iz, 1)
-                M.el[tag] = dict(kind='spec' if (cl == 'spec' and k == 1) else 'col', cl=cl, k=k, i=i, j=j, b=b, d=d, L=H)
+                M.el[tag] = dict(kind='spec' if (cl == 'spec' and k == 1) else 'col', cl=cl, k=k, i=i, j=j, b=b, d=d, L=Hk(k))
                 tag += 1
     # beams: split chevron bays at midspan
     chev = {(ax, ln, bay) for kind, ax, ln, bay in M.bb if kind == 'ch'}
@@ -298,7 +307,7 @@ def build(sec, lay, with_c3=True, mass=False):
                 if ('X', j, i) in chev:
                     b, d = sec['gb'][tr]
                     w = dict(D=q * trib + GAM * b * d, L=(0 if k == N else LD['L']) * trib, S=(LD['S'] if k == N else 0) * trib)
-                    mtag += 1; ops.node(mtag, (XC[i] + XC[i + 1]) / 2, XC[j], k * H); mid[('X', j, i, k)] = mtag
+                    mtag += 1; ops.node(mtag, (XC[i] + XC[i + 1]) / 2, XC[j], Z(k)); mid[('X', j, i, k)] = mtag
                     beam(nid(i, j, k), mtag, 'X', b, d, 'gb', k, w); beam(mtag, nid(i + 1, j, k), 'X', b, d, 'gb', k, w)
                 else:
                     beam(nid(i, j, k), nid(i + 1, j, k), 'X', b, d, 'gx', k, w)
@@ -308,7 +317,7 @@ def build(sec, lay, with_c3=True, mass=False):
                 w = dict(D=GAM * b * d, L=0.0, S=0.0)
                 if ('Y', i, j) in chev:
                     b, d = sec['gb'][tr]; w = dict(D=GAM * b * d, L=0.0, S=0.0)
-                    mtag += 1; ops.node(mtag, XC[i], (XC[j] + XC[j + 1]) / 2, k * H); mid[('Y', i, j, k)] = mtag
+                    mtag += 1; ops.node(mtag, XC[i], (XC[j] + XC[j + 1]) / 2, Z(k)); mid[('Y', i, j, k)] = mtag
                     beam(nid(i, j, k), mtag, 'Y', b, d, 'gb', k, w); beam(mtag, nid(i, j + 1, k), 'Y', b, d, 'gb', k, w)
                 else:
                     beam(nid(i, j, k), nid(i, j + 1, k), 'Y', b, d, 'gy', k, w)
@@ -322,14 +331,14 @@ def build(sec, lay, with_c3=True, mass=False):
         cn = {}
         for k in range(N + 1):
             mtag += 1; x_, y_ = (xc, XC[ln]) if ax == 'X' else (XC[ln], xc)
-            ops.node(mtag, x_, y_, k * H); cn[k] = mtag
+            ops.node(mtag, x_, y_, Z(k)); cn[k] = mtag
             if k == 0: ops.fix(mtag, 1, 1, 1, 1, 1, 1)
         Ig_in = t_ * Lw ** 3 / 12; Ig_out = Lw * t_ ** 3 / 12; A_ = t_ * Lw
         Iy_, Iz_ = (Ig_in, Ig_out) if ax == 'X' else (Ig_out, Ig_in)
         for k in range(1, N + 1):
             ops.element('elasticBeamColumn', tag, cn[k - 1], cn[k], A_, Ec, Ec / 2.4, Ig_out * 3, WALL['aw'] * Iy_, WALL['aw'] * Iz_, 1)
-            M.el[tag] = dict(kind='wall', ax=ax, ln=ln, bay=bay, k=k, t=t_, Lw=Lw, L=H, i=-1, j=-1); tag += 1
-            M.wallW[k] += 24e-6 * A_ * H
+            M.el[tag] = dict(kind='wall', ax=ax, ln=ln, bay=bay, k=k, t=t_, Lw=Lw, L=Hk(k), i=-1, j=-1); tag += 1
+            M.wallW[k] += 24e-6 * A_ * Hk(k)
             ends = [nid(bay, ln, k), nid(bay + 1, ln, k)] if ax == 'X' else [nid(ln, bay, k), nid(ln, bay + 1, k)]
             for en in ends:        # rigid in-plane arms: wall centreline -> wall-end grid nodes (beams frame in there)
                 ops.element('elasticBeamColumn', tag, cn[k], en, 1e7, Ec, Ec, 1e14, 1e14, 1e14, 2 if ax == 'X' else 3)
@@ -364,7 +373,7 @@ def build(sec, lay, with_c3=True, mass=False):
                 tag += 1
     # rigid diaphragms
     for k in range(1, N + 1):
-        m = 700000 + k; ops.node(m, PL / 2, PL / 2, k * H); ops.fix(m, 0, 0, 1, 1, 1, 0)
+        m = 700000 + k; ops.node(m, PL / 2, PL / 2, Z(k)); ops.fix(m, 0, 0, 1, 1, 1, 0)
         slaves = [nid(i, j, k) for j in range(NY + 1) for i in range(NX + 1) if with_c3 or (i, j) != C3] + [v for (a, l, bb_, kk), v in mid.items() if kk == k]
         ops.rigidDiaphragm(3, m, *slaves); M.masters[k] = m
         if mass:
@@ -394,10 +403,10 @@ def run_case(M, case, Fw=None, ax=None):
         if case == 'D':
             for t, e in M.el.items():
                 if e['kind'] == 'wall':
-                    ops.load(ops.eleNodes(t)[1], 0, 0, -24e-6 * e['t'] * e['Lw'] * H, 0, 0, 0)
+                    ops.load(ops.eleNodes(t)[1], 0, 0, -24e-6 * e['t'] * e['Lw'] * e['L'], 0, 0, 0)
             for t, e in M.el.items():
                 if e['kind'] in ('col', 'spec'):
-                    n = ops.eleNodes(t)[1]; ops.load(n, 0, 0, -GAM * e['b'] * e['d'] * H, 0, 0, 0)
+                    n = ops.eleNodes(t)[1]; ops.load(n, 0, 0, -GAM * e['b'] * e['d'] * e['L'], 0, 0, 0)
     elif case == 'W':
         for k, F in Fw.items():
             ops.load(M.masters[k], F if ax == 'X' else 0.0, F if ax == 'Y' else 0.0, 0, 0, 0, 0)
@@ -421,7 +430,7 @@ def run_case(M, case, Fw=None, ax=None):
 
 # ---------------------------------------------------------------- wind (NBC 2020 Dynamic Procedure)
 def dyn_wind(T):
-    K = 0.08; V = 39.2 * math.sqrt(Q50); Ht = N * H / 1000.0; VH = V * (Ht / 10.0) ** 0.14
+    K = 0.08; V = 39.2 * math.sqrt(Q50); Ht = Z(N) / 1000.0; VH = V * (Ht / 10.0) ** 0.14
     CeH = max(1.0, (Ht / 10.0) ** 0.28); beta = 0.02
     out = {}
     for d in ('X', 'Y'):
@@ -441,9 +450,9 @@ def dyn_wind(T):
 def wind_forces(Cg, ax, proc):
     Bw = PL; q = Q50 * 1e-3; out = {}
     for k in range(1, N + 1):
-        z = k * H / 1000.0
+        z = Z(k) / 1000.0
         Ce = max(1.0, (z / 10) ** 0.28) if proc == 'dynamic' else max(0.9, (z / 10) ** 0.2)
-        out[k] = q * Ce * Cg * 1.3 * Bw * H * (0.5 if k == N else 1.0)
+        out[k] = q * Ce * Cg * 1.3 * Bw * (Hk(k) / 2 + (Hk(k + 1) / 2 if k < N else 0.0))
     return out
 
 
@@ -579,23 +588,23 @@ def design(lay, maxit=25, verbose=True):
             for a_, b_ in zip(ks, ks[1:]):
                 if Tq <= b_: return SA[a_] + (SA[b_] - SA[a_]) * (Tq - a_) / (b_ - a_)
             return SA[ks[-1]]
-        hn = N * H / 1000.0; Ta = (0.05 * hn ** 0.75 if LATMAT == 'concrete' else 0.025 * hn); RdRo = 1.5 * 1.3 if LATMAT in ('steel', 'concrete') else 1.5 * 1.5   # steel CBF Type CC (S16 27.11): Rd 1.5, Ro 1.3
+        hn = Z(N) / 1000.0; Ta = (0.05 * hn ** 0.75 if LATMAT == 'concrete' else 0.025 * hn); RdRo = 1.5 * 1.3 if LATMAT in ('steel', 'concrete') else 1.5 * 1.5   # steel CBF Type CC (S16 27.11): Rd 1.5, Ro 1.3
         wk = {k: ((LD['Droof'] + 0.25 * LD['S']) if k == N else (LD['D'] + (0.6 * LD['L'] if LD['L'] >= 4.8e-3 - 1e-9 else 0.0))) * PL * PL + M.wallW[k] for k in range(1, N + 1)}   # NBC 4.1.8.2: 60 % of storage load
         Wt = sum(wk.values()); SEIS = {}
         for ax in ('X', 'Y'):
             Td = min(T[ax], 2.0 * Ta)
             V = max(Sof(Td), Sof(2.0)) * Wt / RdRo; V = min(V, 2.0 / 3.0 * SA[0.2] * Wt / RdRo)
-            sw = sum(wk[k] * k * H for k in wk); Fe = {k: V * wk[k] * k * H / sw for k in wk}
+            sw = sum(wk[k] * Z(k) for k in wk); Fe = {k: V * wk[k] * Z(k) / sw for k in wk}
             R['E' + ax] = run_case(M, 'W', Fe, ax)
             Dn = PL
             R['TE' + ax] = run_case(M, 'T', {k: F * 0.10 * Dn for k, F in Fe.items()})
             dd = R['E' + ax][1]; ix = 0 if ax == 'X' else 1
-            dmax = max(abs(dd[k][ix] - (dd[k - 1][ix] if k > 1 else 0)) for k in dd) * RdRo / H
+            dmax = max(abs(dd[k][ix] - (dd[k - 1][ix] if k > 1 else 0)) / Hk(k) for k in dd) * RdRo
             SEIS[ax] = dict(T=round(Td, 3), V_kN=round(V / 1e3, 1), V_W=round(V / Wt, 4), drift=round(dmax, 5))
         # SLS drift (q10 ~ 0.75 q50)
         dr = {}
         for ax, ix in (('X', 0), ('Y', 1)):
-            dd = R['W' + ax][1]; dr[ax] = max(abs(dd[k][ix] - (dd[k - 1][ix] if k > 1 else 0)) for k in dd) * 0.75 / H
+            dd = R['W' + ax][1]; dr[ax] = max(abs(dd[k][ix] - (dd[k - 1][ix] if k > 1 else 0)) / Hk(k) for k in dd) * 0.75
         # U2 (wind): storey-based amplification
         Wtot = sum((LD['Droof'] if k == N else LD['D']) * PL * PL for k in range(1, N + 1))
         U2 = {}
@@ -605,7 +614,7 @@ def design(lay, maxit=25, verbose=True):
             for k in range(1, N + 1):
                 Vk = sum(Fw[kk] for kk in range(k, N + 1)); Pk = 1.25 * Wtot * (N - k + 1) / N
                 Dk = abs(dd[k][ix] - (dd[k - 1][ix] if k > 1 else 0)) * 1.4
-                u = max(u, 1.0 / max(0.2, 1 - Pk * Dk / (1.4 * Vk * H)))
+                u = max(u, 1.0 / max(0.2, 1 - Pk * Dk / (1.4 * Vk * Hk(k))))
             U2[ax] = u
         combos = [('C1 1.4D', dict(D=1.4), None), ('C2 1.25D+1.5L+1.0S', dict(D=1.25, L=1.5, S=1.0), 'std'),   # NBC 2020 Table 4.1.3.2.-A
                   ('C3 1.25D+1.5S+1.0L', dict(D=1.25, S=1.5, L=1.0), 'std')]
@@ -658,7 +667,7 @@ def design(lay, maxit=25, verbose=True):
                     r = col_check(e, f, KD, SPEC['fc'], SPEC['E'])
                 elif e['kind'] == 'col' and e.get('mat') == 'steel':
                     s_ = steel_sec()[e['sn']]; Pc = max(0.0, f[0]); T_ = max(0.0, -f[0])
-                    Cr = s16_Cr(s_['A'], s_['ry'], H, n=1.34)
+                    Cr = s16_Cr(s_['A'], s_['ry'], e['L'], n=1.34)
                     Mrx = 0.9 * s_['Zx'] * 350.0; Mry = 0.9 * s_['Zy'] * 350.0
                     Mx = max(abs(f[5]), abs(f[11])); My = max(abs(f[4]), abs(f[10]))
                     r = (Pc / Cr if Pc > 0 else T_ / (0.9 * s_['A'] * 350.0)) + 0.85 * Mx / Mrx + 0.6 * My / Mry   # S16 13.8.2 (conservative)
@@ -754,9 +763,9 @@ def design(lay, maxit=25, verbose=True):
     Mk = build(sec, lay, with_c3=False)
     _, _, uz = run_case(Mk, 'unit'); K = 1000.0 / abs(uz) / 1000.0           # kN/mm
     ops.wipe()
-    A = SPEC['b'] * SPEC['d']; Kps = SPEC['E'] * A / H / 1000.0
-    Pr_g, _ = comp_res(SPEC['b'], SPEC['d'], H, SPEC['fc'], SPEC['E'], 1.0)
-    Cu, _ = comp_res(SPEC['b'], SPEC['d'], H, SPEC['fc'], SPEC['E'], 1.0, phi=1.0)
+    A = SPEC['b'] * SPEC['d']; Kps = SPEC['E'] * A / H1 / 1000.0
+    Pr_g, _ = comp_res(SPEC['b'], SPEC['d'], H1, SPEC['fc'], SPEC['E'], 1.0)
+    Cu, _ = comp_res(SPEC['b'], SPEC['d'], H1, SPEC['fc'], SPEC['E'], 1.0, phi=1.0)
     # storey-by-storey summary and the diaphragm transfer where the C3-line diagonals start
     c3l = lambda e: e['kind'] == 'brace' and e['ln'] == C3[1] and e['ax'] == 'X' and e['bay'] in (C3[0] - 1, C3[0])
     storeys = {}
@@ -770,7 +779,7 @@ def design(lay, maxit=25, verbose=True):
     kmin = min([e['k'] for e in M.el.values() if c3l(e)] or [0])
     transfer = None
     if kmin > 1:
-        Fh = sum(e.get('Pmax', 0.0) * (math.sqrt(max(0.0, e['L'] ** 2 - H ** 2)) / e['L']) for e in M.el.values() if c3l(e) and e['k'] == kmin)
+        Fh = sum(e.get('Pmax', 0.0) * (math.sqrt(max(0.0, e['L'] ** 2 - Hk(kmin) ** 2)) / e['L']) for e in M.el.values() if c3l(e) and e['k'] == kmin)
         depth = PL
         transfer = dict(level=kmin - 1, F_kN=round(Fh / 1e3, 1), shear_flow_kN_per_m=round(Fh / 2 / depth, 2),
                         note='horizontal force of the lowest C3-line diagonals (factored envelope), carried by the floor diaphragm to the two perimeter braced lines; shear flow = F / 2 / plan depth')
@@ -809,7 +818,7 @@ if __name__ == '__main__':
             LATMAT = 'steel' if m_.group(1) == 'S' else 'concrete'; n = int(m_.group(2))
             if len(parts) == 4:            # unequal bays: ..._<inner mm beside C3>_<outer mm>, 6 x 6 bays (outer, outer, inner, inner, outer, outer)
                 a_, o_ = float(parts[2]), float(parts[3]); nx = 6; bays_ = [o_, o_, a_, a_, o_, o_]; s_ = a_
-                h_ = 3810.0 if n == 11 else 3500.0      # 11 storeys x 3.81 m = Masoud's T2 (41.9 m); 6 and 12 storeys x 3.5 m (12 x 3.5 = 42 m EMTC limit)
+                h_ = {11: 3810.0, 12: 3470.0}.get(n, 3500.0)   # first storey 3.81 m always; above: 11 x 3.81 = 41.9 m (Masoud T2), 12: 3.81 + 11 x 3.47 = 41.98 m (EMTC 42 m), 6: 3.5 m
             else:
                 nx, s_ = 4, float(parts[2])
             if m_.group(3): LD['L'] = 4.8e-3
@@ -821,8 +830,8 @@ if __name__ == '__main__':
         elif key.startswith('T2R_'):            # T2 redesign: T2R_<layout>_<bay mm> -> 11 storeys x 3.81 m (Masoud's T2), 8 x 8 bays
             _, lay, s_ = key.split('_'); nx, n, s_, h_ = 8, 11, float(s_), 3810.0
         else:                              # e.g. TB8_3200_P = 12 storeys, 8 x 8 bays of 3200 mm, layout P
-            p, s_, lay = key.split('_')[:3]; nx, n, s_ = int(p[2:] or 4), 12, float(s_)
+            p, s_, lay = key.split('_')[:3]; nx, n, s_ = int(p[2:] or 4), 12, float(s_); h_ = 3470.0   # 3.81 + 11 x 3.47 = 41.98 m (EMTC 42 m)
         configure(nx, s_, n, h_, bays_)
-        r = design(lay, maxit=int(__import__("os").environ.get("MAXIT", 30))); r.update(key=key, bays=nx, bay=s_, bay_list=BAYS, storeys=n, storey_h=H, live_kPa=LD["L"] * 1e3)
+        r = design(lay, maxit=int(__import__("os").environ.get("MAXIT", 30))); r.update(key=key, bays=nx, bay=s_, bay_list=BAYS, storeys=n, storey_h=H, first_storey_h=H1, height_m=round(Z(n) / 1000.0, 2), live_kPa=LD["L"] * 1e3)
         json.dump(r, open(f'out/timber_{key}.json', 'w'), indent=1, default=str)
         print(key, json.dumps({k: r[k] for k in ('converged', 'K', 'beta', 'C3', 'drift')}, default=str), flush=True)
